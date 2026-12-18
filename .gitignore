@@ -1,0 +1,49 @@
+# Dependencies
+/node_modules
+/vendor
+
+# Environment files
+.env
+.env.backup
+.env.production
+
+# Laravel generated files
+/public/hot
+/public/storage
+/storage/*.key
+/bootstrap/cache/*.php
+!bootstrap/cache/.gitignore
+
+# Build and compiled assets
+/public/mix-manifest.json
+/public/js/app.js
+/public/css/app.css
+
+# Editor and IDE files
+/.idea
+/.vscode
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+npm-debug.log
+yarn-error.log
+*.tmp
+/database/*.sql
+/database/*.sql.gz
+/database/*.zip
+
+# Test cache
+.phpunit.result.cache
+
+# Homestead / Vagrant
+/.vagrant
+Homestead.json
+Homestead.yaml
