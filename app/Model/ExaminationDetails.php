@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class ExaminationDetails extends Model
 {
     protected $table = 'examination_details';
-    public $dates = ['slot_date'];
+    protected $casts = [
+        'slot_date' => 'date',
+    ];
     protected $fillable = ['examinations_id','examination_course_id','slot_date','day_id','slot_id','room_id','subject_id','subject_exam_papers_id','created_by','updated_by','approved_by','rejected_by','approve_date','reject_date','approve_notes','reject_reason'];
 
     public function subject(){

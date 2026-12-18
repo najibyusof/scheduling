@@ -2,85 +2,77 @@
 
 namespace App\Http\Controllers\Auth;
 
-use Auth;
-use Illuminate\Http\Request;
-use App\User;
 use App\Http\Controllers\Controller;
-use Illuminate\Foundation\Auth\AuthenticatesUsers;
+use App\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class LoginController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Login Controller
-    |--------------------------------------------------------------------------
-    |
-    | This controller handles authenticating users for the application and
-    | redirecting them to your home screen. The controller uses a trait
-    | to conveniently provide its functionality to your applications.
-    |
-    */
-
-    use AuthenticatesUsers;
-
-    /**
-     * Where to redirect users after login.
-     *
-     * @var string
-     */
-    protected $redirectTo = '/home';
-
-    /**
-     * Login username to be used by the controller.
-     *
-     * @var string
-     */
-    protected $username;
-
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
-    public function __construct()
+    public function showLoginForm()
     {
-        $this->middleware('guest')->except('logout');
-        $this->username = $this->findUsername();
+        return view('auth.login');
     }
 
-    /**
-     * Get the login username to be used by the controller.
-     *
-     * @return string
-     */
-    public function findUsername()
+    public function login(Request $request)
     {
-        $login = request()->input('username');
+        $request->validate([
+            'username' => 'required|string',
+            'password' => 'required|string',
+        ]);
 
-        $fieldType = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        $user = User::where('username', $request->username)
+            ->orWhere('email', $request->username)
+            ->first();
 
-        request()->merge([$fieldType => $login]);
+        if (! $user || ! Hash::check($request->password, $user->pwd)) {
+            throw ValidationException::withMessages([
+                'username' => [trans('auth.failed')],
+            ]);
+        }
 
-        return $fieldType;
+        if (strtoupper((string) $user->isActive) !== 'Y') {
+            throw ValidationException::withMessages([
+                'username' => ['Your account is inactive. Please contact an administrator.'],
+            ]);
+        }
+
+        $role = $user->rolesession;
+
+        if (! $role || strtoupper((string) $role->isActive) !== 'Y') {
+            throw ValidationException::withMessages([
+                'username' => ['Your account has no active role assigned.'],
+            ]);
+        }
+
+        if (! $user->roles()->where('roles.id', $role->id)->exists()) {
+            throw ValidationException::withMessages([
+                'username' => ['Your account role assignment is invalid. Please contact an administrator.'],
+            ]);
+        }
+
+        Auth::login($user, $request->boolean('remember'));
+        $request->session()->regenerate();
+
+        return redirect()->intended('/home');
     }
 
-    /**
-     * Get username property.
-     *
-     * @return string
-     */
-    public function username()
+    public function logout(Request $request)
     {
-        return $this->username;
-    }
-
-    public function logout(Request $request) {
-        $user = User::find(Auth::user()->users_id);
-        $user->current_role = $user->role_id;
-        $user->current_campus = $user->campus_id;
-        $user->save();
+        $user = Auth::user();
+        if ($user) {
+            User::where('users_id', $user->users_id)->update([
+                'current_role' => $user->role_id,
+                'current_campus' => $user->campus_id,
+            ]);
+        }
 
         Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect('/login');
     }
 }

@@ -1,93 +1,89 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <link rel="apple-touch-icon" sizes="76x76" href="../../assets/img/apple-icon.png">
-    <link rel="icon" type="image/png" sizes="96x96" href="../../assets/img/favicon.png">
-    <title>Login</title>
-    <!-- Tell the browser to be responsive to screen width -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Sign in · Class Scheduling System</title>
     <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
-    <!-- Bootstrap 3.3.6 -->
-    <link rel="stylesheet" href="{{ asset('adminLTE/bootstrap/css/bootstrap.min.css') }}">
-    <!-- Font Awesome -->
+    <link rel="icon" type="image/png" href="{{ asset('images/scheduling_logo.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.5.0/css/font-awesome.min.css">
-    <!-- Ionicons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/ionicons/2.0.1/css/ionicons.min.css">
-    <!-- Theme style -->
-    <link rel="stylesheet" href="{{ asset('adminLTE/css/AdminLTE.min.css') }}">
-    <!-- iCheck -->
-    <link rel="stylesheet" href="{{ asset('adminLTE/plugins/iCheck/square/blue.css') }}">
-
-    <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
-    <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
-    <!--[if lt IE 9]>
-    <script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js"></script>
-    <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
-    <![endif]-->
+    @vite(['resources/css/app.css'])
 </head>
-<body class="hold-transition" background="{{ asset('viewStudent/images/uitmshahalam.jpg') }}" style="overflow: hidden;">
-<div class="register-box">
-    <div class="register-box-body">
-        <div class="register-logo">
-            <img src="{{ asset('images/uitm_logo_v2.png') }}" width="100%" height="100%">
-        </div>
-        @if( session('message') )
-            <div class="alert alert-danger alert-dismissible">
-                <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
-                <h4><i class="icon fa fa-close"></i> Login Failure!</h4>
-                {{ session('message') }}
+<body class="hope-auth">
+    <div class="hope-auth-shell">
+        <section class="hope-auth-visual" aria-hidden="true">
+            <div class="hope-auth-visual-brand">
+                <span class="hope-auth-logo">
+                    <img src="{{ asset('images/scheduling_logo.png') }}" alt="Class Scheduling System">
+                </span>
+                <strong>Class Scheduling System</strong>
             </div>
-        @endif
+            <div class="hope-auth-visual-copy">
+                <span class="hope-auth-eyebrow">Smart timetable workspace</span>
+                <h1>Plan smarter.<br>Teach better.</h1>
+                <p>Bring classes, rooms, lecturers and academic calendars into one clear, organised workspace.</p>
+                <ul>
+                    <li><i class="fa fa-check"></i> Conflict-aware timetable planning</li>
+                    <li><i class="fa fa-check"></i> Role-based access for every team</li>
+                    <li><i class="fa fa-check"></i> Ready-to-share timetable reports</li>
+                </ul>
+            </div>
+            <div class="hope-auth-visual-foot">Class Scheduling System</div>
+            <div class="hope-auth-shape hope-auth-shape-one"></div>
+            <div class="hope-auth-shape hope-auth-shape-two"></div>
+        </section>
 
-        <hr style="border: 1px solid; color: #d9d9d9">
-        <p class="login-box-msg h4" style="color: #000000"><b>UiTM Class Scheduling System</b></p>
+        <section class="hope-auth-panel">
+            <div class="hope-auth-card">
+                <div class="hope-auth-mobile-brand">
+                    <img src="{{ asset('images/scheduling_logo.png') }}" alt="Class Scheduling System">
+                    <span>Class Scheduling System</span>
+                </div>
+                <span class="hope-auth-kicker">Sign in</span>
+                <h2>Welcome back</h2>
+                <p class="hope-auth-subtitle">Enter your credentials to continue to your workspace.</p>
 
-        <form method="POST" action="{{ route('login') }}">
-            {{ csrf_field() }}
-            <div class="form-group has-feedback">
-                <input id="username" type="username" placeholder="Enter Username" class="form-control" name="username" value="{{ old('username') }}" required>
-                @if ($errors->has('username'))
-                    <span class="invalid-feedback">
-                        <strong>{{ $errors->first('username') }}</strong>
-                    </span>
+                @if (session('message'))
+                    <div class="alert alert-danger hope-auth-alert">
+                        <i class="fa fa-exclamation-circle"></i>
+                        <span>{{ session('message') }}</span>
+                    </div>
                 @endif
-                <span class="glyphicon glyphicon-envelope form-control-feedback"></span>
-            </div>
-            <div class="form-group has-feedback">
-                <input type="password" required id="password" name="password" class="form-control" style="text-transform:none" placeholder="Password">
-                <span class="glyphicon glyphicon-lock form-control-feedback"></span>
-            </div>
-            <div class="row">
-                <!-- /.col -->
-                <div class="col-xs-8">
-                    <a href="{{ route('password.request') }}">Forgot your password?</a>
-                </div>
-                <div class="col-xs-4">
-                    <button type="submit" class="btn btn-primary btn-block btn-flat">Login</button>
-                </div>
-                <!-- /.col -->
-            </div>
-        </form>
-    </div>
-    <!-- /.form-box -->
-</div>
-<!-- /.register-box -->
 
-<!-- jQuery 2.2.3 -->
-<script src="{{ asset('/adminLTE/plugins/jQuery/jquery-2.2.3.min.js') }}"></script>
-<!-- Bootstrap 3.3.6 -->
-<script src="{{ asset('/adminLTE/bootstrap/js/bootstrap.min.js') }}"></script>
-<!-- iCheck -->
-<script src="{{ asset('adminLTE/plugins/iCheck/icheck.min.js') }}"></script>
-<script>
-    $(function () {
-        $('input').iCheck({
-            checkboxClass: 'icheckbox_square-blue',
-            radioClass: 'iradio_square-blue',
-            increaseArea: '20%' // optional
-        });
-    });
-</script>
+                <form method="POST" action="{{ route('login') }}" class="hope-auth-form">
+                    @csrf
+                    <div class="form-group">
+                        <label for="username">Username or email</label>
+                        <div class="hope-input-icon">
+                            <i class="fa fa-user-o"></i>
+                            <input id="username" type="text" class="form-control" name="username" value="{{ old('username') }}" placeholder="Enter your username" required autofocus>
+                        </div>
+                        @if ($errors->has('username'))
+                            <span class="hope-field-error"><i class="fa fa-exclamation-circle"></i> {{ $errors->first('username') }}</span>
+                        @endif
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <div class="hope-input-icon">
+                            <i class="fa fa-lock"></i>
+                            <input type="password" required id="password" name="password" class="form-control" placeholder="Enter your password">
+                        </div>
+                    </div>
+                    <div class="hope-auth-row">
+                        <span class="hope-auth-hint"><i class="fa fa-shield"></i> Secure access</span>
+                        <a href="{{ route('password.request') }}">Forgot password?</a>
+                    </div>
+                    <button type="submit" class="btn btn-primary hope-auth-submit">
+                        Sign in <i class="fa fa-arrow-right"></i>
+                    </button>
+                </form>
+                <p class="hope-auth-copyright">© {{ date('Y') }} Class Scheduling System. All rights reserved.</p>
+            </div>
+        </section>
+    </div>
 </body>
 </html>

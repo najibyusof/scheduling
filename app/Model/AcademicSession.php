@@ -9,7 +9,10 @@ use Illuminate\Database\Eloquent\Model;
 class AcademicSession extends Model
 {
     protected $table = 'academic_session';
-    public $dates = ['start_date','end_date'];
+    protected $casts = [
+        'start_date' => 'date',
+        'end_date' => 'date',
+    ];
    	protected $fillable=['academic_session_name','academic_session_description','start_date','end_date','isActive'];
 
     public function academicsessiongroup(){

@@ -14,7 +14,7 @@ class ZoneTableSeeder extends Seeder
      */
     public function run()
     {
-        $str = "ASASI,Pusat Asasi UiTM Dengkil,Pusat Asasi UiTM Dengkil";
+        $str = "ASASI,Pusat Asasi Dengkil,Pusat Asasi Dengkil";
 
         $arr = explode("|",$str);
         for ($a=0;$a<count($arr);$a++){

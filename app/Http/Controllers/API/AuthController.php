@@ -48,7 +48,7 @@ class AuthController extends BaseController
             $user->username = $request->username;
             $user->shortname = $request->shortname;
             $user->grade = $request->grade;
-            $user->pwd = bcrypt($request->username);
+            $user->pwd = Hash::make($request->username);
             $user->save();
 
         }

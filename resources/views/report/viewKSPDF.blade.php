@@ -11,10 +11,10 @@
         			<div class="row">
         				<div class="col-md-12">
 
-        					<span><img src="{{ public_path('images/UiTM_logo.png') }}" height="40" width="70" style="height: 50%; margin-left: 30px; float:left;"></span>
+        					<span><img src="{{ str_replace('\\', '/', public_path('images/scheduling_logo.png')) }}" height="70" width="70" style="margin-left: 30px; float:left;"></span>
 
         					<center><b>
-        						<div style="font-size: 20px;">UNIVERSITI TEKNOLOGI MARA</div>
+        						<div style="font-size: 20px;">CLASS SCHEDULING SYSTEM</div>
         						<div id="objTitle">{{ $objTitle }}</div>
                                 <div id="viewResultObjTitle2">{{ $objTitle2 }}</div>
                                 <div id="viewResultObjTitle3">{{ $objTitle3 }}</div>

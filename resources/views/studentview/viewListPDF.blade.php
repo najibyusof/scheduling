@@ -8,9 +8,9 @@
 <body>
     <div class="content">
         <div class="header">
-            <span><img src="{{ public_path('images/UiTM_logo.png') }}" height="90" width="100" style="height: 100%; margin-left: 30px; float:left;"></span>
+            <span><img src="{{ str_replace('\\', '/', public_path('images/scheduling_logo.png')) }}" height="70" width="70" style="margin-left: 30px; float:left;"></span>
             <center>
-                <h1>UNIVERSITI TEKNOLOGI MARA</h1>
+                <h1>CLASS SCHEDULING SYSTEM</h1>
                 @if($campus_name!='' && $campus_code=='')
                     <h2>{{ $campus_name }}</h2>
                 @elseif($campus_name=='' && $campus_code!='')

@@ -320,7 +320,7 @@ class ClassController extends Controller
                 break;
         }
         $model = 'class';
-        return view('class.editClass',compact('classes','subjects','teachinglearnings','academicsessions','modes','class_rooms','roomsuitabilities','roomsuitabilityselected','groupselected','groups','faculties','campuses','model', 'classconstraints', 'rooms', 'slots', 'cdays'));
+        return view('class.editClass',compact('classes','subjects','teachinglearnings','academicsessions','modes','roomsuitabilities','roomsuitabilityselected','groupselected','groups','faculties','campuses','model', 'classconstraints', 'rooms', 'slots', 'cdays'));
     }
 
     /**

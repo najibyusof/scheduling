@@ -11,7 +11,10 @@ class CalendarHoliday extends Model
     public $primaryKey ='calendar_holiday_id';
     public $timestamps = false;
     public $incrementing = false;
-    public $dates = ['holiday_start_date','holiday_end_date'];
+    protected $casts = [
+        'holiday_start_date' => 'date',
+        'holiday_end_date' => 'date',
+    ];
     protected $fillable =['holiday_id','holiday_year_id','holiday_start_date','holiday_end_date'];
 
     public function holiday()

@@ -77,7 +77,7 @@ class ZoneController extends Controller
             return response()->json(array(
                 'success' => false,
                 'message' => 'Error',
-                'errors' => ['Department already existed.'],
+                'errors' => ['Zone already existed.'],
             ), 422);
         }
         else{
@@ -104,8 +104,8 @@ class ZoneController extends Controller
             }
         }
 
-        auditTrail('Create','Space Management','Department',$zone->id,$zone->name,Auth::user()->users_id);
-        session(['successStatus' => 'Successfully create department']);
+        auditTrail('Create','Space Management','Zone',$zone->id,$zone->name,Auth::user()->users_id);
+        session(['successStatus' => 'Successfully create zone']);
         return response()->json(array('success' => true));
     }
 
@@ -167,8 +167,8 @@ class ZoneController extends Controller
             $zonecampus->save();
         }
 
-        auditTrail('Edit','Space Management','Department',$zone->id,$zone->name,Auth::user()->users_id);
-        session(['successStatus' => 'Successfully update department']);
+        auditTrail('Edit','Space Management','Zone',$zone->id,$zone->name,Auth::user()->users_id);
+        session(['successStatus' => 'Successfully update zone']);
         return response()->json(array('success' => true));
     }
 
@@ -187,8 +187,8 @@ class ZoneController extends Controller
 
         try {
             $zone->save();
-            auditTrail('Edit Status','Space Management','Department',$zone->id,$zone->name,Auth::user()->users_id);
-            session(['successStatus' => 'Successfully update department status']);
+            auditTrail('Edit Status','Space Management','Zone',$zone->id,$zone->name,Auth::user()->users_id);
+            session(['successStatus' => 'Successfully update zone status']);
             return response()->json(array('success' => true));
         } catch (QueryException $e) {
 
@@ -212,9 +212,9 @@ class ZoneController extends Controller
             $zonecampus = ZoneCampus::where('zone_id','=',decrypt($request->id));
             $zonecampus->delete();
             $zone = Zone::find(decrypt($request->id));
-            auditTrail('Delete','Space Management','Department',$zone->id,$zone->name,Auth::user()->users_id);
+            auditTrail('Delete','Space Management','Zone',$zone->id,$zone->name,Auth::user()->users_id);
             $zone->delete();
-            session(['successStatus' => 'Successfully remove department']);
+            session(['successStatus' => 'Successfully remove zone']);
             return response()->json(array('success' => true));
 
         } catch (QueryException $e) {

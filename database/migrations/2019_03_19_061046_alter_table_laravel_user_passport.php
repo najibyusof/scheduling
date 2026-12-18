@@ -1,8 +1,8 @@
 <?php
 
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 class AlterTableLaravelUserPassport extends Migration
 {
@@ -13,17 +13,23 @@ class AlterTableLaravelUserPassport extends Migration
      */
     public function up()
     {
-        Schema::table('oauth_access_tokens', function (Blueprint $table) {
-            $table->string('user_id',15)->nullable()->change();
-        });
+        if (Schema::hasTable('oauth_access_tokens')) {
+            Schema::table('oauth_access_tokens', function (Blueprint $table) {
+                $table->string('user_id', 15)->nullable()->change();
+            });
+        }
 
-        Schema::table('oauth_auth_codes', function (Blueprint $table) {
-            $table->string('user_id',15)->nullable()->change();
-        });
+        if (Schema::hasTable('oauth_auth_codes')) {
+            Schema::table('oauth_auth_codes', function (Blueprint $table) {
+                $table->string('user_id', 15)->nullable()->change();
+            });
+        }
 
-        Schema::table('oauth_clients', function (Blueprint $table) {
-            $table->string('user_id',15)->nullable()->change();
-        });
+        if (Schema::hasTable('oauth_clients')) {
+            Schema::table('oauth_clients', function (Blueprint $table) {
+                $table->string('user_id', 15)->nullable()->change();
+            });
+        }
     }
 
     /**
@@ -33,17 +39,22 @@ class AlterTableLaravelUserPassport extends Migration
      */
     public function down()
     {
-        Schema::table('oauth_access_tokens', function (Blueprint $table) {
-            $table->integer('user_id')->nullable()->change();
-            ;
-        });
+        if (Schema::hasTable('oauth_access_tokens')) {
+            Schema::table('oauth_access_tokens', function (Blueprint $table) {
+                $table->integer('user_id')->nullable()->change();
+            });
+        }
 
-        Schema::table('oauth_auth_codes', function (Blueprint $table) {
-            $table->integer('user_id')->nullable()->change();
-        });
+        if (Schema::hasTable('oauth_auth_codes')) {
+            Schema::table('oauth_auth_codes', function (Blueprint $table) {
+                $table->integer('user_id')->nullable()->change();
+            });
+        }
 
-        Schema::table('oauth_clients', function (Blueprint $table) {
-            $table->integer('user_id')->nullable()->change();
-        });
+        if (Schema::hasTable('oauth_clients')) {
+            Schema::table('oauth_clients', function (Blueprint $table) {
+                $table->integer('user_id')->nullable()->change();
+            });
+        }
     }
 }

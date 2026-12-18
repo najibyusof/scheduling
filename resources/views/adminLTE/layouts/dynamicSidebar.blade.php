@@ -1,25 +1,39 @@
-
 <!-- Left side column. contains the sidebar -->
 <aside class="main-sidebar">
-	<!-- sidebar: style can be found in sidebar.less -->
-	<section class="sidebar">
-		<!-- Sidebar user panel -->
-		<div class="hidden user-panel">
-			<div class="pull-left image">
-				<img src="/adminLTE/img/user2-160x160.jpg" class="img-circle" alt="User Image">
-			</div>
-			<div class="pull-left info">
-				<p>Alexander Pierce</p>
-				<a href="#"><i class="fa fa-circle text-success"></i> Online</a>
-			</div>
+    <section class="sidebar">
+        <!-- Sidebar brand -->
+        <a href="{{ url('/home') }}" class="sidebar-brand">
+            <span class="sidebar-brand-logo">
+                <img src="{{ asset('images/scheduling_logo.png') }}" alt="Class Scheduling">
+            </span>
+            <span class="sidebar-brand-text">
+                <strong>Class Scheduling</strong>
+                <span>Smart timetable workspace</span>
+            </span>
+        </a>
+
+        <!-- Sidebar profile -->
+        <div class="sidebar-profile">
+            <div class="sidebar-profile-avatar">
+                @if(File::exists("storage/". Auth::user()->id .".png"))
+                    <img src="/storage/{{ Auth::user()->id }}.png" alt="User avatar">
+                @else
+                    <span>{{ strtoupper(mb_substr(trim(Auth::user()->name), 0, 1)) }}</span>
+                @endif
+            </div>
+            <div class="sidebar-profile-info">
+                <p title="{{ Auth::user()->name }}">{{ Auth::user()->name }}</p>
+                <span><i class="fa fa-circle"></i> Online · {{ strtoupper(optional(Auth::user()->rolesession)->name) }}</span>
+            </div>
         </div>
-		<!-- sidebar menu: : style can be found in sidebar.less -->
-		<ul class="sidebar-menu">
-			<li class="header">Welcome, {{ Auth::user()->name }}</li>
-			<li class="{{ (Request::segment(1) == 'home') ? 'active' : '' }}">
-				<a href="{{ url('/home') }}">
-					<i class="fa fa-circle"></i> <span>Dashboard</span>
-				</a>
+
+        <!-- Sidebar menu -->
+        <ul class="sidebar-menu">
+            <li class="header">Main menu</li>
+            <li class="dashboard-link {{ (Request::is('/') || Request::is('home')) ? 'active' : '' }}">
+                <a href="{{ url('/home') }}" title="Dashboard">
+                    <i class="fa fa-th-large"></i> <span>Dashboard</span>
+                </a>
             </li>
             @foreach($componentsKey as $key)
                 @php $models = $components[$key]; $can = false; @endphp
@@ -29,33 +43,53 @@
                     @endif
                 @endforeach
                 @if($can == true)
-                <li class="treeview
-                    @foreach($models as $model)
-                        {{ (Request::segment(2) == $model->sub_components) ? 'active' : '' }}
-                    @endforeach
-                    ">
-                    <a href="#">
-                        <i class="fa {{ $models[0]->comp_icon }}"></i> <span>{{ $key }}</span>
-                        <span class="pull-right-container">
-                            <i class="fa fa-angle-left pull-right"></i>
-                        </span>
-                    </a>
-                    <ul class="treeview-menu">
-                    @foreach($models as $model)
-                        @if($model->route != '')
-                            @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model->sub_components))
-                            <li class="{{ (Request::segment(2) == $model->sub_components) ? 'active' : '' }}">
-                                <a href="{{ route($model->route) }}">
-                                    <i class="fa {{ $model->icon }}"></i>{{ $model->sub_components_name }}
-                                </a>
-                            </li>
-                            @endif
-                        @endif
-                    @endforeach
-                    </ul>
-                </li>
+                    @php
+                        $exactActive = [];
+                        $partialActive = [];
+                        foreach($models as $index => $menuModel) {
+                            $route = $menuModel->route;
+                            $exactActive[$index] = $route ? Request::routeIs($route) : false;
+                            $partialActive[$index] = $route && ($exactActive[$index] || (strpos($route, '.') !== false
+                                ? Request::routeIs(explode('.', $route)[0].'.*')
+                                : Request::segment(2) == $menuModel->sub_components));
+                        }
+                        $componentActive = in_array(true, $partialActive, true);
+                        $hasExactActive = in_array(true, $exactActive, true);
+                    @endphp
+                    <li class="treeview {{ $componentActive ? 'active' : '' }}">
+                        <a href="#" title="{{ $key }}">
+                            <i class="fa {{ $models[0]->comp_icon }}"></i> <span>{{ $key }}</span>
+                            <span class="pull-right-container">
+                                <i class="fa fa-angle-left pull-right"></i>
+                            </span>
+                        </a>
+                        <ul class="treeview-menu">
+                            @foreach($models as $index => $model)
+                                @if($model->route != '')
+                                    @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model->sub_components))
+                                        @php
+                                            $modelActive = ($exactActive[$index] ?? false) || (!$hasExactActive && ($partialActive[$index] ?? false));
+                                        @endphp
+                                        <li class="{{ $modelActive ? 'active' : '' }}">
+                                            <a href="{{ route($model->route) }}">
+                                                <i class="fa {{ $model->icon }}"></i>{{ $model->sub_components_name }}
+                                            </a>
+                                        </li>
+                                    @endif
+                                @endif
+                            @endforeach
+                        </ul>
+                    </li>
                 @endif
             @endforeach
-	</section>
-	<!-- /.sidebar -->
+        </ul>
+
+        <div class="sidebar-workspace-card">
+            <i class="fa fa-calendar-check-o"></i>
+            <div>
+                <strong>Class Scheduling System</strong>
+                <span>Plan. Organise. Publish.</span>
+            </div>
+        </div>
+    </section>
 </aside>

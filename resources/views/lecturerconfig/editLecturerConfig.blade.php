@@ -58,7 +58,7 @@
                         <label>Class Activity</label><span class="text-red">*</span>
                         <div class="row">
                             @foreach ($activities as $activity)
-                                <input type="checkbox" name="classactivity[]" style="margin-right: 10px; margin-left: 15px;" value="{{ $activity->id }}" @foreach ($lectureractivities as $lectureractivity) {{ $lectureractivity->class_activity_id==$activity->id? 'checked' : '' }} @endforeach>{{ $activity->name }}
+                                <label class="checkbox-inline"><input type="checkbox" name="classactivity[]" value="{{ $activity->id }}" @foreach ($lectureractivities as $lectureractivity) {{ $lectureractivity->class_activity_id==$activity->id? 'checked' : '' }} @endforeach> {{ $activity->name }}</label>
                             @endforeach
                         </div>
                     </div>

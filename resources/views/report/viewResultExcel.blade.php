@@ -15,7 +15,7 @@
         			<div class="row">
         				<div class="col-md-12">                        
         					<center>
-        						<h2>Universiti Teknologi MARA</h2>
+        						                        						<h2>Class Scheduling System</h2>
                                 <h3 id="objTitle">{{ $objTitle }}</h3>
                                 <h4 id="viewResultObjTitle2">{{ $objTitle2 }}</h4>
                                 <h5 id="viewResultObjTitle3">{{ $objTitle3 }}</h5>

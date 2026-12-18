@@ -1,7 +1,7 @@
 @extends('layouts.master')
 @section('contentHeader')
     <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Department</span>
+        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Zone</span>
     </h1>
 @endsection
 @section('content')
@@ -14,15 +14,15 @@
                 <div class="box-body">
                     <div class="row">
                         <div class="col-sm-6 form-group">
-                            <label>Department Code</label><span class="text-red">*</span>
+                            <label>Zone Code</label><span class="text-red">*</span>
                             <input type="text" id="code" name="code" required="true" class="form-control" value="{{ $zone->code }}" required/>
                         </div>
                         <div class="col-sm-6 form-group">
-                            <label>Department Name</label><span class="text-red">*</span>
+                            <label>Zone Name</label><span class="text-red">*</span>
                             <input type="text" id="name" name="name" required="true" class="form-control" value="{{ $zone->name }}" required/>
                         </div>
                         <div class="col-sm-6 form-group">
-                            <label>Department Description</label><span class="text-red">*</span>
+                            <label>Zone Description</label><span class="text-red">*</span>
                             <textarea class="form-control" type="text" name="description" required="">{{ $zone->description }}</textarea>
                         </div>
                     </div>

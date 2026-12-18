@@ -27,7 +27,7 @@ class StudentViewController extends Controller
 		$campuses = Campus::select('id', 'code', 'name')->orderBy('code', 'asc')->get();
 		$subjects = Subject::select('id', 'subject_code', 'subject_name')->orderBy('subject_code', 'asc')->get();
 		$academicsessions = AcademicSession::select('id','academic_session_name')->orderby('academic_session_name','ASC')->get();
-		return view('studentview.viewStudentTimetable', compact('faculties', 'campuses', 'subjects', 'timetables','academicsessions'));
+		return view('studentview.viewStudentTimetable', compact('faculties', 'campuses', 'subjects', 'academicsessions'));
 	}
 
 	public function listTimetable(Request $request){

@@ -3,35 +3,41 @@
 namespace App\Providers;
 
 use App\Models;
-use View;
-use Illuminate\Support\ServiceProvider;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
     /**
      * Bootstrap any application services.
-     *
-     * @return void
      */
-    public function boot()
+    public function boot(): void
     {
-        if(Schema::hasTable('models')) {
-            $componentsKey = Models::all()->groupBy('components')->keys();
-            $components = Models::all()->groupBy('components');
-
-            View::share('componentsKey', $componentsKey);
-            View::share('components', $components);
-        }
         Schema::defaultStringLength(191);
+
+        if ($this->app->runningInConsole()) {
+            DevCommands::artisan('serve --port='.config('app.serve_port', 8000), 'server');
+        }
+
+        try {
+            if (Schema::hasTable('models')) {
+                $componentsKey = Models::all()->groupBy('components')->keys();
+                $components = Models::all()->groupBy('components');
+
+                View::share('componentsKey', $componentsKey);
+                View::share('components', $components);
+            }
+        } catch (\Throwable $e) {
+            // Do not block console commands or bootstrap when the database is unavailable.
+        }
     }
 
     /**
      * Register any application services.
-     *
-     * @return void
      */
-    public function register()
+    public function register(): void
     {
         //
     }

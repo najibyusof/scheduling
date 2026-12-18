@@ -42,7 +42,7 @@ class SubjectController extends Controller
     public function view()
     {
     	$model = Models::where('sub_components','subject')->first();
-        return view('subject.viewSubject',compact('subjects','model'));
+        return view('subject.viewSubject',compact('model'));
     }
 
     public function listSubject(Request $request)

@@ -247,11 +247,11 @@
 				<div id="viewResult">
                     <div class="row">
 						<div class="col-md-3">
-							<img src="{{ asset('images/UiTM_logo.png') }}" height="100" width="130" style="height: 100%; margin-left: 30px">
+							<img src="{{ asset('images/scheduling_logo.png') }}" height="80" width="80" style="margin-left: 30px">
 						</div>
 						<div class="col-md-6">
 							<center>
-								<h2>Universiti Teknologi MARA</h2>
+								<h2>Class Scheduling System</h2>
 								<h3 id="viewResultObjTitle">Jadual Waktu Kuliah</h3>
 								<h4 id="viewResultObjTitle2">Kampus</h4>
 								<h5 id="viewResultObjTitle3">Fakulti</h5>
@@ -297,11 +297,11 @@
 				<div id="listResult">
 					<div class="row">
 						<div class="col-md-3">
-							<img src="{{ asset('images/UiTM_logo.png') }}" height="100" width="130" style="height: 100%; margin-left: 30px">
+							<img src="{{ asset('images/scheduling_logo.png') }}" height="80" width="80" style="margin-left: 30px">
 						</div>
 						<div class="col-md-6">
 							<center>
-								<h2>Universiti Teknologi MARA</h2>
+								<h2>Class Scheduling System</h2>
 								<h3 id="objTitle">Jadual Waktu Kuliah</h3>
 								<h4 id="objTitle2">Kampus</h4>
 								<h5 id="objTitle3">Fakulti</h5>

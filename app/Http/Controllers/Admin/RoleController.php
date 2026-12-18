@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models;
+use App\Model\UserRole;
+use App\User;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Auth;
@@ -65,8 +68,9 @@ class RoleController extends Controller
             $role = new Role;
             $role->name = $request->name;
             $role->description = $request->description;
-            $role->givePermissionTo('view-timetablereport', 'view-ksreport');
+            $role->guard_name = 'web';
             $role->save();
+            $role->givePermissionTo('view-timetablereport', 'view-ksreport');
         }
         auditTrail('Create','Users Management','Roles',$role->id,$role->name,Auth::user()->users_id);
         session(['successStatus' => 'Successfully add role']);
@@ -107,7 +111,36 @@ class RoleController extends Controller
 
     public function delete(Request $request)
     {
-    	$role = Role::find(decrypt($request->id));
+    	        $role = Role::find(decrypt($request->id));
+
+        if (!$role) {
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Error',
+                'errors' => ['Role not found.'],
+            ), 422);
+        }
+
+        if ($role->id == 1) {
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Error',
+                'errors' => ['The Admin role cannot be deleted.'],
+            ), 422);
+        }
+
+        $assigned = UserRole::where('role_id', $role->id)->exists()
+            || User::where('current_role', $role->id)->orWhere('role_id', $role->id)->exists()
+            || $role->users()->exists();
+
+        if ($assigned) {
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Error',
+                'errors' => ['Role is assigned to users and cannot be deleted.'],
+            ), 422);
+        }
+
     	try {
 
             auditTrail('Delete','Users Management','Roles',$role->id,$role->name,Auth::user()->users_id);
@@ -165,18 +198,24 @@ class RoleController extends Controller
     {
         $role = Role::find(decrypt($request->role_id));
 
+        if (!$role) {
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Error',
+                'errors' => ['Role not found.'],
+            ), 422);
+        }
+
         try {
-            // reset permission
-            $role->syncPermissions([]);
+            $permissions = collect($request->get('permissions', []))
+                ->filter(function ($name) {
+                    return is_string($name) && Permission::where('name', $name)->where('guard_name', 'web')->exists();
+                })
+                ->unique()
+                ->values()
+                ->all();
 
-            // assign permission
-            if ($request->exists('permissions')){
-                foreach ($request->get('permissions') as $permission){
-                    $role->givePermissionTo($permission);
-                };
-            }
-
-            $role->save();
+            $role->syncPermissions($permissions);
 
             auditTrail('Edit','Users Management','Access Right',$role->id,$role->name,Auth::user()->users_id);
             session(['successStatus' => 'Successfully update access right!']);

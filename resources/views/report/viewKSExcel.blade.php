@@ -14,11 +14,11 @@
         		<div id="listResult">
         			<div class="row" style="display:inline-block;">
                         <div class="col-md-6">
-                        </span><img src="{{ public_path('images/UiTM_logo.png') }}" height="150" width="130" style="height: 50%; margin-left: 30px; align:center;"></span>
+                        <img src="{{ asset('images/scheduling_logo.png') }}" height="80" width="80" style="margin-left: 30px;">
                         </div>
         				<div class="col-md-6">
         					<center>
-        						<h2>Universiti Teknologi MARA</h2>
+        						                        						<h2>Class Scheduling System</h2>
                                 <h3 id="objTitle">{{ $objTitle }}</h3>
                                 <h4 id="viewResultObjTitle2">{{ $objTitle2 }}</h4>
                                 <h5 id="viewResultObjTitle3">{{ $objTitle3 }}</h5>

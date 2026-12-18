@@ -129,11 +129,11 @@
 			<div class="box-body">
 				<div class="row">
 					<div class="col-md-3">
-						<img src="{{ asset('images/UiTM_logo.png') }}" height="100" width="130" style="height: 100%; margin-left: 30px">
+						<img src="{{ asset('images/scheduling_logo.png') }}" height="80" width="80" style="margin-left: 30px">
 					</div>	
 					<div class="col-md-6">
 						<center>
-							<h2>Universiti Teknologi MARA</h2>
+							<h2>Class Scheduling System</h2>
 							<h3 id="objTitle"><!--Semester--></h3>
 							<h4 id="objTitle2"></h4>
 							<h5 id="objTitle3"></h5>

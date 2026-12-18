@@ -340,7 +340,7 @@ class ReportController extends Controller
         $result = $request->viewPDFTable;
 
         $pdf = PDF::loadView('report.viewResultPDF', compact('result', 'objTitle', 'objTitle2', 'objTitle3'))
-               ->setOptions(['margin-left'=>0, 'margin-right'=>0, 'margin-top'=>32]);
+               ->setOptions(['margin-left'=>0, 'margin-right'=>0, 'margin-top'=>32], true);
         $pdf->setPaper('A4', 'landscape');
         return $pdf->download('Result View'.'.pdf');
         // return view('report.viewResultPDF', compact('result', 'objTitle', 'objTitle2', 'objTitle3'));
@@ -433,7 +433,7 @@ class ReportController extends Controller
         $room = Room::where('id',$request->pdfroom)->first();
 
         $pdf = PDF::loadView('report.viewListPDF', compact('datas', 'tdays', 'slots', 'ttd', 'dates', 'student_groups', 'groups', 'objTitle', 'objTitle2', 'objTitle3','program','lecturer','studentgroup','course','room'))
-            ->setOptions(['margin-left'=>0, 'margin-right'=>0, 'margin-top'=>32]);
+            ->setOptions(['margin-left'=>0, 'margin-right'=>0, 'margin-top'=>32], true);
         $pdf->setPaper('A3', 'landscape');
         return $pdf->download('List View'.'.pdf');
     }
@@ -604,7 +604,7 @@ class ReportController extends Controller
 
         $datas = $db->get();
 
-        $pdf = PDF::loadView('report.viewKSPDF', compact('datas', 'objTitle', 'objTitle2', 'objTitle3', 'objTitle4'))->setOptions(['margin-left'=>0, 'margin-right'=>0, 'margin-top'=>32]);
+        $pdf = PDF::loadView('report.viewKSPDF', compact('datas', 'objTitle', 'objTitle2', 'objTitle3', 'objTitle4'))->setOptions(['margin-left'=>0, 'margin-right'=>0, 'margin-top'=>32], true);
         $pdf->setPaper('A4', 'landscape');
         return $pdf->download('Lecturer KS Hour'.'.pdf');
     }

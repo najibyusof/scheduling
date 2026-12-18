@@ -1,7 +1,7 @@
 @extends('layouts.master')
 @section('contentHeader')
     <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Department</span>
+        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Zone</span>
     </h1>
 @endsection
 @section('content')
@@ -18,7 +18,7 @@
 			<div class="box-header row">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;List of Department
+                    	<div class="fa fa-reorder"></div>&nbsp;List of Zone
                     </h3>
                 </div>
                 <div class="col-md-6">
@@ -35,11 +35,11 @@
             	<table id="result" class="table table-striped">
         			<thead>
         				<tr>
-        					<th>Department Code</th>
-        					<th>Department Name</th>
-        					<th>Department Description</th>
+        					<th>Zone Code</th>
+        					<th>Zone Name</th>
+        					<th>Zone Description</th>
         					@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-        						<th>Department Status</th>
+        						<th>Zone Status</th>
         					@endif
         					<th>Action</th>
         				</tr>
@@ -168,10 +168,10 @@
 	            exportOptions: {
 	                columns: ':visible:not(.not-export-col)',
 	            },
-	            filename: 'Department Information',
+	            filename: 'Zone Information',
 	            orientation: 'landscape',
 	            pageSize: 'A4',
-	            title : 'Department Information Report'
+	            title : 'Zone Information Report'
 	        },
 	        'colvis'
 	        ]

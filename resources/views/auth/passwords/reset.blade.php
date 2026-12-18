@@ -13,20 +13,15 @@
 
 
      <!-- Bootstrap core CSS     -->
-    <link href="{{ asset('/css/bootstrap.min.css') }}" rel="stylesheet" />
 
     <!--  Paper Dashboard core CSS    -->
-    <link href="{{ asset('/css/paper-dashboard.css') }}" rel="stylesheet"/>
 
 
     <!--  CSS for Demo Purpose, don't include it in your project     -->
-    <link href="{{ asset('/css/demo.css') }}" rel="stylesheet" />
 
 
     <!--  Fonts and icons     -->
-    <link href="http://maxcdn.bootstrapcdn.com/font-awesome/latest/css/font-awesome.min.css" rel="stylesheet">
-    <link href='https://fonts.googleapis.com/css?family=Muli:400,300' rel='stylesheet' type='text/css'>
-    <link href="{{ asset('/css/themify-icons.css') }}" rel="stylesheet">
+    @vite(['resources/css/app.css'])
 </head>
 
 <body>
@@ -50,7 +45,7 @@
                 <div class="container">
                     <div class="row">
                         <div class="col-md-4 col-sm-6 col-md-offset-4 col-sm-offset-3">
-                            <form method="POST" action="{{ route('password.request') }}" id="resetPasswordForm">
+                            <form method="POST" action="{{ route('password.update') }}" id="resetPasswordForm">
                                 @csrf
                                 <input type="hidden" name="token" value="{{ $token }}">
                                 <div class="card" data-background="color" data-color="blue">

@@ -230,7 +230,7 @@ Breadcrumbs::for('lecturertrack.edit', function ($trail, $id) {
 // Home > Group
 Breadcrumbs::for('group.view', function ($trail) {
     $trail->parent('home');
-    $trail->push('Student Group', route('group.view'));
+    $trail->push('Student Groups', route('group.view'));
 });
 // Home > Group > Create
 Breadcrumbs::for('group.create', function ($trail) {
@@ -320,7 +320,7 @@ Breadcrumbs::for('constraint.create', function ($trail) {
 // Home > Constraint Type
 Breadcrumbs::for('constrainttype.view', function ($trail) {
     $trail->parent('home');
-    $trail->push('Constraint Type', route('constraint.view'));
+    $trail->push('Constraint Type', route('constrainttype.view'));
 });
 
 // Home > Constraint > Edit Type
@@ -501,19 +501,19 @@ Breadcrumbs::for('campus.edit', function ($trail, $id) {
 // Home > Zone
 Breadcrumbs::for('zone.view', function ($trail) {
     $trail->parent('home');
-    $trail->push('Department', route('zone.view'));
+    $trail->push('Zone', route('zone.view'));
 });
 
 // Home > New Zone
 Breadcrumbs::for('zone.create', function ($trail) {
     $trail->parent('zone.view');
-    $trail->push('New Department', route('zone.create'));
+    $trail->push('New Zone', route('zone.create'));
 });
 
 // Home > Edit Zone
 Breadcrumbs::for('zone.edit', function ($trail, $id) {
     $trail->parent('zone.view');
-    $trail->push('Edit Department', route('zone.edit', $id));
+    $trail->push('Edit Zone', route('zone.edit', $id));
 });
 
 // Home > Building
@@ -773,13 +773,13 @@ Breadcrumbs::for('suitability.view', function ($trail) {
 });
 // Home > Suitability > Create
 Breadcrumbs::for('suitability.create', function ($trail) {
-    $trail->parent('viewacttype');
+    $trail->parent('suitability.view');
     $trail->push('New Suitability', route('suitability.create'));
 });
 
 // Home > Suitability > Edit
 Breadcrumbs::for('suitability.edit', function ($trail, $id) {
-    $trail->parent('viewacttype');
+    $trail->parent('suitability.view');
     $trail->push('Edit Suitability', route('suitability.edit', $id));
 });
 
@@ -791,13 +791,13 @@ Breadcrumbs::for('batch.view', function ($trail) {
 });
 // Home > Suitability > Create
 Breadcrumbs::for('batch.create', function ($trail) {
-    $trail->parent('viewacttype');
+    $trail->parent('batch.view');
     $trail->push('New Batch', route('batch.create'));
 });
 
 // Home > Suitability > Edit
 Breadcrumbs::for('batch.edit', function ($trail, $id) {
-    $trail->parent('viewacttype');
+    $trail->parent('batch.view');
     $trail->push('Edit Batch', route('batch.edit', $id));
 });
 
@@ -927,7 +927,7 @@ Breadcrumbs::for('report.view', function ($trail) {
 // Home > Report KS
 Breadcrumbs::for('report.viewKS', function ($trail) {
     $trail->parent('home');
-    $trail->push('Lecture KS Hours Report', route('report.viewKS'));
+    $trail->push('KS Hour Report', route('report.viewKS'));
 });
 
 // Home > Timetable Result
@@ -940,7 +940,7 @@ Breadcrumbs::for('timetable.viewResult', function ($trail,$id) {
 // Home > Audit Trail
 Breadcrumbs::for('audittrail.view', function ($trail) {
     $trail->parent('home');
-    $trail->push('Audit Trail', route('audittrail.view'));
+    $trail->push('Audit Log', route('audittrail.view'));
 });
 
 // ICRESS

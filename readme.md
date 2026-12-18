@@ -1,6 +1,6 @@
 # Scheduling
 
-A web application for academic scheduling and timetabling, built with Laravel 5.6.
+A web application for academic scheduling and timetabling, built with Laravel 13.
 It helps an institution manage campus data, staff, students, courses and rooms, then generate and publish class and examination timetables.
 
 ## Features
@@ -16,10 +16,11 @@ It helps an institution manage campus data, staff, students, courses and rooms, 
 
 ## Requirements
 
-- PHP 7.1.3 or later (PHP 7.x recommended)
-- Composer
+- PHP 8.3 or later
+- Composer 2
 - MySQL (or another database supported by Laravel)
-- Node.js and npm (only if you want to rebuild front-end assets)
+- Node.js 20 or later and npm (for Vite)
+- Required PHP extensions: ctype, curl, DOM, fileinfo, filter, hash, mbstring, openssl, PDO, session, tokenizer, XML
 
 ## Installation
 
@@ -45,32 +46,62 @@ It helps an institution manage campus data, staff, students, courses and rooms, 
 
 4. Set the database and other settings in `.env`, then create the database.
 
-5. Run migrations and seeders:
+5. Install front-end dependencies and build assets:
+
+   ```bash
+   npm install
+   npm run build
+   ```
+
+6. Run migrations and seeders:
 
    ```bash
    php artisan migrate --seed
    ```
 
-6. Run the application:
+7. Start the app in development:
 
    ```bash
-   php artisan serve
+   composer run dev
    ```
 
-   Then open `http://127.0.0.1:8000`.
+   This starts `php artisan serve`, the queue listener and the Vite dev server together.
+   Then open `http://127.0.0.1:8000` (or the port set in `SERVE_PORT`).
 
-7. Optional: rebuild front-end assets:
+   If port 8000 is already in use, set a different port in `.env`:
+
+   ```dotenv
+   SERVE_PORT=8010
+   ```
+
+   Or pass it for one run:
 
    ```bash
-   npm install
-   npm run dev
+   SERVE_PORT=8010 composer run dev
    ```
+
+   On Windows PowerShell:
+
+   ```powershell
+   $env:SERVE_PORT=8010; composer run dev
+   ```
+
+   Vite uses port 5173 by default and moves to the next free port if it is busy.
+
+For a production build, run `npm run build` once and serve the app with your web server.
 
 Install the Passport keys if you use the API:
 
 ```bash
 php artisan passport:install
 ```
+
+## Front-end assets
+
+- Vite builds assets from `resources/css/app.css` (vanilla CSS) and `resources/js/app.js`.
+- Vite dev server: `npm run dev`.
+- Production build: `npm run build` (output goes to `public/build`).
+- Legacy admin pages still use jQuery and UI plugins stored in `public/`.
 
 ## Configuration
 
@@ -85,6 +116,7 @@ Key environment variables:
 | `APP_ENV` | Environment (`local`, `production`, ...) |
 | `APP_KEY` | Application encryption key |
 | `APP_URL` | Base URL of the application |
+| `SERVE_PORT` | Port for the Laravel dev server started by `composer run dev` (default `8000`) |
 | `DB_*` | Database connection settings |
 | `MAIL_*` | Mail settings |
 
@@ -98,10 +130,18 @@ Key environment variables:
 | `database/migrations/` | Database schema migrations |
 | `database/seeds/` | Initial and reference data seeders |
 | `resources/views/` | Blade templates |
+| `resources/css/` | Plain CSS styles |
+| `resources/js/` | Vite JavaScript entry |
 | `public/` | Public assets and entry point |
 | `storage/` | Logs, cache and uploads (not committed) |
 
 ## Testing
+
+```bash
+composer test
+```
+
+Or:
 
 ```bash
 vendor/bin/phpunit

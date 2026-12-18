@@ -215,11 +215,11 @@
 				},
 				"columns": [
 					{   "data": "name", "title":"Full Name" },
-					{   "data": "username", "title":"Staff ID" , "width": "100%" },
-					{   "data": "shortname", "title":"Short Name" , "width": "100%" },
-					{   "data": "grade", "title":"Grade" , "width": "100%" },
+					{   "data": "username", "title":"Staff ID" },
+					{   "data": "shortname", "title":"Short Name" },
+					{   "data": "grade", "title":"Grade" },
                     @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-					{   "data": "isActive", "title":"User Status", "width": "100%",
+					{   "data": "isActive", "title":"User Status",
 						"render":  function ( data, type, row, meta ) {
                                 var status = 'checked';
                                 if (data=='N'){

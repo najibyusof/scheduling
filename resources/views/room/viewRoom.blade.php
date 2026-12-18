@@ -194,7 +194,10 @@
                         "data": "building_id",
                         "title":"Campus",
                         "render": function ( data, type, row, meta ){
-                            return row['building']['campus']['code'] + ' - ' + row['building']['campus']['name'];
+                            if (row['building'] && row['building']['campus']) {
+                                return row['building']['campus']['code'] + ' - ' + row['building']['campus']['name'];
+                            }
+                            return '-';
                         }
                     },
                     {

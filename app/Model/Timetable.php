@@ -10,7 +10,10 @@ class Timetable extends Model
     protected $primaryKey = 'timetables_id';
     protected $appends = ['encrypt_id'];
     public $incrementing = false;
-    public $dates = ['start_date','end_date'];
+    protected $casts = [
+        'start_date' => 'date',
+        'end_date' => 'date',
+    ];
     protected $fillable=['name','description','academicsession_id','campus_id','faculty_id','start_date','end_date','slotspace','randomtime','randomday','randomspace','publish_status','created_by'];
     // protected $fillable=['name','description','academicsession_id','timeslot_id','timetabletype','start_date','end_date','timetabletype','faculty_id','program_id','study_plan_id','slotspace','randomtime','randomday','randomspace','created_by'];
 

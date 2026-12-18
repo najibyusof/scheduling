@@ -17,72 +17,129 @@ class RolesTableSeeder extends Seeder
         // Reset cached roles and permissions
         app()['cache']->forget('spatie.permission.cache');
 
-        // create permissions
-        $id = 1;
-        foreach(Models::get() as $model) {
-            Permission::create(['id' => $id, 'name' => 'view-'.$model->sub_components]);
-            $id ++;
-            Permission::create(['id' => $id, 'name' => 'create-'.$model->sub_components]);
-            $id ++;
-            Permission::create(['id' => $id, 'name' => 'update-'.$model->sub_components]);
-            $id ++;
-            Permission::create(['id' => $id, 'name' => 'delete-'.$model->sub_components]);
-            $id ++;
+        // create permissions (idempotent)
+        foreach (Models::get() as $model) {
+            foreach (['view', 'create', 'update', 'delete'] as $action) {
+                Permission::firstOrCreate([
+                    'name' => $action . '-' . $model->sub_components,
+                    'guard_name' => 'web',
+                ]);
+            }
         }
+
         $permissions = Permission::get();
 
         // create roles and assign created permissions
         $role = Role::updateOrCreate([
-            'id'=>1
-        ],[
-            'name'=>'Admin',
-            'description'=>'Admin role'
-    	]);
+            'id' => 1,
+        ], [
+            'name' => 'Admin',
+            'description' => 'Admin role',
+            'guard_name' => 'web',
+        ]);
 
         $role->syncPermissions($permissions);
 
         $heaadmin = Role::updateOrCreate([
-            'id'=>2
-        ],[
-            'name'=>'HEA Administrator',
-            'description'=>'HEA Administrator role'
+            'id' => 2,
+        ], [
+            'name' => 'HEA Administrator',
+            'description' => 'HEA Administrator role',
+            'guard_name' => 'web',
         ]);
 
         $heaadmin->syncPermissions($permissions);
 
         $arcampus = Role::updateOrCreate([
-            'id'=>3
-        ],[
-            'name'=>'AR Campus',
-            'description'=>'AR Campus role'
+            'id' => 3,
+        ], [
+            'name' => 'AR Campus',
+            'description' => 'AR Campus role',
+            'guard_name' => 'web',
         ]);
 
         $arfaculty = Role::updateOrCreate([
-            'id'=>4
-        ],[
-            'name'=>'AR Faculty',
-            'description'=>'AR Faculty role'
+            'id' => 4,
+        ], [
+            'name' => 'AR Faculty',
+            'description' => 'AR Faculty role',
+            'guard_name' => 'web',
         ]);
 
         $lecturer = Role::updateOrCreate([
-            'id'=>5
-        ],[
-            'name'=>'Lecturer',
-            'description'=>'Lecturer role'
+            'id' => 5,
+        ], [
+            'name' => 'Lecturer',
+            'description' => 'Lecturer role',
+            'guard_name' => 'web',
         ]);
 
         $guest = Role::updateOrCreate([
-            'id'=>6
-        ],[
-            'name'=>'Guest',
-            'description'=>'Guest role'
+            'id' => 6,
+        ], [
+            'name' => 'Guest',
+            'description' => 'Guest role',
+            'guard_name' => 'web',
         ]);
 
         $ttcom = Role::updateOrCreate([
-            'id'=>7
-        ],[
-            'name'=>'Timetable Committee',
-            'description'=>'Timetable Committee'
+            'id' => 7,
+        ], [
+            'name' => 'Timetable Committee',
+            'description' => 'Timetable Committee',
+            'guard_name' => 'web',
         ]);
+
+        $this->syncDefaultRolePermissions();
+    }
+
+    /**
+     * Give non-admin roles sensible baseline access rights if they have none yet.
+     * Administrators can adjust these later from Access Rights.
+     */
+    private function syncDefaultRolePermissions(): void
+    {
+        $preSettings = ['classactivity', 'teachinglearning', 'program', 'subject', 'studymode', 'lecturertrack', 'group'];
+        $academicCalendar = ['academicsessiongroup', 'academicsession', 'eventowner', 'activitytype', 'holiday', 'calendarholiday', 'academiccalendar', 'activitycalendar'];
+        $space = ['campus', 'zone', 'building', 'level', 'roomtype', 'suitability', 'room', 'combineroom', 'buildingzone'];
+        $timetable = ['timeslot', 'lecturerconfig', 'class', 'timetable'];
+        $reports = ['timetablereport', 'ksreport'];
+
+        $crud = function (array $modules): array {
+            $permissions = [];
+            foreach ($modules as $module) {
+                foreach (['view', 'create', 'update', 'delete'] as $action) {
+                    $permissions[] = $action . '-' . $module;
+                }
+            }
+            return $permissions;
+        };
+
+        $view = function (array $modules): array {
+            return array_map(fn ($module) => 'view-' . $module, $modules);
+        };
+
+        $defaults = [
+            3 => array_merge($crud($preSettings), $crud($academicCalendar), $crud($space), $crud($timetable), $view($reports)),
+            4 => array_merge($view($preSettings), $view($academicCalendar), $view($space), $crud($timetable), $view($reports)),
+            5 => $view(['academiccalendar', 'calendarholiday', 'class', 'lecturerconfig', 'timetable', 'timetablereport', 'ksreport']),
+            6 => $view(['academiccalendar', 'calendarholiday', 'timetable', 'timetablereport', 'ksreport']),
+            7 => array_merge($view($preSettings), $view($academicCalendar), $view($space), $crud($timetable), $view($reports)),
+        ];
+
+        foreach ($defaults as $roleId => $permissionNames) {
+            $role = Role::find($roleId);
+
+            if (!$role || $role->permissions()->count() > 0) {
+                continue;
+            }
+
+            $validNames = Permission::whereIn('name', $permissionNames)
+                ->where('guard_name', 'web')
+                ->pluck('name')
+                ->all();
+
+            $role->syncPermissions($validNames);
+        }
     }
 }

@@ -21,7 +21,7 @@
 <div class="row">
 	<div class="col-md-12">
 		<div class="box box-primary">
-			<div class="box-body bg-success">
+			<div class="box-body hope-scheduler-body">
 				<div class="row" id="divSchedular"><br><br>
 					<div class="col-md-12">
                         <div style="overflow:auto">

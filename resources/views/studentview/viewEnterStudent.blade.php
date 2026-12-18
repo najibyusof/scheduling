@@ -49,13 +49,15 @@
 <![endif]-->
 </head>
 
-<body class="boxed-layout bg-img-fixed pt-40 pb-40 pt-sm-0" background="{{ asset('viewStudent/images/uitmshahalam.jpg') }}">
+<body class="boxed-layout bg-img-fixed pt-40 pb-40 pt-sm-0" background="{{ asset('images/schedulingbackground.jpg') }}">
   
   <!-- Start main-content -->
   <div class="main-content">
 
     <!-- Section: home -->
-    <section id="home" class="divider parallax" ><img src="{{ asset('viewStudent/images/icress.jpg') }}" height="100%" width="100%">
+    <section id="home" class="divider" style="background: linear-gradient(135deg, #1f6f95, #2f8f83); padding: 28px 15px; text-align: center; color: #fff;">
+      <img src="{{ asset('images/scheduling_logo.png') }}" alt="Class Scheduling System" style="width: 110px; height: 110px; background: #fff; border-radius: 16px; padding: 6px;">
+      <h1 style="color: #fff; margin: 12px 0 0; font-weight: 700;">Class Scheduling System</h1>
     </section>
 
      <!-- Section: about -->
@@ -63,7 +65,7 @@
       <div class="container" style="background-color: #f2e6ff">
         <div class="row">
           <div class="col-md-6 col-md-offset-3">
-            <h3 class="text-center mt-0 line-height-0" style=""><b>Dear All UiTM Students,</b></h3>
+            <h3 class="text-center mt-0 line-height-0" style=""><b>Dear Students,</b></h3>
             <br>
               <h4 class="text-center">Please ensure that you have read the <u>Course Registration Manual</u> before you perform the process of course registration to avoid mistakes.</h4> 
               <h4 class="text-center">Please ensure that you copy/print all the <u>important dates</u> given below to help you have a trouble-free course registration process.</h4>
@@ -83,7 +85,7 @@
     <div class="container-fluid bg-theme-colored p-20">
       <div class="row text-center">
         <div class="col-md-12">
-          <p class="text-white font-11 m-0">Copyright &copy;2019 ICReSS UiTM Malaysia. All Rights Reserved</p>
+          <p class="text-white font-11 m-0">Copyright &copy;2019 Class Scheduling System. All Rights Reserved</p>
         </div>
       </div>
     </div>

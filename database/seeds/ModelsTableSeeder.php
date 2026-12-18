@@ -64,14 +64,14 @@ class ModelsTableSeeder extends Seeder
         array_push($sub_components,['sub_components_name'=>'Activity Calendar','sub_components'=>'activitycalendar','route'=>'','icon'=>'fa-calendar-minus-o','components_no'=> 3]);
 
         array_push($sub_components,['sub_components_name'=>'Campus','sub_components'=>'campus','route'=>'campus.view','icon'=>'fa-cog','components_no'=> 4]);
-        array_push($sub_components,['sub_components_name'=>'Department','sub_components'=>'zone','route'=>'zone.view','icon'=>'fa-cog','components_no'=> 4]);
+        array_push($sub_components,['sub_components_name'=>'Department','sub_components'=>'zone','route'=>'department.view','icon'=>'fa-cog','components_no'=> 4]);
         array_push($sub_components,['sub_components_name'=>'Building','sub_components'=>'building','route'=>'building.view','icon'=>'fa-cog','components_no'=> 4]);
         array_push($sub_components,['sub_components_name'=>'Level','sub_components'=>'level','route'=>'level.view','icon'=>'fa-cog','components_no'=> 4]);
         array_push($sub_components,['sub_components_name'=>'Room Type','sub_components'=>'roomtype','route'=>'roomtype.view','icon'=>'fa-cog','components_no'=> 4]);
         array_push($sub_components,['sub_components_name'=>'Room Suitability','sub_components'=>'suitability','route'=>'suitability.view','icon'=>'fa-cog','components_no'=> 4]);
         array_push($sub_components,['sub_components_name'=>'Room','sub_components'=>'room','route'=>'room.view','icon'=>'fa-cog','components_no'=> 4]);
         array_push($sub_components,['sub_components_name'=>'Combine Room','sub_components'=>'combineroom','route'=>'combineroom.view','icon'=>'fa-cog','components_no'=> 4]);
-        array_push($sub_components,['sub_components_name'=>'Zone','sub_components'=>'buildingzone','route'=>'buildingzone.view','icon'=>'fa-cog','components_no'=> 4]);
+        array_push($sub_components,['sub_components_name'=>'Zone','sub_components'=>'buildingzone','route'=>'zone.view','icon'=>'fa-cog','components_no'=> 4]);
 
         array_push($sub_components,['sub_components_name'=>'Time Slot','sub_components'=>'timeslot','route'=>'timeslot.view','icon'=>'fa-cog','components_no'=> 5]);
         array_push($sub_components,['sub_components_name'=>'Lecturer Configuration','sub_components'=>'lecturerconfig','route'=>'lecturerconfig.view','icon'=>'fa-cog','components_no'=> 5]);

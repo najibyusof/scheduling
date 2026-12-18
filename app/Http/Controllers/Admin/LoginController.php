@@ -35,6 +35,15 @@ class LoginController extends Controller
         $expEpoch = $jwtPayload->exp;
         if($curEpoch >= $iatEpoch && $curEpoch <= $expEpoch){
             if($user) {
+                if (strtoupper((string) $user->isActive) !== 'Y') {
+                    return response('User is inactive.', 403);
+                }
+
+                $role = $user->rolesession;
+                if (!$role || strtoupper((string) $role->isActive) !== 'Y' || !$user->roles()->where('roles.id', $role->id)->exists()) {
+                    return response('User role is inactive or not assigned.', 403);
+                }
+
                 Auth::loginUsingId($user->users_id);
                 if($user->userrole) {
                     return redirect('/home');

@@ -13,6 +13,8 @@ use App\Model\UserRole;
 use App\Model\UserStaging;
 use App\Models;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Auth;
 
@@ -131,7 +133,7 @@ class UserController extends Controller
             $users->username = $request->username;
             $users->shortname = $request->shortname;
             $users->grade = $request->grade;
-            $users->pwd = bcrypt($request->username);
+            $users->pwd = Hash::make($request->username);
             $users->save();
 
             $roles = $request->lstRole;
@@ -170,6 +172,8 @@ class UserController extends Controller
                 }
             }
         }
+
+            $this->syncUserRoles($users->users_id);
 
             auditTrail('Create','Users Management','Users',$users->users_id,$users->name.' ('.$users->username.')',Auth::user()->users_id);
             session(['successStatus' => 'Successfully add user']);
@@ -254,7 +258,7 @@ class UserController extends Controller
             $users->shortname = $request->shortname;
             $users->grade = $request->grade;
             if($request->password != null)
-                $users->pwd = bcrypt($request->password);
+                $users->pwd = Hash::make($request->password);
 
             $users->save();
 
@@ -306,6 +310,8 @@ class UserController extends Controller
                     }
                 }
             }
+
+            $this->syncUserRoles($users->users_id);
 
             auditTrail('Edit','Users Management','Users',$users->users_id,$users->name.' ('.$users->username.')',Auth::user()->users_id);
             session(['successStatus' => 'Successfully update user']);
@@ -363,7 +369,7 @@ class UserController extends Controller
             $users->shortname = $request->shortname;
             $users->grade = $request->grade;
             if($request->password != null)
-                $users->pwd = bcrypt($request->password);
+                $users->pwd = Hash::make($request->password);
 
             $users->save();
 
@@ -539,9 +545,13 @@ class UserController extends Controller
     }
 
     public function deleteUserRole(Request $request, $id){
-        $roles = $request->lstRole;
-        $userrole = UserRole::whereIn('id',$roles);
-        $userrole->delete();
+        $roles = (array) $request->lstRole;
+        $userIds = UserRole::whereIn('id', $roles)->pluck('users_id')->unique();
+        UserRole::whereIn('id', $roles)->delete();
+
+        foreach ($userIds as $userId) {
+            $this->syncUserRoles($userId);
+        }
 
         session(['successStatus' => 'Successfully remove user role']);
 
@@ -554,25 +564,79 @@ class UserController extends Controller
         $tmpRole->delete();
         $roles = json_decode($request->lstRole, true);
 
-        foreach($roles as $urole){
-            $userrole = new UserRole;
-            $userrole->users_id = $id;
-            $userrole->role_id = $roleID;
-            $userrole->campus_id = $urole['campus_id'];
-            $userrole->department_id = $urole['department_id'];
-            $userrole->save();
+        if (is_array($roles)) {
+            foreach($roles as $urole){
+                $userrole = new UserRole;
+                $userrole->users_id = $id;
+                $userrole->role_id = $roleID;
+                $userrole->campus_id = $urole['campus_id'];
+                $userrole->department_id = $urole['department_id'];
+                $userrole->save();
+            }
         }
+
+        $this->syncUserRoles($id);
 
         return response()->json(['message' => 'Successfully update role!']);
     }
 
     public function changeRole(Request $request){
-        $user = User::find($request->id);
-        $user->current_role = $request->role;
-        $user->current_campus = $request->campus;
+        $user = Auth::user();
+        $roleId = (int) $request->role;
+        $campusId = $request->campus;
+        $role = Role::find($roleId);
+
+        if (!$role || strtoupper((string) $role->isActive) !== 'Y') {
+            return response()->json(['message' => 'Role is inactive.'], 422);
+        }
+
+        $assigned = UserRole::where('users_id', $user->users_id)
+            ->where('role_id', $roleId)
+            ->when($campusId !== null && $campusId !== '', function ($query) use ($campusId) {
+                return $query->where('campus_id', $campusId);
+            })
+            ->first();
+
+        if (!$assigned || !$user->roles()->where('roles.id', $roleId)->exists()) {
+            return response()->json(['message' => 'Role is not assigned to your account.'], 403);
+        }
+
+        $user->current_role = $roleId;
+        $user->current_campus = $assigned->campus_id;
         $user->save();
 
         return response()->json(['message' => 'Successfully change role!']);
+    }
+
+    private function syncUserRoles($userId)
+    {
+        $user = User::find($userId);
+        if (!$user) {
+            return;
+        }
+
+        $userRoles = UserRole::where('users_id', $userId)->get();
+        $roleIds = $userRoles->pluck('role_id')->filter()->map(function ($id) {
+            return (int) $id;
+        })->unique()->values()->all();
+
+        $user->syncRoles($roleIds);
+
+        if (empty($roleIds)) {
+            $user->role_id = null;
+            $user->current_role = null;
+            $user->current_campus = null;
+            $user->save();
+            return;
+        }
+
+        if (!in_array((int) $user->current_role, $roleIds, true)) {
+            $first = $userRoles->first();
+            $user->role_id = $first->role_id;
+            $user->current_role = $first->role_id;
+            $user->current_campus = $first->campus_id;
+            $user->save();
+        }
     }
 
     public function listuser(Request $request){
@@ -641,6 +705,16 @@ class UserController extends Controller
 
     public function impersonate($id){
         $user = User::find(decrypt($id));
+
+        if (!$user || strtoupper((string) $user->isActive) !== 'Y') {
+            abort(404);
+        }
+
+        $role = $user->rolesession;
+        if (!$role || strtoupper((string) $role->isActive) !== 'Y') {
+            abort(403, 'Target user has an inactive role.');
+        }
+
         Auth::logout();
         Auth::loginUsingId($user->users_id);
         return redirect('/home');
@@ -672,7 +746,7 @@ class UserController extends Controller
                         $newuser->username = $staging->username;
                         $newuser->shortname = $shortname;
                         $newuser->grade = $staging->grade;
-                        $newuser->pwd = bcrypt($staging->username);
+                        $newuser->pwd = Hash::make($staging->username);
                         $newuser->role_id = 5;
                         $newuser->current_role = 5;
                         if ($campus!=""){

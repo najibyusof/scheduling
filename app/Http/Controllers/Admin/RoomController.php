@@ -120,7 +120,7 @@ class RoomController extends Controller
         }
         $room_types = RoomType::orderBy('room_type_name')->get();
         $model = 'room';
-        return view('room.createRoom', compact('campus','zones','room_types','model'));
+        return view('room.createRoom', compact('campus','room_types','model'));
     }
 
     /**

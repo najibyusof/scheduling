@@ -48,13 +48,15 @@
     <![endif]-->
 </head>
 
-<body class="boxed-layout hold-transition pt-40 pb-50 pt-sm-0" background="{{ asset('viewStudent/images/uitmshahalam.jpg') }}" style="background-repeat: no-repeat" width="100%" height="100%">
+<body class="boxed-layout hold-transition pt-40 pb-50 pt-sm-0" background="{{ asset('images/schedulingbackground.jpg') }}" style="background-repeat: no-repeat" width="100%" height="100%">
 <div id="wrapper" class="clearfix">
     <!-- Start main-content -->
     <div class="main-content">
 
         <!-- Section: home -->
-        <section id="home" class="divider parallax" ><img src="{{ asset('viewStudent/images/iclass.jpg') }}" height="100%" width="100%">
+        <section id="home" class="divider" style="background: linear-gradient(135deg, #1f6f95, #2f8f83); padding: 28px 15px; text-align: center; color: #fff;">
+          <img src="{{ asset('images/scheduling_logo.png') }}" alt="Class Scheduling System" style="width: 110px; height: 110px; background: #fff; border-radius: 16px; padding: 6px;">
+          <h1 style="color: #fff; margin: 12px 0 0; font-weight: 700;">Class Scheduling System</h1>
         </section>
 
         <!-- Section: about -->
@@ -178,7 +180,7 @@
         <div class="container-fluid bg-theme-colored p-20">
             <div class="row text-center">
                 <div class="col-md-12">
-                    <p class="text-white font-11 m-0">Copyright &copy;2019 iClaSS UiTM Malaysia. All Rights Reserved</p>
+                    <p class="text-white font-11 m-0">Copyright &copy;2019 Class Scheduling System. All Rights Reserved</p>
                 </div>
             </div>
         </div>

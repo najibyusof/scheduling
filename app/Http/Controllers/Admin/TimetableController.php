@@ -1091,6 +1091,9 @@ class TimetableController extends Controller
 
     public function viewschedular($id){
         $tt = Timetable::find(decrypt($id));
+        if (!$tt) {
+            abort(404);
+        }
         $slots = Slot::where('time_slot_id','=',$tt->timeslot_id)->orderBy('id', 'ASC')->get();
         $details = TimetableDetail::where('timetables_id','=',$tt->timetables_id)->get();
         return view ('timetable.viewschedularbyid',compact('slots','details'));
@@ -1754,7 +1757,7 @@ class TimetableController extends Controller
             'backgroundColor' => $bgcolor,
             'desc' => $descriptions
         ];
-        return view('timetable.viewschedularfullcalendarbyid',compact('datas','TimetableDetail'));
+        return view('timetable.viewschedularfullcalendarbyid',compact('datas'));
     }
 
     public function publishTimetable($id){

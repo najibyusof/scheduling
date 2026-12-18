@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Model\Course;
+use App\Models;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Validator;

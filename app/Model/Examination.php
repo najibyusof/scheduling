@@ -9,7 +9,10 @@ class Examination extends Model
     protected $table = 'examinations';
     protected $primaryKey = 'examinations_id';
     public $incrementing = false;
-    public $dates = ['start_date','end_date'];
+    protected $casts = [
+        'start_date' => 'date',
+        'end_date' => 'date',
+    ];
     protected $fillable = ['name','description','program_id','academic_calendar_activity_id','campus_id','exam_time_slot_id','start_date','end_date','created_by'];
 
 
