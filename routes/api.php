@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 
     // public routes
     // Login
-    Route::post('/register','API\AuthController@register')->name('register');
+    Route::post('/register','API\AuthController@register')->name('register.api');
     Route::post('/login', 'API\AuthController@login')->name('login.api');
 
     // private routes

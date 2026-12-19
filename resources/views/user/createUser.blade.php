@@ -1,78 +1,182 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Create User</span>
-    </h1>
+@php
+    $totalRoles = $roles->count();
+    $totalCampuses = $campus->count();
+@endphp
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-user-plus"></i> Create User</span></h1>
+    <p class="hope-page-subtitle">Add a new user account, assign system roles, and choose the default role and working campus.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-user"></i>New account</span>
+        <span><i class="fa fa-tags"></i>{{ $totalRoles }} {{ $totalRoles === 1 ? 'role' : 'roles' }}</span>
+        <span><i class="fa fa-building"></i>{{ $totalCampuses }} {{ $totalCampuses === 1 ? 'campus' : 'campuses' }}</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
-<div class="row">
-    <div class="col-md-12">
-        <form role="form" id="createUserForm">
-            <div class="box box-primary">
-                @csrf
-                <div class="box-body">
-                    <div class="row">
-                        <div class="col-sm-6 form-group">
-                            <label>Full Name</label><span class="text-red">*</span>
-                            <input type="text" id="name" name="name" required="true" class="form-control"/>
+<div class="hope-role-page hope-role-form-page hope-user-form-page">
+    <form role="form" id="createUserForm">
+        @csrf
+        <div class="hope-role-form-grid">
+            <div class="hope-user-form-main">
+                <div class="box hope-role-card hope-role-form-card">
+                    <div class="box-header hope-card-head">
+                        <div>
+                            <h3 class="box-title"><i class="fa fa-id-card"></i> User details</h3>
+                            <p class="hope-card-subtitle">Enter the account name and staff details. Fields marked with * are required.</p>
                         </div>
-                        <div class="col-sm-6 form-group">
-                            <label>Staff ID</label><span class="text-red">*</span>
-                            <input type="text" id="username" name="username" required="true" class="form-control"/>
-                        </div>
-                        <div class="col-sm-6 form-group">
-                            <label>Short Name</label><span class="text-red">*</span>
-                            <input type="text" id="shortname" name="shortname" maxlength="10" required="true" class="form-control"/>
-                        </div>
-                        <div class="col-sm-6 form-group">
-                            <label>Grade</label>
-                            <input type="text" id="grade" name="grade" class="form-control"/>
+                        <span class="hope-role-form-badge"><i class="fa fa-user-plus"></i> New user</span>
+                    </div>
+                    <div class="box-body hope-role-form-body">
+                        <div class="hope-user-field-grid">
+                            <div class="form-group">
+                                <label for="name">Full Name <span class="text-red">*</span></label>
+                                <div class="hope-role-input-wrap">
+                                    <i class="fa fa-user"></i>
+                                    <input type="text" id="name" name="name" required="true" class="form-control"
+                                        placeholder="e.g. Nur Aisyah" autocomplete="off"/>
+                                </div>
+                                <small class="hope-role-hint">Display name shown in user lists and reports.</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="username">Staff ID <span class="text-red">*</span></label>
+                                <div class="hope-role-input-wrap">
+                                    <i class="fa fa-barcode"></i>
+                                    <input type="text" id="username" name="username" required="true" class="form-control"
+                                        placeholder="e.g. A123456" autocomplete="off"/>
+                                </div>
+                                <small class="hope-role-hint">Used to sign in. The initial password is the Staff ID.</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="shortname">Short Name <span class="text-red">*</span></label>
+                                <div class="hope-role-input-wrap">
+                                    <i class="fa fa-sort-alpha-asc"></i>
+                                    <input type="text" id="shortname" name="shortname" maxlength="10" required="true" class="form-control"
+                                        placeholder="e.g. NA" autocomplete="off"/>
+                                </div>
+                                <small class="hope-role-hint">Up to 10 characters, shown in timetables.</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="grade">Grade</label>
+                                <div class="hope-role-input-wrap">
+                                    <i class="fa fa-graduation-cap"></i>
+                                    <input type="text" id="grade" name="grade" class="form-control"
+                                        placeholder="Optional" autocomplete="off"/>
+                                </div>
+                                <small class="hope-role-hint">Optional staff grade or position.</small>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <h4>
-                <span>
-                    <p class="fa fa-users"></p>&nbsp;System Roles
-                    <span class="pull-right">
-                        <button type="button" class="btn btn-primary btn-sm assignRole"><i class="fa fa-plus" style="margin-right: 10px;"></i>Assign Role</button>
-                    </span>
-                </span>
-            </h4>
-            <div class="box box-primary">
-                <div class="box-body">
-                    <div class="row">
-                        <div class="col-sm-12 form-group">
-                            <table id="result" class="table table-striped">
-                                <tr>
-                                    <th>Role Name</th>
-                                    <th>Default Role</th>
-                                    <th>State</th>
-                                    <th>Campus</th>
-                                    <th>Default Campus</th>
-                                    <th>Department</th>
-                                    <th>&nbsp;</th>
-                                </tr>
+                <div class="box hope-role-card hope-user-card">
+                    <div class="box-header hope-card-head">
+                        <div>
+                            <h3 class="box-title"><i class="fa fa-users"></i> System roles</h3>
+                            <p class="hope-card-subtitle">Assign at least one role. Set the default role and default working campus with the radio buttons.</p>
+                        </div>
+                        <div class="hope-head-actions">
+                            <button type="button" class="btn btn-primary btn-sm assignRole">
+                                <i class="fa fa-plus"></i> Assign Role
+                            </button>
+                        </div>
+                    </div>
+                    <div class="box-body hope-user-role-body">
+                        <div class="table-responsive">
+                            <table id="result" class="table table-striped hope-user-role-table">
+                                <thead>
+                                    <tr>
+                                        <th>Role Name</th>
+                                        <th>Default Role</th>
+                                        <th>State</th>
+                                        <th>Campus</th>
+                                        <th>Default Campus</th>
+                                        <th>Department</th>
+                                        <th>&nbsp;</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
                             </table>
                         </div>
+                        <p class="hope-user-role-hint">
+                            <i class="fa fa-info-circle"></i>
+                            Use <strong>Assign Role</strong> to add a role row. State, campus, and department can stay blank when a role has no campus scope.
+                        </p>
                     </div>
                 </div>
             </div>
 
-            <div class="row">
-                <div class="col-md-12 form-group">
-                    <div class="pull-right">
-                        <button type="submit" class="btn btn-primary btn-lg fa fa-save createUser"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                        <a href="{{ route('createuser') }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                        <a href="{{ route('viewuser') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+            <aside class="hope-role-form-side">
+                <section class="box hope-role-card hope-role-side-card">
+                    <div class="box-header hope-card-head">
+                        <div>
+                            <h3 class="box-title"><i class="fa fa-check-square-o"></i> Before you save</h3>
+                            <p class="hope-card-subtitle">A quick check for the new account.</p>
+                        </div>
                     </div>
-                </div>
-            </div>
+                    <div class="box-body hope-role-side-body">
+                        <p class="hope-role-side-lead">Complete these steps so the new user can sign in and open the right pages.</p>
+                        <ol class="hope-role-steps">
+                            <li>
+                                <span>1</span>
+                                <div>
+                                    <strong>Enter account details</strong>
+                                    <p>Full name, Staff ID, and short name are required.</p>
+                                </div>
+                            </li>
+                            <li>
+                                <span>2</span>
+                                <div>
+                                    <strong>Assign at least one role</strong>
+                                    <p>Use Assign Role, then choose a role in the new row.</p>
+                                </div>
+                            </li>
+                            <li>
+                                <span>3</span>
+                                <div>
+                                    <strong>Set default access</strong>
+                                    <p>Choose the default role and working campus, then save.</p>
+                                </div>
+                            </li>
+                        </ol>
+                        <ul class="hope-role-facts">
+                            <li><span>Account status</span><strong>Active</strong></li>
+                            <li><span>Initial password</span><strong>Staff ID</strong></li>
+                            <li><span>Roles needed</span><strong>At least 1</strong></li>
+                        </ul>
+                    </div>
+                </section>
+                <section class="hope-role-tip-card">
+                    <i class="fa fa-lightbulb-o"></i>
+                    <div>
+                        <strong>Use clear names</strong>
+                        <p>Enter the full staff name and a short name that is easy to read in a timetable.</p>
+                    </div>
+                </section>
+            </aside>
+        </div>
 
-        </form>
-    </div>
+        <div class="hope-role-form-footer hope-user-form-footer">
+            <div class="hope-role-form-footer-left">
+                <a href="{{ route('viewuser') }}" class="btn btn-default">
+                    <i class="fa fa-arrow-left"></i> Back to users
+                </a>
+            </div>
+            <div class="hope-role-form-footer-right">
+                <a href="{{ route('createuser') }}" class="btn btn-default">
+                    <i class="fa fa-refresh"></i> Reset
+                </a>
+                <a href="{{ route('viewuser') }}" class="btn btn-default">
+                    <i class="fa fa-times"></i> Cancel
+                </a>
+                <button type="submit" class="btn btn-primary btn-lg createUser">
+                    <i class="fa fa-save"></i> Save
+                </button>
+            </div>
+        </div>
+    </form>
 </div>
 @endif
 @endsection
@@ -234,7 +338,7 @@
                                             closeButton: true,
                                             progressBar: true,
                                             showMethod: 'slideDown',
-                                            positionClass : 'toast-bottom-right',
+                                            positionClass: 'toast-bottom-right',
                                             timeOut: 4000
                                         };
                                         toastr.error(value);

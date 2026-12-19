@@ -15,6 +15,7 @@ use App\Models;
 use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Auth;
 
@@ -29,7 +30,6 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $model = Models::where('sub_components','users')->first();
-        $roles = UserRole::all();
         $role = Role::all();
         $userrole = UserRole::where('users_id', Auth::user()->users_id)->where('campus_id', Auth::user()->campussession->id)->where('role_id',Auth::user()->rolesession->id)->first();
         if(Auth::user()->rolesession->id == 1 && Auth::user()->rolesession->id == 2){
@@ -46,7 +46,91 @@ class UserController extends Controller
             $departments = Zone::select('id','code','name')->where('isActive','Y')->orderBy('code','ASC')->get();
         }
 
-        return view('user.viewUser',compact('roles','campuses','role','model','departments','userrole'));
+        $userStats = $this->userDirectoryStats();
+        $roleFilterRequest = new Request([
+            'searchbyfullname' => (string) $request->query('fullname', ''),
+            'searchbystaffid' => (string) $request->query('staffid', ''),
+            'searchbycampus' => (string) $request->query('campus', ''),
+            'searchbygrade' => (string) $request->query('grade', ''),
+            'searchbystatus' => (string) $request->query('status', ''),
+            'searchbyfaculty' => (string) $request->query('department', ''),
+        ]);
+        $roleCountData = $this->userRoleCounts($roleFilterRequest, $role);
+        $roleCounts = $roleCountData['counts'];
+        $roleCountTotal = $roleCountData['total'];
+        return view('user.viewUser',compact('campuses','role','model','departments','userrole','userStats','roleCounts','roleCountTotal'));
+    }
+
+    private function userDirectoryStats()
+    {
+        $query = $this->scopedUserQuery();
+
+        return [
+            'total' => (clone $query)->count(),
+            'active' => (clone $query)->where('isActive', 'Y')->count(),
+            'inactive' => (clone $query)->where('isActive', '!=', 'Y')->count(),
+            'roles' => Role::count(),
+        ];
+    }
+
+    private function scopedUserQuery()
+    {
+        $currentUser = Auth::user();
+        $currentRole = $currentUser->rolesession;
+
+        if ($currentRole && in_array((int) $currentRole->id, [1, 2], true)) {
+            return User::query();
+        }
+
+        $campusId = optional($currentUser->campussession)->id;
+        $userrole = UserRole::where('users_id', $currentUser->users_id)
+            ->where('role_id', optional($currentRole)->id)
+            ->where('campus_id', $campusId)
+            ->first();
+
+        if (!$userrole) {
+            return User::query()->whereRaw('1 = 0');
+        }
+
+        if ($userrole->department_id) {
+            $userIds = UserRole::where('campus_id', $campusId)
+                ->where('department_id', $userrole->department_id)
+                ->pluck('users_id');
+        } else {
+            $userIds = UserRole::where('campus_id', $campusId)->pluck('users_id');
+        }
+
+        return User::query()->whereIn('users_id', $userIds);
+    }
+
+    private function applyRoleFilter($users, $roleId)
+    {
+        return $users->where(function ($query) use ($roleId) {
+            $query->where('role_id', $roleId)
+                ->orWhere('current_role', $roleId)
+                ->orWhereHas('userrole', function ($userroleQuery) use ($roleId) {
+                    $userroleQuery->where('role_id', $roleId);
+                });
+        });
+    }
+
+    private function userRoleCounts($request = null, $roles = null)
+    {
+        $roles = $roles ?? Role::all();
+        $base = $this->scopedUserQuery();
+        if ($request) {
+            $base = $this->applyDirectoryFilters($base, $request, false);
+        }
+
+        $counts = [];
+        foreach ($roles as $role) {
+            $counts[(int) $role->id] = $this->applyRoleFilter(clone $base, $role->id)->count();
+        }
+
+        return [
+            'counts' => $counts,
+            'total' => (clone $base)->count(),
+        ];
     }
 
     /**
@@ -156,7 +240,7 @@ class UserController extends Controller
                     $userrole->campus_id = ($temp[3]==""? null:$temp[3]);
                     $userrole->department_id = ($temp[5]==""? null:$temp[5]);
                     $userrole->save();
-                    $users->assignRole($temp[0]);
+                    $users->assignRole((int) $temp[0]);
 
                     if ($temp[1]==1){
                         $users->role_id = $temp[0];
@@ -295,7 +379,7 @@ class UserController extends Controller
                     else{
                         $userrole->save();
                     }
-                    $users->assignRole($temp[0]);
+                    $users->assignRole((int) $temp[0]);
 
                     if ($temp[1]==1){
                         $users->role_id = $temp[0];
@@ -416,15 +500,52 @@ class UserController extends Controller
 
     public function updateStatus(Request $request)
     {
-        $user = User::find($request->id);
-        $user->isActive = $request->status;
+        $validator = Validator::make($request->all(), [
+            'id' => 'required|string|max:50',
+            'status' => 'required|in:Y,N',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $userId = trim((string) $request->input('id'));
+
+        if ($userId === (string) Auth::user()->users_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You cannot change your own account status.',
+                'errors' => ['You cannot change your own account status.'],
+            ], 422);
+        }
+
+        $user = $this->scopedUserQuery()
+            ->where('users_id', $userId)
+            ->first();
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No eligible user was found for this action.',
+                'errors' => ['No eligible user was found for this action.'],
+            ], 422);
+        }
+
+        $user->isActive = $request->input('status');
 
         try {
                 $user->save();
 
                 auditTrail('Edit','Users Management','Users',$user->users_id,$user->name.' ('.$user->username.')',Auth::user()->users_id);
                 session(['successStatus' => 'Successfully update user status']);
-                return response()->json(array('success' => true));
+                return response()->json(array(
+                    'success' => true,
+                    'stats' => $this->userDirectoryStats(),
+                ));
         } catch (QueryException $e) {
 
             return response()->json(array(
@@ -432,6 +553,207 @@ class UserController extends Controller
                 'message' => 'Error',
                 'errors' => ['Unable to create.'],
             ), 422);
+        }
+    }
+
+    public function bulkUpdateStatus(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|string|max:50',
+            'status' => 'required|in:Y,N',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $requestedIds = collect($request->input('ids', []))
+            ->map(function ($id) {
+                return (string) $id;
+            })
+            ->filter(function ($id) {
+                return trim($id) !== '';
+            })
+            ->unique()
+            ->values();
+
+        $status = $request->input('status');
+        $currentUserId = (string) Auth::user()->users_id;
+        $actorId = Auth::user()->users_id;
+        $users = $this->scopedUserQuery()
+            ->whereIn('users_id', $requestedIds)
+            ->get(['users_id', 'name', 'username'])
+            ->reject(function ($user) use ($currentUserId) {
+                return (string) $user->users_id === $currentUserId;
+            })
+            ->values();
+
+        if ($users->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No eligible users were found for this action.',
+                'errors' => ['No eligible users were found for this action.'],
+            ], 422);
+        }
+
+        $skipped = $requestedIds->count() - $users->count();
+
+        try {
+            DB::transaction(function () use ($users, $status, $actorId) {
+                $ids = $users->pluck('users_id')->all();
+                $updatedAt = now();
+                foreach (array_chunk($ids, 500) as $chunk) {
+                    DB::table('users')->whereIn('users_id', $chunk)->update([
+                        'isActive' => $status,
+                        'updated_at' => $updatedAt,
+                    ]);
+                }
+                $this->insertAuditRowsInChunks($this->buildUserAuditRows($users, 'Edit', $actorId));
+            });
+        } catch (QueryException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to update selected users.',
+                'errors' => ['Unable to update selected users.'],
+            ], 422);
+        }
+
+        $affected = $users->count();
+        $verb = $status === 'Y' ? 'activated' : 'deactivated';
+        $message = $affected.' '.($affected === 1 ? 'user' : 'users').' '.$verb.'.';
+        if ($skipped > 0) {
+            $message .= ' '.$skipped.' skipped.';
+        }
+
+        return response()->json([
+            'success' => true,
+            'affected' => $affected,
+            'skipped' => $skipped,
+            'message' => $message,
+            'stats' => $this->userDirectoryStats(),
+        ]);
+    }
+
+    public function bulkDelete(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|string|max:50',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $requestedIds = collect($request->input('ids', []))
+            ->map(function ($id) {
+                return (string) $id;
+            })
+            ->filter(function ($id) {
+                return trim($id) !== '';
+            })
+            ->unique()
+            ->values();
+
+        $currentUserId = (string) Auth::user()->users_id;
+        $actorId = Auth::user()->users_id;
+        $users = $this->scopedUserQuery()
+            ->whereIn('users_id', $requestedIds)
+            ->get(['users_id', 'name', 'username'])
+            ->reject(function ($user) use ($currentUserId) {
+                return (string) $user->users_id === $currentUserId;
+            })
+            ->values();
+
+        if ($users->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No eligible users were found for this action.',
+                'errors' => ['No eligible users were found for this action.'],
+            ], 422);
+        }
+
+        $skipped = $requestedIds->count() - $users->count();
+
+        try {
+            DB::transaction(function () use ($users, $actorId) {
+                $ids = $users->pluck('users_id')->all();
+                $modelType = (new User)->getMorphClass();
+                $this->insertAuditRowsInChunks($this->buildUserAuditRows($users, 'Delete', $actorId));
+                foreach (array_chunk($ids, 500) as $chunk) {
+                    UserRole::whereIn('users_id', $chunk)->delete();
+                    DB::table('model_has_roles')
+                        ->where('model_type', $modelType)
+                        ->whereIn('model_id', $chunk)
+                        ->delete();
+                    DB::table('users')->whereIn('users_id', $chunk)->delete();
+                }
+            });
+        } catch (QueryException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to delete selected users.',
+                'errors' => ['Unable to delete selected users.'],
+            ], 422);
+        }
+
+        $affected = $users->count();
+        $message = $affected.' '.($affected === 1 ? 'user' : 'users').' deleted.';
+        if ($skipped > 0) {
+            $message .= ' '.$skipped.' skipped.';
+        }
+
+        return response()->json([
+            'success' => true,
+            'affected' => $affected,
+            'skipped' => $skipped,
+            'message' => $message,
+            'stats' => $this->userDirectoryStats(),
+        ]);
+    }
+
+    private function buildUserAuditRows($users, $action, $actorId)
+    {
+        $firstAuditId = generateId('AT', 'audit_trails', 'audit_trail_id');
+        $prefix = substr($firstAuditId, 0, -5);
+        $sequence = (int) substr($firstAuditId, -5);
+        $timestamp = now();
+        $rows = [];
+
+        foreach ($users as $user) {
+            $name = $user->name.' ('.$user->username.')';
+            $auditId = $prefix.str_pad((string) $sequence, 5, '0', STR_PAD_LEFT);
+            $sequence++;
+            $rows[] = [
+                'audit_trail_id' => $auditId,
+                'audit_trail_module' => 'Users Management',
+                'audit_trail_component' => 'Users',
+                'audit_trail_action' => $action,
+                'audit_trail_data_id' => $user->users_id,
+                'audit_trail_data_name' => $name,
+                'audit_trail_desc' => $action.' row '.$name.' with id '.$user->users_id.' on Users (Users Management)',
+                'users_id' => $actorId,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function insertAuditRowsInChunks(array $rows)
+    {
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::table('audit_trails')->insert($chunk);
         }
     }
 
@@ -639,33 +961,8 @@ class UserController extends Controller
         }
     }
 
-    public function listuser(Request $request){
-        $searchValue = $_POST['search']['value'];
-        $columnIndex = $_POST['order'][0]['column'];
-        $columnName = $_POST['columns'][$columnIndex]['data'];
-        $columnSortOrder = $_POST['order'][0]['dir'];
-
-        if(Auth::user()->rolesession->id == 1 || Auth::user()->rolesession->id == 2) {
-            $users = User::with('roles');
-        } else {
-            $curruserrole = UserRole::where('users_id', Auth::user()->users_id)->where('role_id', Auth::user()->rolesession->id)->where('campus_id', Auth::user()->campussession->id)->first();
-            if($curruserrole->department_id) {
-                $userrole = UserRole::where('campus_id', Auth::user()->campussession->id)->where('department_id',$curruserrole->department_id)->pluck('users_id');
-            } else {
-                $userrole = UserRole::where('campus_id', Auth::user()->campussession->id)->pluck('users_id');
-            }
-            $users = User::with('roles')->whereIn('users_id',$userrole);
-        }
-
-        //Datatable Search
-        if ($searchValue){
-            $users->where('name','like','%'.$searchValue.'%')
-            ->orWhere('username','like','%'.$searchValue.'%')
-            ->orWhere('shortname','like','%'.$searchValue.'%')
-            ->orWhere('grade','like','%'.$searchValue.'%');
-        }
-
-        //Manual Search
+    private function applyDirectoryFilters($users, Request $request, $includeRole = true)
+    {
         if ($request->searchbyfullname!=""){
             $users->where('name','like','%'.$request->searchbyfullname.'%');
         }
@@ -683,14 +980,35 @@ class UserController extends Controller
         if ($request->searchbystatus!=""){
             $users->where('isActive',$request->searchbystatus);
         }
-        if ($request->searchbyrole!=""){
-            $users->where('role_id',$request->searchbyrole);
+        if ($includeRole && $request->searchbyrole!=""){
+            $users = $this->applyRoleFilter($users, $request->searchbyrole);
         }
         if ($request->searchbyfaculty!=""){
             $users->whereHas('userrole',function($que)use($request){
                 return $que->where('department_id',$request->searchbyfaculty);
             });
         }
+
+        return $users;
+    }
+
+    public function listuser(Request $request){
+        $searchValue = $_POST['search']['value'];
+        $columnIndex = $_POST['order'][0]['column'];
+        $columnName = $_POST['columns'][$columnIndex]['data'];
+        $columnSortOrder = $_POST['order'][0]['dir'];
+
+        $users = $this->scopedUserQuery()->with('roles');
+
+        //Datatable Search
+        if ($searchValue){
+            $users->where('name','like','%'.$searchValue.'%')
+            ->orWhere('username','like','%'.$searchValue.'%')
+            ->orWhere('shortname','like','%'.$searchValue.'%')
+            ->orWhere('grade','like','%'.$searchValue.'%');
+        }
+
+        $users = $this->applyDirectoryFilters($users, $request);
 
         $total = $users->count();
         $data = $users->offset($request->start)->limit($request->length)->orderby($columnName,$columnSortOrder)->get();
@@ -700,6 +1018,38 @@ class UserController extends Controller
             'recordsTotal' =>  $total,
             'recordsFiltered' => $total ,
             'draw' => $request->draw
+        ]);
+    }
+
+    public function roleCounts(Request $request)
+    {
+        $roleCountData = $this->userRoleCounts($request);
+
+        return response()->json([
+            'success' => true,
+            'counts' => $roleCountData['counts'],
+            'total' => $roleCountData['total'],
+        ]);
+    }
+
+    public function matchingUserIds(Request $request)
+    {
+        $currentUserId = (string) Auth::user()->users_id;
+        $ids = $this->applyDirectoryFilters($this->scopedUserQuery(), $request)
+            ->orderBy('users_id')
+            ->pluck('users_id')
+            ->map(function ($id) {
+                return (string) $id;
+            })
+            ->reject(function ($id) use ($currentUserId) {
+                return $id === $currentUserId;
+            })
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'ids' => $ids,
+            'count' => $ids->count(),
         ]);
     }
 

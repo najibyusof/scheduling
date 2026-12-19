@@ -1,8 +1,18 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Teaching & Learning</span>
-    </h1>
+@php
+    $totalActivities = $teachinglearning->count();
+    $activeActivities = $teachinglearning->filter(function ($item) { return strtoupper((string) $item->isActive) === 'Y'; })->count();
+@endphp
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-graduation-cap"></i> Teaching &amp; Learning</span></h1>
+    <p class="hope-page-subtitle">Manage teaching and learning activities, slot duration and required slots.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-list"></i>{{ number_format($totalActivities) }} {{ $totalActivities === 1 ? 'activity' : 'activities' }}</span>
+        <span><i class="fa fa-check-circle"></i>{{ number_format($activeActivities) }} active</span>
+        <span><i class="fa fa-ban"></i>{{ number_format($totalActivities - $activeActivities) }} inactive</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model->sub_components))
@@ -13,16 +23,16 @@
 	@else
 		<input type="hidden" id="hidStatus" value="-">
 	@endif
-	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
+	<div class="col-md-12 hope-preset-page">
+		<div class="box hope-preset-card">
+			<div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;List of Teaching & Learning
+                    	<i class="fa fa-list"></i> Teaching &amp; learning directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                	<div id="button" class="pull-right">
+                	<div id="button" class="hope-preset-actions">
                         @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
 	                    <a href="{{ route('teachinglearning.create') }}" class="btn btn-primary pull-right btn-edt-add">
 	                    	<span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
@@ -32,7 +42,7 @@
                 </div>
             </div>
 	        <div class="box-body">
-	        	<table id="result" class="table table-striped">
+	        	<table id="result" class="table table-striped table-hover hope-preset-table">
 					<thead>
 				      <tr>
 				      	<th>Teaching & Learning Name</th>
@@ -56,21 +66,21 @@
                             <td>{{ $teachinglearning->slot_require }}</td>
                             @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
                                 <td>
-                                    <input type="checkbox" id="active_status" data-key="{{ encrypt($teachinglearning->id) }}" name="active_status" {{ $teachinglearning->isActive=="Y"? 'checked':'' }} style="cursor:pointer"> Active
+                                    <label class="hope-status-switch"><input type="checkbox" id="active_status" class="active-status" data-key="{{ encrypt($teachinglearning->id) }}" name="active_status" {{ $teachinglearning->isActive=="Y"? 'checked':'' }}><span>{{ strtoupper((string) $teachinglearning->isActive) === 'Y' ? 'Active' : 'Inactive' }}</span></label>
                                 </td>
                             @endif
 						    <td>
                                 @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
                                     <a href="{{ route('teachinglearning.edit',encrypt($teachinglearning->id)) }}" class="btn btn-default">
                                         <span class="btn-label">
-                                            <i class="ti-pencil"></i>
+                                            <i class="fa fa-pencil"></i>
                                         </span>Edit
                                     </a>
                                 @endif
                                 @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model->sub_components))
                                     <button class="btn btn-danger deleteTeachingLearning" data-id="{{ encrypt($teachinglearning->id) }}" type="button">
                                         <span class="btn-label">
-                                            <i class="ti-trash"></i>
+                                            <i class="fa fa-trash"></i>
                                         </span>Delete
                                     </button>
                                 @endif

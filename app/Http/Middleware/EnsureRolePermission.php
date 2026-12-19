@@ -116,6 +116,8 @@ class EnsureRolePermission
                 $permission = 'view-accessrights';
             } elseif ($method === 'updateAccessRight') {
                 $permission = 'update-accessrights';
+            } elseif ($method === 'cloneRole') {
+                $permission = 'create-systemroles';
             } else {
                 $permission = $this->actionPrefix($method, $routeName) . '-systemroles';
             }

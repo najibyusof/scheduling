@@ -1,11 +1,18 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Program</span>
-    </h1>
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-sitemap"></i> Program</span></h1>
+    <p class="hope-page-subtitle">Maintain programs offered by each faculty and control which programs are active.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-sitemap"></i>Pre-settings</span>
+        <span><i class="fa fa-university"></i>Faculty programs</span>
+        <span><i class="fa fa-check-circle"></i>Status control</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model->sub_components))
+<div class="hope-preset-page">
 <div class="row">
 	@if( session('successStatus') )
 		<input type="hidden" id="hidStatus" value="{{ session('successStatus') }}">
@@ -14,15 +21,15 @@
 		<input type="hidden" id="hidStatus" value="-">
 	@endif
 	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
+		<div class="box hope-preset-card">
+			<div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;List of Program
+                    	<i class="fa fa-list"></i> Program directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                	<div id="button" class="pull-right">
+                	<div id="button" class="hope-preset-actions">
                         @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
                         <!-- <a href="{{ route('program.create') }}" class="btn btn-primary pull-right btn-edt-add">
 	                    	<span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
@@ -31,6 +38,7 @@
 	                    	<span><i class="fa fa-download" style="margin-right: 5px;"></i>Synchronize Data</span>
                         </a>
                         @endif
+                        <button type="button" class="btn btn-default" data-toggle="collapse" data-target="#presetFilters" aria-controls="presetFilters" aria-expanded="false"><i class="fa fa-sliders"></i> Filters</button>
                 	</div>
                 </div>
             </div>
@@ -39,7 +47,7 @@
                     <i class="fa fa-spin fa-refresh" style="margin-right: 5px"></i>&nbsp; Synchronization process in progress, please wait  ...
                 </button>
             </div>
-                <div class="box-body">
+                <div id="presetFilters" class="hope-preset-filters collapse">
                     <div class="row">
                         <div class="col-md-3">
                             <label>Faculty</label>
@@ -76,22 +84,21 @@
                     <br>
                     <div class="row">
                         <div class="col-md-12">
-                            <div class="pull-right">
+                            <div class="hope-preset-filter-actions">
                                 <button class="btn btn-primary goSearch" type="button"><span><i class="fa fa-search"></i>&nbsp;&nbsp;Search</span></button>
                                 <a href="{{ route('program.view') }}" type="button" role="button" class="btn btn-default"><span><i class="fa fa-repeat"></i>&nbsp;&nbsp;Reset</span></a>
                             </div>
                         </div>
                     </div>
-                    @if(isset($formData))
-                    <div id="searchBox" class="box-body collapse in">
-                    @else
-                    <div id="searchBox" class="box-body collapse">
-                        <table id="result" class="table table-striped"></table>
-                    @endif
+                </div>
+                <div id="searchBox" class="box-body hope-preset-body">
+                        <div class="hope-preset-table-wrap">
+                            <table id="result" class="table table-striped table-hover hope-preset-table"></table>
+                        </div>
                     </div>
-            </div>
 		</div>
 	</div>
+</div>
 </div>
 @endif
 @endsection
@@ -190,7 +197,7 @@
                             }
                             $row = '';
                             if(row["update_permission"] == true)
-                                $row += '<input type="checkbox" id="active_status" data-key="' + row["encrypt_id"] + '" name="active_status" style="cursor:pointer" ' + status + '> Active';
+                                $row += '<label class="hope-status-switch"><input type="checkbox" class="active-status" id="active_status" data-key="' + row["encrypt_id"] + '" ' + status + '><span>' + (data == 'N' ? 'Inactive' : 'Active') + '</span></label>';
 
                             return $row;
                         }
@@ -200,7 +207,7 @@
                         "render": function ( data, type, row, meta ) {
                             $row = '';
                             if(row["update_permission"] == true)
-                                $row += '<button type="button" class="btn btn-default btn-sm editProgram" data-id="' + row["encrypt_id"] + '">&nbsp; Edit</button>' + "&nbsp";
+                                $row += '<div class="hope-row-actions"><button type="button" class="btn btn-default btn-sm editProgram" data-id="' + row["encrypt_id"] + '"><i class="fa fa-pencil"></i> Edit</button></div>';
                             // if(row["delete_permission"] == true)
                             //     $row += '<button type="button" class="btn btn-danger btn-sm deleteProgram"  data-id="'+ row["encrypt_id"] + '">&nbsp; Delete</button>' + "&nbsp";
                             return $row;

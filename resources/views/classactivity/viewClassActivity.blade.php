@@ -1,8 +1,18 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Class Activity</span>
-    </h1>
+@php
+    $totalActivities = $classactivity->count();
+    $activeActivities = $classactivity->filter(function ($item) { return strtoupper((string) $item->isActive) === 'Y'; })->count();
+@endphp
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-cogs"></i> Class Activity</span></h1>
+    <p class="hope-page-subtitle">Define the class activity types used when scheduling courses and timetable slots.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-list"></i>{{ number_format($totalActivities) }} {{ $totalActivities === 1 ? 'activity' : 'activities' }}</span>
+        <span><i class="fa fa-check-circle"></i>{{ number_format($activeActivities) }} active</span>
+        <span><i class="fa fa-ban"></i>{{ number_format($totalActivities - $activeActivities) }} inactive</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model))
@@ -13,16 +23,16 @@
 	@else
 		<input type="hidden" id="hidStatus" value="-">
 	@endif
-	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
+	<div class="col-md-12 hope-preset-page">
+		<div class="box hope-preset-card">
+			<div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;List of Class Activity
+                    	<i class="fa fa-list"></i> Class activity directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                	<div id="button" class="pull-right">
+                	<div id="button" class="hope-preset-actions">
                 		@if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
                 			<a href="{{ route('classactivity.create') }}" class="btn btn-primary pull-right btn-edt-add">
                 				<span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
@@ -32,7 +42,7 @@
                 </div>
             </div>        
 	        <div class="box-body">
-	        	<table id="result" class="table table-striped">
+	        	<table id="result" class="table table-striped table-hover hope-preset-table">
 					<thead>
 				      <tr>
 				      	<th>Class Activity Code</th>
@@ -52,21 +62,21 @@
 	    					<td>{{ $classactivity->description }}</td>
 	    					@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
 							    <td>
-							    	<input type="checkbox" id="active_status" data-key="{{ encrypt($classactivity->id) }}" name="active_status" {{ $classactivity->isActive=="Y"? 'checked':'' }} style="cursor:pointer"> Active
+							    	<label class="hope-status-switch"><input type="checkbox" id="active_status" class="active-status" data-key="{{ encrypt($classactivity->id) }}" name="active_status" {{ $classactivity->isActive=="Y"? 'checked':'' }}><span>{{ strtoupper((string) $classactivity->isActive) === 'Y' ? 'Active' : 'Inactive' }}</span></label>
 								</td>
 							@endif
 						    <td>
 						    	@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
 							    	<a href="{{ route('classactivity.edit',encrypt($classactivity->id)) }}" class="btn btn-default">
 							    		<span class="btn-label">
-											<i class="ti-pencil"></i>
+											<i class="fa fa-pencil"></i>
 										</span>Edit
 							    	</a>
 							    @endif
 							    @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model))
 							    	<button class="btn btn-danger deleteClassActivity" data-id="{{ encrypt($classactivity->id) }}" type="button">
 							    		<span class="btn-label">
-							    			<i class="ti-trash"></i>
+							    			<i class="fa fa-trash"></i>
 							    		</span>Delete
 							    	</button>
 							    @endif

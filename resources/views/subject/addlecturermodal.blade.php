@@ -20,12 +20,8 @@
                                         <input type="text" id="lecturerFrom" class="form-control" style="margin-bottom: 5px;" placeholder="Search Lecturer To Be Selected">
                                     </div>
                                     <div class="col-sm-12">
-                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-right col-sm-6 addtolecturer">
-                                            <font style="font-family: arial"> &nbsp;</font>
-                                        </button>
-                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-double-right col-sm-6 addalltolecturer">
-                                            <font style="font-family: arial">&nbsp;</font>
-                                        </button>
+                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-right col-sm-6 addtolecturer"></button>
+                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-double-right col-sm-6 addalltolecturer"></button>
                                     </div>
                                     <div class="col-sm-12">
                                         <select id="cmbLecturer1" class="form-control" style="height:200px" multiple="multiple">
@@ -44,12 +40,8 @@
                                         <input type="text" id="lecturerTo" class="form-control" style="margin-bottom: 5px;" placeholder="Search Lecturer To Be Removed">
                                     </div>
                                     <div class="col-sm-12">
-                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-double-left col-sm-6 removeallfromlecturer">
-                                            <font style="font-family: arial"> &nbsp;</font>
-                                        </button>
-                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-left col-sm-6 removefromlecturer">
-                                            <font style="font-family: arial">&nbsp;</font>
-                                        </button>
+                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-double-left col-sm-6 removeallfromlecturer"></button>
+                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-left col-sm-6 removefromlecturer"></button>
                                     </div>
                                     <div class="col-sm-12">
                                         <select id="cmbLecturer2" class="form-control" style="height:200px" multiple="multiple" required>

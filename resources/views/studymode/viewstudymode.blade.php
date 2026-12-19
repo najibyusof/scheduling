@@ -1,11 +1,22 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Study Mode</span>
-    </h1>
+@php
+    $totalModes = $studymodes->count();
+    $activeModes = $studymodes->filter(function ($item) { return strtoupper((string) $item->isActive) === 'Y'; })->count();
+@endphp
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-book"></i> Study Mode</span></h1>
+    <p class="hope-page-subtitle">Maintain study modes used for student groups and course delivery.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-list"></i>{{ number_format($totalModes) }} {{ $totalModes === 1 ? 'study mode' : 'study modes' }}</span>
+        <span><i class="fa fa-check-circle"></i>{{ number_format($activeModes) }} active</span>
+        <span><i class="fa fa-ban"></i>{{ number_format($totalModes - $activeModes) }} inactive</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model->sub_components))
+<div class="hope-preset-page">
 <div class="row">
 	@if( session('successStatus') )
 		<input type="hidden" id="hidStatus" value="{{ session('successStatus') }}">
@@ -14,31 +25,28 @@
 		<input type="hidden" id="hidStatus" value="-">
 	@endif
 	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
+		<div class="box hope-preset-card">
+			<div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;List of Study Mode
+                    	<i class="fa fa-list"></i> Study mode directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                	<div id="button" class="pull-right">
+                	<div id="button" class="hope-preset-actions">
                         @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
 	                    <a href="{{ route('studymode.create') }}" class="btn btn-primary pull-right btn-edt-add">
 	                    	<span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
                         </a>
                         @endif
-                        <button id="act" class="btn btn-default pull-right margin-r-5" data-toggle="collapse" data-target="#searchBox" style="height: 32px; padding: 5px 12px; font-size: 14px; border-radius: 1px"><span><i class="fa fa-search"></i>  Search</span></button>
+                        <button id="act" type="button" class="btn btn-default" data-toggle="collapse" data-target="#presetFilters" aria-controls="presetFilters" aria-expanded="{{ isset($formData) ? 'true' : 'false' }}"><i class="fa fa-sliders"></i> Filters</button>
                 	</div>
                 </div>
-                @if(isset($formData))
-                <div id="searchBox" class="box-body collapse in">
-                    @else
-                    <div id="searchBox" class="box-body collapse">
-                        @endif
+            </div>
+            <div id="presetFilters" class="hope-preset-filters collapse {{ isset($formData) ? 'in' : '' }}">
                         <form id="search-form" name="search-form" method="post" action="{{ route('studymode.view') }}">
                             {{csrf_field()}}
-                            <div class="box-body">
+                            <div>
                                 <div class="row">
                                     <div class="col-md-3">
                                         <label>Study Mode Code</label>
@@ -65,7 +73,7 @@
                                 <br>
                                 <div class="row">
                                     <div class="col-md-12">
-                                        <div class="pull-right">
+                                        <div class="hope-preset-filter-actions">
                                             <button class="btn btn-primary" type="submit"><span><i class="fa fa-search"></i>&nbsp;&nbsp;Search</span></button>
                                             <a href="{{ route('studymode.view') }}" type="button" role="button" class="btn btn-default"><span><i class="fa fa-repeat"></i>&nbsp;&nbsp;Reset</span></a>
                                         </div>
@@ -73,10 +81,9 @@
                                 </div>
                             </div>
                         </form>
-                    </div>
             </div>
-	        <div class="box-body">
-	        	<table id="result" class="table table-striped">
+	        <div class="box-body hope-preset-body">
+	        	<table id="result" class="table table-striped table-hover hope-preset-table">
 					<thead>
 				      <tr>
 				        <th>Study Mode Code</th>
@@ -94,21 +101,21 @@
 						    <td>{{ $studymode->study_mode_name }}</td>
 						    @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
 						    	<td>
-						    		<input type="checkbox" id="active_status" data-key="{{ encrypt($studymode->id) }}" name="active_status" {{ $studymode->isActive=="Y"? 'checked':'' }} style="cursor:pointer"> Active
+						    		<label class="hope-status-switch"><input type="checkbox" id="active_status" class="active-status" data-key="{{ encrypt($studymode->id) }}" name="active_status" {{ $studymode->isActive=="Y"? 'checked':'' }}><span>{{ strtoupper((string) $studymode->isActive) === 'Y' ? 'Active' : 'Inactive' }}</span></label>
 						    	</td>
 						    @endif
 						    <td>
                                 @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
 						    	<a href="{{ route('studymode.edit',encrypt($studymode->id)) }}" class="btn btn-default">
 						    		<span class="btn-label">
-										<i class="ti-pencil"></i>
+										<i class="fa fa-pencil"></i>
 									</span>Edit
                                 </a>
                                 @endif
                                 @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model->sub_components))
 						        <button class="btn btn-danger deleteStudyMode" data-id="{{ encrypt($studymode->id) }}" type="button">
 						        	<span class="btn-label">
-										<i class="ti-trash"></i>
+										<i class="fa fa-trash"></i>
 									</span>Delete
                                 </button>
                                 @endif
@@ -121,6 +128,7 @@
         </div>
 	 </div>
  </div>
+</div>
 @endif
 @endsection
 @section('scripts')

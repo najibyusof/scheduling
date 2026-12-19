@@ -1,8 +1,13 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Course</span>
-    </h1>
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-pencil-square-o"></i> Edit Course</span></h1>
+    <p class="hope-page-subtitle">Update course details, constraints, activities and lecturer assignments.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-book"></i>Pre-settings</span>
+        <span><i class="fa fa-pencil"></i>Edit existing course</span>
+    </div>
+</div>
 @endsection
 @section('customCssImport')
     <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.6-rc.0/css/select2.min.css" rel="stylesheet" />
@@ -16,11 +21,18 @@
     @else
         <input type="hidden" id="hidStatus" value="-">
     @endif
-    <div class="col-md-12">
-        <div class="box box-primary">
-        <form role="form" id="editSubjectForm">
+    <div class="col-md-12 hope-preset-page hope-preset-form-page">
+        <div class="box hope-preset-card">
+        <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-book"></i> Course details</h3>
+                    <p class="hope-card-subtitle">Update the course information and related teaching setup.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-pencil"></i> Edit course</span>
+            </div>
+            <form role="form" id="editSubjectForm">
             @csrf
-            <div class="box-body">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-6 form-group">
                         <label>Course Code</label><span class="text-red">*</span>
@@ -52,8 +64,8 @@
             <i class="fa fa-minus-circle" style="margin-right: 10px; margin-left: 10px;"></i>Constraint
         </h4>
 
-        <div class="box box-danger">
-            <div class="box-body">
+        <div class="box hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12 form-group">
                         <ul>
@@ -82,8 +94,8 @@
             </span>
         </h4>
 
-        <div class="box box-success">
-            <div class="box-body">
+        <div class="box hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12 form-group">
                         <table id="result" class="table table-striped">
@@ -139,8 +151,8 @@
             </span>
         </h4>
 
-        <div class="box box-warning">
-            <div class="box-body">
+        <div class="box hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12">
                         <form id="lecturerlist" action="index.html" method="post">
@@ -177,10 +189,10 @@
 
         <div class="row">
             <div class="col-md-12 form-group">
-                <div class="pull-right">
-                    <button type="submit" class="btn btn-primary btn-lg fa fa-save editSubject"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                    <a href="{{ route('subject.edit',encrypt($subject->id)) }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                    <a href="{{ route('subject.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                <div class="hope-preset-form-footer">
+                    <button type="submit" class="btn btn-primary btn-lg fa fa-save editSubject"> Save</button>
+                    <a href="{{ route('subject.edit',encrypt($subject->id)) }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                    <a href="{{ route('subject.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                 </div>
             </div>
         </div>

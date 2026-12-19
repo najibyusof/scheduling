@@ -16,6 +16,10 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\HomeController;
 
+Route::get('/', function () {
+    return auth()->check() ? redirect()->route('home') : view('welcome');
+})->name('welcome');
+
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('login', [LoginController::class, 'login']);
@@ -31,10 +35,6 @@ Route::get('auth/login','Admin\LoginController@login');
 
 // Route::group(['middleware' => ['web']], function () {
 Route::middleware(['auth', 'module.permission'])->group(function () {
-    Route::get('/', function () {
-        return view('home');
-    })->name('home');
-
     //Curriculum Settings
     Route::get('curriculum/view','Admin\CurriculumController@index')->name('curriculum.view');
 
@@ -52,6 +52,10 @@ Route::middleware(['auth', 'module.permission'])->group(function () {
     Route::post('/admin/users/updateprofile/{id}','UserController@updateProfile')->name('updateuserprofile');
     Route::post('/admin/users/delete','UserController@destroy')->name('deleteuser');
     Route::post('/admin/users/updateStatus','UserController@updateStatus')->name('updatestatususer');
+    Route::post('/admin/users/bulk-status','UserController@bulkUpdateStatus')->name('user.bulkstatus');
+    Route::post('/admin/users/bulk-delete','UserController@bulkDelete')->name('user.bulkdelete');
+    Route::post('/admin/users/matching-ids','UserController@matchingUserIds')->name('user.matchingids');
+    Route::post('/admin/users/role-counts','UserController@roleCounts')->name('user.rolecounts');
     Route::post('/admin/users/updateRole/{id}','UserController@updateRole')->name('user.updateRole');
     Route::get('/admin/users/searchRoleModal/{id}/{roleid}/{type}','UserController@searchRoleModal')->name('user.searchRoleModal');
     Route::get('/admin/users/viewUserRole','UserController@viewUserRole')->name('user.viewUserRole');
@@ -77,7 +81,11 @@ Route::middleware(['auth', 'module.permission'])->group(function () {
     Route::get('/admin/systemroles/edit/{id}','Admin\RoleController@edit')->name('role.edit');
     Route::post('admin/systemroles/update/{id}','Admin\RoleController@update')->name('role.update');
     Route::post('/admin/systemroles/delete', 'Admin\RoleController@delete')->name('role.delete');
+    Route::post('/admin/systemroles/clone', 'Admin\RoleController@cloneRole')->name('role.clone');
     Route::post('/admin/systemroles/updateStatus', 'Admin\RoleController@updateStatus')->name('role.updatestatus');
+
+    //Role comparison
+    Route::get('/admin/systemroles/compare', 'Admin\RoleController@compare')->name('role.compare');
 
     //Access Right
     Route::get('/admin/systemroles/accessright/{id}', 'Admin\RoleController@viewAccessRight')->name('role.viewaccessright');

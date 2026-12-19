@@ -1,8 +1,13 @@
 @extends('layouts.master')
 @section('contentHeader')
-<h1>
-    <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Create Course</span>
-</h1>
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-plus-circle"></i> Create Course</span></h1>
+    <p class="hope-page-subtitle">Add a course with its faculty, constraints and teaching and learning activities.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-book"></i>Pre-settings</span>
+        <span><i class="fa fa-asterisk"></i>Required fields marked *</span>
+    </div>
+</div>
 @endsection
 @section('customCssImport')
     <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.6-rc.0/css/select2.min.css" rel="stylesheet" />
@@ -10,11 +15,18 @@
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
 <div class="row">
-    <div class="col-md-12">
-        <div class="box box-primary">
-        <form role="form" id="createSubjectForm">
+    <div class="col-md-12 hope-preset-page hope-preset-form-page">
+        <div class="box hope-preset-card">
+        <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-book"></i> Course details</h3>
+                    <p class="hope-card-subtitle">Enter the course code, name, faculty and description.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-plus"></i> New course</span>
+            </div>
+            <form role="form" id="createSubjectForm">
             @csrf
-            <div class="box-body">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-6 form-group">
                         <label>Course Code</label><span class="text-red">*</span>
@@ -45,8 +57,8 @@
             <i class="fa fa-minus-circle" style="margin-right: 10px; margin-left: 10px;"></i>Constraint
         </h4>
 
-        <div class="box box-danger">
-            <div class="box-body">
+        <div class="box hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12 form-group">
                         <ul>
@@ -75,8 +87,8 @@
             </span>
         </h4>
 
-        <div class="box box-success">
-            <div class="box-body">
+        <div class="box hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12 form-group">
                         <table id="result" class="table table-striped">
@@ -95,10 +107,10 @@
 
         <div class="row">
             <div class="col-md-12 form-group">
-                <div class="pull-right">
-                    <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createSubject"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                    <a href="{{ route('subject.create') }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                    <a href="{{ route('subject.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                <div class="hope-preset-form-footer">
+                    <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createSubject"> Save</button>
+                    <a href="{{ route('subject.create') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                    <a href="{{ route('subject.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                 </div>
             </div>
         </div>

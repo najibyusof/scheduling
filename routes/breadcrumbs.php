@@ -71,6 +71,11 @@ Breadcrumbs::for('role.viewaccessright', function ($trail, $id) {
     $trail->parent('role.list');
     $trail->push('Access Right', route('role.viewaccessright', $id));
 });
+//Home > Role > Compare
+Breadcrumbs::for('role.compare', function ($trail) {
+    $trail->parent('role.list');
+    $trail->push('Compare Roles', route('role.compare'));
+});
 //--------------------------------------------------------
 // Domain
 // Home > Domain

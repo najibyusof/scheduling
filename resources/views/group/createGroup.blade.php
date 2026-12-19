@@ -1,17 +1,29 @@
 @extends('layouts.master')
 @section('contentHeader')
-<h1>
-    <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Create Student Groups</span>
-</h1>
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-plus-circle"></i> Create Student Groups</span></h1>
+    <p class="hope-page-subtitle">Add a student group with its course, study mode, capacity and linked programs.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-users"></i>Pre-settings</span>
+        <span><i class="fa fa-asterisk"></i>Required fields marked *</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
 <div class="row">
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page hope-preset-form-page">
+        <div class="box hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-users"></i> Student group details</h3>
+                    <p class="hope-card-subtitle">Choose the course and study mode, then set the group code, status and capacity.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-plus"></i> New group</span>
+            </div>
             <form role="form" id="createGroupForm">
                 @csrf
-                <div class="box-body">
+                <div class="box-body hope-preset-body">
                     <div class="row">
                         <div class="col-sm-12 form-group">
                             <label>Course Name</label><span class="text-red">*</span>
@@ -80,8 +92,8 @@
             <i class="fa fa-building" style="margin-right: 10px; margin-left: 10px;"></i>List of Programs
         </h4>
 
-        <div class="box box-primary">
-            <div class="box-body">
+        <div class="box hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12 form-group">
                         <div class="row">
@@ -91,12 +103,8 @@
                                         <input type="text" id="programFrom" class="form-control" style="margin-bottom: 5px;" placeholder="Search Program To Be Selected">
                                     </div>
                                     <div class="col-sm-12">
-                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-right col-sm-6 addtoprogram">
-                                            <font style="font-family: arial"> &nbsp;</font>
-                                        </button>
-                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-double-right col-sm-6 addalltoprogram">
-                                            <font style="font-family: arial">&nbsp;</font>
-                                        </button>
+                                        <button type="button" class="btn btn-primary btn-lg col-sm-6 addtoprogram"><i class="fa fa-angle-right"></i></button>
+                                        <button type="button" class="btn btn-primary btn-lg col-sm-6 addalltoprogram"><i class="fa fa-angle-double-right"></i></button>
                                     </div>
                                     <div class="col-sm-12">
                                         <select id="cmbProgram1" class="form-control" style="height:200px" multiple="multiple">
@@ -115,12 +123,8 @@
                                         <input type="text" id="programTo" class="form-control" style="margin-bottom: 5px;" placeholder="Search Program To Be Removed">
                                     </div>
                                     <div class="col-sm-12">
-                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-double-left col-sm-6 removeallfromprogram">
-                                            <font style="font-family: arial"> &nbsp;</font>
-                                        </button>
-                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-left col-sm-6 removefromprogram">
-                                            <font style="font-family: arial">&nbsp;</font>
-                                        </button>
+                                        <button type="button" class="btn btn-primary btn-lg col-sm-6 removeallfromprogram"><i class="fa fa-angle-double-left"></i></button>
+                                        <button type="button" class="btn btn-primary btn-lg col-sm-6 removefromprogram"><i class="fa fa-angle-left"></i></button>
                                     </div>
                                     <div class="col-sm-12">
                                         <select id="cmbProgram2" class="form-control" style="height:200px" multiple="multiple">
@@ -136,10 +140,10 @@
 
         <div class="row">
             <div class="col-md-12 form-group">
-                <div class="pull-right">
-                    <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createGroup"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                    <a href="{{ route('group.create') }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                    <a href="{{ route('group.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                <div class="hope-preset-form-footer">
+                    <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createGroup"> Save</button>
+                    <a href="{{ route('group.create') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                    <a href="{{ route('group.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                 </div>
             </div>
         </div>

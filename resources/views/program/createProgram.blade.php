@@ -1,8 +1,13 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Create Program</span>
-    </h1>
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-plus-circle"></i> Create Program</span></h1>
+    <p class="hope-page-subtitle">Add a new program and assign it to a faculty.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-sitemap"></i>Pre-settings</span>
+        <span><i class="fa fa-asterisk"></i>Required fields marked *</span>
+    </div>
+</div>
 @endsection
 @section('customCssImport')
     <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.6-rc.0/css/select2.min.css" rel="stylesheet" />
@@ -10,11 +15,18 @@
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
 <div class="row">
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page hope-preset-form-page">
+        <div class="box hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-sitemap"></i> Program details</h3>
+                    <p class="hope-card-subtitle">Choose the faculty and enter the program code, name and description.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-plus"></i> New program</span>
+            </div>
             <form role="form" id="createProgramForm">
                 @csrf
-                <div class="box-body">
+                <div class="box-body hope-preset-body">
                     <div class="row">
                         <div class="col-sm-6 form-group">
                             <label>Faculty</label>
@@ -40,10 +52,10 @@
                     </div>
                     <div class="row">
                         <div class="col-md-12 form-group">
-                            <div class="pull-right">
-                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createProgram"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                                <a href="{{ route('program.create') }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                                <a href="{{ route('program.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                            <div class="hope-preset-form-footer">
+                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createProgram"> Save</button>
+                                <a href="{{ route('program.create') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                                <a href="{{ route('program.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                             </div>
                         </div>
                     </div>

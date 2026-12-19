@@ -1,17 +1,29 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Lecturer Track</span>
-    </h1>
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-pencil-square-o"></i> Edit Lecturer Track</span></h1>
+    <p class="hope-page-subtitle">Update teaching hour limits and blocked slots for this lecturer track.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-user-secret"></i>Pre-settings</span>
+        <span><i class="fa fa-pencil"></i>Edit existing track</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
 <div class="row">
-    <div class="col-md-12">
-        <div class="box box-primary">
-        <form role="form" id="editLecturerTrackForm">
+    <div class="col-md-12 hope-preset-page hope-preset-form-page">
+        <div class="box hope-preset-card">
+        <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-user-secret"></i> Lecturer track details</h3>
+                    <p class="hope-card-subtitle">Update the limits and info shown in the lecturer track directory.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-pencil"></i> Edit track</span>
+            </div>
+            <form role="form" id="editLecturerTrackForm">
             @csrf
-            <div class="box-body">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <!-- <div class="col-sm-6 form-group">
                         <label>Faculty</label><span class="text-red">*</span>
@@ -61,16 +73,11 @@
                         </select>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-clock-o" style="margin-right: 10px; margin-left: 10px;"></i>Block Slot Time
-        </h4>
-        <div class="box box-success">
-            <div class="box-body">
                 <div class="row">
                     <div class="col-sm-12">
+                        <h4 style="margin-bottom: 15px;">
+                            <i class="fa fa-clock-o" style="margin-right: 10px;"></i>Block Slot Time
+                        </h4>
                         <table id="result" class="table table-striped">
                             <thead>
                                 <tr>
@@ -232,19 +239,18 @@
                         </table>
                     </div>
                 </div>
-            </div>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-md-12 form-group">
-                <div class="pull-right">
-                    <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save editLecturerTrack"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                    <a href="{{ route('lecturertrack.edit',encrypt($lecturertrack->id)) }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                    <a href="{{ route('lecturertrack.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                <div class="row">
+                    <div class="col-md-12 form-group">
+                        <div class="hope-preset-form-footer">
+                            <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save editLecturerTrack"> Save</button>
+                            <a href="{{ route('lecturertrack.edit',encrypt($lecturertrack->id)) }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                            <a href="{{ route('lecturertrack.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
+                        </div>
+                    </div>
                 </div>
             </div>
+            </form>
         </div>
-        </form>
     </div>
 </div>
 @endif
