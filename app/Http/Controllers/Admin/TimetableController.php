@@ -517,17 +517,21 @@ class TimetableController extends Controller
 
         TimetableProcessStatus::where('timetables_id',$timetable->timetables_id)->delete();
         $tProcess = TimetableCourse::where('timetable_id','=',$timetable->timetables_id)->where('status','=',0)->get();
-        if (sizeof($tProcess)>0){
-            $tps = new TimetableProcessStatus;
-            $tps->timetables_id = $timetable->timetables_id;
-            $tps->total_data = sizeof($tProcess);
-            $tps->total_process = 0;
-            $tps->status_process = 1;
-            $tps->start_time = Carbon::now()->toDateTimeString();
-            $tps->created_at = Carbon::now()->toDateTimeString();
-            $tps->updated_at = Carbon::now()->toDateTimeString();
-            $tps->save();
+        if (sizeof($tProcess)==0){
+            flushTimetableAudits();
+            session(['successStatus' => 'Successfully generate timetable']);
+            return array('success'=>true, 'remark'=> 'Successfully generate timetable');
         }
+
+        $tps = new TimetableProcessStatus;
+        $tps->timetables_id = $timetable->timetables_id;
+        $tps->total_data = sizeof($tProcess);
+        $tps->total_process = 0;
+        $tps->status_process = 1;
+        $tps->start_time = Carbon::now()->toDateTimeString();
+        $tps->created_at = Carbon::now()->toDateTimeString();
+        $tps->updated_at = Carbon::now()->toDateTimeString();
+        $tps->save();
 
         $ps = TimetableProcessStatus::where('timetables_id',$timetable->timetables_id)->select('id')->first();
 
