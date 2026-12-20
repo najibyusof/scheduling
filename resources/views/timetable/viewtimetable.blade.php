@@ -151,6 +151,12 @@
 $("#divRedirect").hide();
 $("#divLoader").hide();
 $("#divTotalProcess").hide();
+
+var TIMETABLE_SESSION_TIMEOUT_ACCEPT = 'application/json, application/x-ndjson';
+function isSessionTimeoutResponse(response) {
+    return (response.redirected && response.url.replace(/\/+$/, '').endsWith('/login')) || response.status === 401 || response.status === 419;
+}
+
 function duplicateTimetable(id){
     swal({
         title: 'Are you sure?',
