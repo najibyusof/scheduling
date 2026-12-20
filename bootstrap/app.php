@@ -1,11 +1,13 @@
 <?php
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Exceptions\UnauthorizedException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -35,6 +37,43 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (UnauthorizedException $e, Request $request) {
             abort(403, "You don't have permissions to access this page.");
+        });
+
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return null;
+            }
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'message' => 'Your session has expired. Please log in again.',
+                    'redirect' => route('login'),
+                ], 401);
+            }
+
+            if ($request->isMethod('get')) {
+                return redirect()->guest(route('login'))
+                    ->with('message', 'Your session has expired. Please log in again.');
+            }
+
+            return redirect()->route('login')
+                ->with('message', 'Your session has expired. Please log in again.');
+        });
+
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if ($request->is('api/*') || $e->getStatusCode() !== 419) {
+                return null;
+            }
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'message' => 'Your session has expired. Please log in again.',
+                    'redirect' => route('login'),
+                ], 419);
+            }
+
+            return redirect()->route('login')
+                ->with('message', 'Your session has expired. Please log in again.');
         });
 
         $exceptions->shouldRenderJsonWhen(

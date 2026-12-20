@@ -36,6 +36,19 @@
                 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
             }
         });
+        var sessionRedirectStarted = false;
+        window.redirectToLogin = function () {
+            if (sessionRedirectStarted) {
+                return;
+            }
+            sessionRedirectStarted = true;
+            window.location.replace(@json(route('login')));
+        };
+        $(document).ajaxError(function (event, jqXHR) {
+            if (jqXHR.status === 401 || jqXHR.status === 419) {
+                window.redirectToLogin();
+            }
+        });
     </script>
     <script src="{{ asset('adminLTE/plugins/datatables/jquery.dataTables.min.js') }}"></script>
     <script src="{{ asset('adminLTE/plugins/datatables/dataTables.bootstrap.min.js') }}"></script>
