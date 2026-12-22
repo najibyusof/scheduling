@@ -92,9 +92,11 @@
                     <a href="{{ route('createuser') }}" class="btn btn-primary btn-edt-add">
                         <i class="fa fa-plus"></i> Add user
                     </a>
+                    @if(integrationEnabled('integration_data_sync_enabled'))
                     <a href="#" onclick="syncData()" class="btn btn-default btn-edt-add btn-sync">
                         <i class="fa fa-refresh"></i> Synchronize data
                     </a>
+                    @endif
                 @endif
                 <div id="button" class="hope-export-actions"></div>
             </div>

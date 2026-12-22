@@ -1,176 +1,106 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Academic Session</span>
-    </h1>
+@php
+    $totalSessions = $academicsessions->count();
+    $activeSessions = $academicsessions->filter(function ($item) { return strtoupper((string) $item->isActive) === 'Y'; })->count();
+@endphp
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-calendar"></i> Academic Session</span></h1>
+    <p class="hope-page-subtitle">Manage academic sessions, their group, dates and lecturer weeks.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-list"></i>{{ number_format($totalSessions) }} {{ $totalSessions === 1 ? 'session' : 'sessions' }}</span>
+        <span><i class="fa fa-check-circle"></i>{{ number_format($activeSessions) }} active</span>
+        <span><i class="fa fa-ban"></i>{{ number_format($totalSessions - $activeSessions) }} inactive</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model->sub_components))
-<div class="row">
+<div class="hope-preset-page">
 	@if( session('successStatus') )
 		<input type="hidden" id="hidStatus" value="{{ session('successStatus') }}">
 		{{ session()->forget('successStatus') }}
 	@else
 		<input type="hidden" id="hidStatus" value="-">
 	@endif
-	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
-                <div class="col-md-6">
-                    <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;List of Academic Session
-                    </h3>
-                </div>
-                <div class="col-md-6">
-                	<div id="button" class="pull-right">
-                        @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
-	                    <a href="{{ route('academicsession.create') }}" class="btn btn-primary pull-right btn-edt-add">
-	                    	<span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
-                        </a>
-                        @endif
-                        <button id="act" class="btn btn-default pull-right margin-r-5" data-toggle="collapse" data-target="#searchBox" style="height: 32px; padding: 5px 12px; font-size: 14px; border-radius: 1px"><span><i class="fa fa-search"></i>  Search</span></button>
-                	</div>
-                </div>
-            </div>
-            @if(isset($formData))
-			<div id="searchBox" class="box-body collapse in">
-			@else
-			<div id="searchBox" class="box-body collapse">
-			@endif
-				<form id="search-form" name="search-form" method="post" action="{{ route('academicsession.view') }}">
-					{{csrf_field()}}
-					<div class="box-body">
-						<div class="row">
-							<div class="col-md-3">
-								<label>Academic Session Code</label>
-								<input type="text" class="form-control" name="code" value="{{ isset($formData)?$formData['name']:null }}" placeholder="Enter Activity Action By Name">
-                            </div>
-                            <div class="col-md-3">
-								<label>Academic Session Name</label>
-								<input type="text" class="form-control" name="name" value="{{ isset($formData)?$formData['name']:null }}" placeholder="Enter Activity Action By Name">
-							</div>
-							<div class="col-md-3">
-								<label>Academic Session Description</label>
-								<input type="text" class="form-control" name="description" value="{{ isset($formData)?$formData['description']:null }}" placeholder="Enter Activity Action By Description">
-                            </div>
-                            <div class="col-md-3">
-                                <label>Academic Session Group</label>
-                                <select class="form-control" name="group">
-                                    <option value="" selected>Select Status</option>
-                                    @if(isset($formData))
-                                        @foreach($groups as $group)
-                                            <option value="{{ $group->id }}" {{ $formData['group']==$group->id?"selected":"" }}>{{ $group->academic_session_group_name }}</option>
-                                        @endforeach
-                                    @else
-                                        @foreach($groups as $group)
-                                            <option value="{{ $group->id }}">{{ $group->academic_session_group_name }}</option>
-                                        @endforeach
-                                    @endif
-                                </select>
-							</div>
-							<div class="col-md-3">
-                                <label>Academic Session Status</label>
-                                <select class="form-control" name="status">
-                                    <option value="" selected>Select Status</option>
-                                    @if(isset($formData))
-                                        <option value="Y" {{ $formData['status']=="Y"?"selected":"" }}>Active</option>
-                                        <option value="N" {{ $formData['status']=="N"?"selected":"" }}>Inactive</option>
-                                    @else
-                                        <option value="Y">Active</option>
-                                        <option value="N">Inactive</option>
-                                    @endif
-                                </select>
-							</div>
-						</div>
-						<br>
-						<div class="row">
-							<div class="col-md-12">
-								<div class="pull-right">
-									<button class="btn btn-primary" type="submit"><span><i class="fa fa-search"></i>&nbsp;&nbsp;Search</span></button>
-									<a href="{{ route('academicsession.view') }}" type="button" role="button" class="btn btn-default"><span><i class="fa fa-repeat"></i>&nbsp;&nbsp;Reset</span></a>
-								</div>
-							</div>
-						</div>
-					</div>
-				</form>
+	<div class="box hope-preset-card">
+		<div class="box-header row hope-card-head">
+			<div class="col-md-6">
+				<h3 class="box-title"><i class="fa fa-list"></i> Academic session directory</h3>
+				<p class="hope-card-subtitle">Search sessions, update status and edit or delete a session.</p>
 			</div>
-            <div class="box-body">
-            	<table id="result" class="table table-striped">
-        			<thead>
-        			  <tr>
-        				<th>Academic Session Code</th>
-        				<th>Academic Session Name</th>
-        				<th>Academic Session Description</th>
-        				<th>Academic Session Group</th>
-        				<th>Academic Session Start Date</th>
-        				<th>Academic Session End Date</th>
-        				@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-        					<th>Academic Session Status</th>
-        				@endif
-        				<th>Action</th>
-        			  </tr>
-        			</thead>
-        			<tbody>
-        			@foreach($academicsessions as $academicsession)
-        				<tr>
-        					<td>{{ $academicsession->academic_session_code }}</td>
-        					<td>{{ $academicsession->academic_session_name }}</td>
-    						<td>{{ $academicsession->academic_session_description }}</td>
-    						<td>{{ optional($academicsession->academicsessiongroup)->academic_session_group_name }}</td>
-    						<td>{{ $academicsession->start_date->format('d-m-Y') }}</td>
-    						<td>{{ $academicsession->end_date->format('d-m-Y') }}</td>
-    						@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-        						<td>
-        							<input type="checkbox" id="active_status" data-key="{{ encrypt($academicsession->id) }}" name="active_status" {{ $academicsession->isActive=="Y"? 'checked':'' }} style="cursor:pointer"> {{ $academicsession->isActive=="Y"? 'Active':'Not Active' }}
-        						</td>
-        					@endif
-        					<td>
-                                {{-- @if (!$lecturerweeks->where('academic_session_id',$academicsession->id)->first())
-						    	<button class="btn btn-primary generateLecturerWeek" data-id="{{ encrypt($academicsession->id) }}" type="button">
-						        	<span class="btn-label">
-										<i class="ti-trash"></i>
-									</span>Generate Week
-						        </button>
-                                @endif
-                                @if ($lecturerweeks->where('academic_session_id',$academicsession->id)->first())
-						        <button class="btn btn-warning dropLecturerWeek" data-id="{{ encrypt($academicsession->id) }}" type="button">
-                                    <span class="btn-label">
-                                        <i class="ti-trash"></i>
-									</span>Drop Week
-						        </button>
-                                @endif
-						        @if ($lecturerweeks->where('academic_session_id',$academicsession->id)->first())
-					        	<a href="{{ route('academicsession.viewdetail',encrypt($academicsession->id)) }}" class="btn btn-info">
-					        		<span class="btn-label">
-										<i class="ti-pencil"></i>
-									</span>View
-						    	</a>
-						        @else --}}
-                                    @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-                                    <a href="{{ route('academicsession.edit',encrypt($academicsession->id)) }}" class="btn btn-default btn-fill">
-                                        <span class="btn-label">
-                                            <i class="ti-pencil"></i>
-                                            Edit
-                                        </span>
-                                    </a>
-                                    @endif
-                                {{-- @endif --}}
-                                @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model->sub_components))
-                                    {{-- @if (!$lecturerweeks->where('academic_session_id',$academicsession->id)->first()) --}}
-                                    <button class="btn btn-danger btn-fill deleteAcademicSession" data-id="{{ encrypt($academicsession->id) }}" type="button">
-                                        <span class="btn-label">
-                                            <i class="ti-trash"></i>
-                                            Delete
-                                        </span>
-                                    </button>
-                                    {{-- @endif --}}
-                                @endif
-        					</td>
-        				</tr>
-        			@endforeach
-        			</tbody>
-        		</table>
-            </div>
+			<div class="col-md-6">
+				<div class="hope-head-actions hope-preset-actions">
+					@if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
+					<a href="{{ route('academicsession.create') }}" class="btn btn-primary btn-edt-add">
+						<i class="fa fa-plus"></i> Add session
+					</a>
+					@endif
+					<button id="act" type="button" class="btn btn-default" data-toggle="collapse" data-target="#presetFilters" aria-controls="presetFilters" aria-expanded="{{ isset($formData) ? 'true' : 'false' }}"><i class="fa fa-sliders"></i> Filters</button>
+					<div id="button" class="hope-export-actions"></div>
+				</div>
+			</div>
+		</div>
+		<div id="presetFilters" class="hope-preset-filters collapse {{ isset($formData) ? 'in' : '' }}">
+			<form id="search-form" name="search-form" method="post" action="{{ route('academicsession.view') }}">
+				{{ csrf_field() }}
+				<div class="hope-preset-filter-grid">
+					<div class="form-group">
+						<label>Academic Session Code</label>
+						<input type="text" class="form-control" name="code" value="{{ isset($formData['code']) ? $formData['code'] : null }}" placeholder="Enter session code">
+					</div>
+					<div class="form-group">
+						<label>Academic Session Name</label>
+						<input type="text" class="form-control" name="name" value="{{ isset($formData['name']) ? $formData['name'] : null }}" placeholder="Enter session name">
+					</div>
+					<div class="form-group">
+						<label>Academic Session Description</label>
+						<input type="text" class="form-control" name="description" value="{{ isset($formData['description']) ? $formData['description'] : null }}" placeholder="Enter description">
+					</div>
+					<div class="form-group">
+						<label>Academic Session Group</label>
+						<select class="form-control" name="group">
+							<option value="" selected>Select Group</option>
+							@foreach($groups as $group)
+								<option value="{{ $group->id }}" {{ isset($formData['group']) && $formData['group']==$group->id ? 'selected' : '' }}>{{ $group->academic_session_group_name }}</option>
+							@endforeach
+						</select>
+					</div>
+					<div class="form-group">
+						<label>Academic Session Status</label>
+						<select class="form-control" name="status">
+							<option value="" selected>Select Status</option>
+							<option value="Y" {{ isset($formData['status']) && $formData['status']=="Y" ? 'selected' : '' }}>Active</option>
+							<option value="N" {{ isset($formData['status']) && $formData['status']=="N" ? 'selected' : '' }}>Inactive</option>
+						</select>
+					</div>
+					<div class="hope-preset-filter-actions">
+						<button class="btn btn-primary" type="submit"><i class="fa fa-search"></i> Search</button>
+						<a href="{{ route('academicsession.view') }}" role="button" class="btn btn-default"><i class="fa fa-repeat"></i> Reset</a>
+					</div>
+				</div>
+			</form>
+		</div>
+		<div class="box-body hope-preset-body">
+			<div class="hope-preset-table-wrap">
+				<table id="result" class="table table-striped table-hover hope-preset-table">
+					<thead>
+					  <tr>
+						<th>Academic Session Code</th>
+						<th>Academic Session Name</th>
+						<th>Academic Session Description</th>
+						<th>Academic Session Group</th>
+						<th>Academic Session Start Date</th>
+						<th>Academic Session End Date</th>
+						@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
+							<th>Status</th>
+						@endif
+						<th>Action</th>
+					  </tr>
+					</thead>
+					
+				</table>
+			</div>
 		</div>
 	</div>
 </div>
@@ -186,29 +116,33 @@
 				$("#hidStatus").val("-");
 			}
 
-			var table = $('#result').DataTable( {
-	            "aaSorting": [0, 'desc'],
-	            "paging":   true,
-	            "ordering": true,
-	            "info":     true,
-	            "searching" : true,
-	            "columnDefs": [
-	                { "orderable": false, "targets": [] },
-	                { "visible": false, "targets": [2,4,5] }
-	            ],
-	            "pagingType": "simple_numbers",
-	            "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-	            "lengthChange": true ,
-	            "pageLength" : 10 ,
-	            "language": {
-	                "paginate": {
-	                    "next": ">",
-	                    "previous" : "<"
-	                }
-            	}
-        	});
+			var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'academicsession']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
+                }
+            });
 
-            $('.generateLecturerWeek').click(function(event){
+            $('body').on('click', '.generateLecturerWeek', function(event){
         		event.preventDefault();
 				var id = $(this).data("id");
 
@@ -242,7 +176,7 @@
 				})
         	});
 
-        	$('.dropLecturerWeek').click(function(event){
+        	$('body').on('click', '.dropLecturerWeek', function(event){
         		event.preventDefault();
 				var id = $(this).data("id");
 
@@ -276,7 +210,7 @@
 				})
         	});
 
-			$('.deleteAcademicSession').click(function(event){
+			$('body').on('click', '.deleteAcademicSession', function(event){
 
 				event.preventDefault();
 
@@ -435,4 +369,3 @@
 	</style>
 
 @endsection
-

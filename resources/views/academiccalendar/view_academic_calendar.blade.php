@@ -1,38 +1,48 @@
 @extends('layouts.master')
 @section('contentHeader')
-<h1>
-    <span>
-        <p class="fa fa-chevron-circle-right"></p>&nbsp; Academic Calendar
-    </span>
-</h1>
+@php
+    $totalCalendars = $academicCalendars->count();
+    $activeCalendars = $academicCalendars->filter(function ($item) { return strtoupper((string) $item->isActive) === 'Y'; })->count();
+@endphp
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-calendar"></i> Academic Calendar</span></h1>
+    <p class="hope-page-subtitle">Manage academic calendars, sessions, years and their activity schedules.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-list"></i>{{ number_format($totalCalendars) }} {{ $totalCalendars === 1 ? 'calendar' : 'calendars' }}</span>
+        <span><i class="fa fa-check-circle"></i>{{ number_format($activeCalendars) }} active</span>
+        <span><i class="fa fa-ban"></i>{{ number_format($totalCalendars - $activeCalendars) }} inactive</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model->sub_components))
-<div class="row">
+<div class="hope-preset-page">
     @if( session('successStatus') )
     <input type="hidden" id="hidStatus" value="{{ session('successStatus') }}">
     {{ session()->forget('successStatus') }}
     @else
     <input type="hidden" id="hidStatus" value="-">
     @endif
-    <div class="col-md-12">
-        <div class="box">
-            <div class="box-header row">
-                <div class="col-md-6">
-                    <h3 class="box-title">
-                        <div class="fa fa-reorder"></div>&nbsp;List of Academic Calendar
-                    </h3>
-                </div>
-                <div class="col-md-6">
-                    <div id="button" class="pull-right">
-                        @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
-                        <a href="{{ route('academiccalendar.create') }}" class="btn btn-primary pull-right btn-edt-add"><span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span></a>
-                        @endif
-                    </div>
+    <div class="box hope-preset-card">
+        <div class="box-header row hope-card-head">
+            <div class="col-md-6">
+                <h3 class="box-title">
+                    <i class="fa fa-list"></i> Academic calendar directory
+                </h3>
+                <p class="hope-card-subtitle">Search calendars, update status and open or export activities.</p>
+            </div>
+            <div class="col-md-6">
+                <div class="hope-head-actions hope-preset-actions">
+                    @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
+                    <a href="{{ route('academiccalendar.create') }}" class="btn btn-primary btn-edt-add"><i class="fa fa-plus"></i> Add calendar</a>
+                    @endif
+                    <div id="button" class="hope-export-actions"></div>
                 </div>
             </div>
-            <div class="box-body">
-                <table id="result" class="table table-striped">
+        </div>
+        <div class="box-body hope-preset-body">
+            <div class="hope-preset-table-wrap">
+                <table id="result" class="table table-striped table-hover hope-preset-table">
                     <thead>
                         <tr>
                             <th>Academic Calendar Name</th>
@@ -46,66 +56,7 @@
                             <th width="15%">Action</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach($academicCalendars as $academicCalendar)
-                        <tr>
-                            <td>{{ $academicCalendar->academic_calendar_name }}</td>
-                            <td>{{ optional($academicCalendar->academicSession)->academic_session_name }}</td>
-                            <td>{{ optional($academicCalendar->year)->year }}</td>
-                            <td>{{ optional(optional($academicCalendar->academicSession)->academicsessiongroup)->academic_session_group_name }}
-                            </td>
-                            <td>{{ $academicCalendar->updated_at->format('d M Y - H:m')}}</td>
-                            @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-                                <td>
-                                    <input type="checkbox" id="active_status"
-                                        data-key="{{ encrypt($academicCalendar->academic_calendar_id) }}"
-                                        name="active_status" {{ $academicCalendar->isActive=="Y"? 'checked':'' }}
-                                        style="cursor:pointer"> Active
-                                </td>
-                            @endif
-                            <td>
-                                <div class="btn-group">
-                                    <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown">
-                                          Action
-                                        <span class="caret"></span>
-                                    </button>
-                                    <ul class="dropdown-menu" role="menu">
-                                        <li>
-                                            <a href="{{ route('activitycalendar.viewacademicactivity',encrypt($academicCalendar->academic_calendar_id)) }}" target="_blank">View</a>
-                                        </li>
-                                        @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-                                        <li>
-                                            <a href="{{ route('academiccalendar.edit',encrypt($academicCalendar->academic_calendar_id)) }}">Edit</a>
-                                        </li>
-                                        @endif
-                                        @if(auth()->user()->rolesession->hasPermissionTo('view-activitycalendar'))
-                                        <li>
-                                            <a href="{{ route('activitycalendar.list',encrypt($academicCalendar->academic_calendar_id)) }}">List of Activity Calendar</a>
-                                        </li>
-                                        @endif
-                                        <li>
-                                            <a href="#" id="duplicateAcademicCalendar" data-id="{{ encrypt($academicCalendar->academic_calendar_id) }}">Duplicate</a>
-                                        </li>
-                                        <li>
-                                            <a href="{{ route('activitycalendar.exportacademiccalendar',encrypt($academicCalendar->academic_calendar_id)) }}">Download Academic Calendar</a>
-                                        </li>
-                                        <li>
-                                            <a href="{{ route('activitycalendar.exportacademicactivitystudent',encrypt($academicCalendar->academic_calendar_id)) }}">Download Student Academic Activity</a>
-                                        </li>
-                                        <li>
-                                            <a href="{{ route('activitycalendar.exportacademicactivity',encrypt($academicCalendar->academic_calendar_id)) }}">Download Activity Calendar</a>
-                                        </li>
-                                        @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model->sub_components))
-                                        <li>
-                                            <a href="#" id="deleteAcademicCalendar" data-id="{{ encrypt($academicCalendar->academic_calendar_id) }}">Delete with all Activities</a>
-                                        </li>
-                                        @endif
-                                    </ul>
-                                </div>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
+                    
                 </table>
             </div>
         </div>
@@ -126,26 +77,31 @@
             $("#hidStatus").val("-");
         }
 
-        var table = $('#result').DataTable( {
-            "aaSorting": [0, 'desc'],
-            "paging":   true,
-            "ordering": true,
-            "info":     true,
-            "searching" : true,
-            "columnDefs": [
-                { "orderable": false, "targets": [] }
-            ],
-            "pagingType": "simple_numbers",
-            "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-            "lengthChange": true ,
-            "pageLength" : 10 ,
-            "language": {
-                "paginate": {
-                    "next": ">",
-                    "previous" : "<"
+        var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'academiccalendar']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
                 }
-            }
-        });
+            });
 
     $('body').on('click','#deleteAcademicCalendar',function(){
         var id = $(this).data('id');

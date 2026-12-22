@@ -10,18 +10,33 @@ use App\Http\Controllers\Controller;
 use Carbon\Carbon;
 use PDF;
 use Auth;
+use Illuminate\Validation\ValidationException;
 
 class ActivityCalendarController extends Controller
 {
     //
-     public function view($id,Request $request)
+     public function view(Request $request, $id = null)
     {
-        $activitycalendars = AcademicCalendarActivity::where('academic_calendar_id','=',decrypt($id))->get();
-        $academic = AcademicCalendar::find(decrypt($id));
+        $calendarId = null;
+        if ($id !== null) {
+            try {
+                $calendarId = decrypt($id);
+            } catch (\Throwable $e) {
+                $calendarId = null;
+            }
+        }
+
+        $academic = $calendarId !== null ? AcademicCalendar::find($calendarId) : null;
+        $activitycalendars = $academic ? AcademicCalendarActivity::where('academic_calendar_id','=',$calendarId)->get() : collect();
         $activitytypes = ActivityType::all();
         $model = 'activitycalendar';
+
+        if ($academic === null) {
+            return view('activitycalendar.viewActivityCalendar',compact('activitycalendars','academic','activitytypes','model'));
+        }
+
         if ($request->isMethod('POST')) {
-            $activitycalendars = AcademicCalendarActivity::where('academic_calendar_id','=',decrypt($id))
+            $activitycalendars = AcademicCalendarActivity::where('academic_calendar_id','=',$calendarId)
             ->when($request->name, function($query) use ($request) {
                 return $query->where('academic_calendar_activity_name','LIKE','%'.$request->name.'%');
             })->when($request->acttype, function($query) use ($request) {
@@ -75,6 +90,14 @@ class ActivityCalendarController extends Controller
 
         $this->validate($request, $validationRule, $validationMessage);
 
+        $startDate = Carbon::createFromFormat('d/m/Y', $request->start_date)->startOfDay();
+        $endDate = Carbon::createFromFormat('d/m/Y', $request->end_date)->startOfDay();
+        if ($endDate->lt($startDate)) {
+            throw ValidationException::withMessages([
+                'end_date' => 'End date cannot be less than start date.',
+            ]);
+        }
+
         $activity = new AcademicCalendarActivity;
         $activity->academic_calendar_activity_id = generateId('AT','academic_calendar_activity','academic_calendar_activity_id');
         $activity->activity_type_id = $request->acttype;
@@ -82,8 +105,8 @@ class ActivityCalendarController extends Controller
         $activity->academic_calendar_activity_name = $request->name;
         $activity->academic_calendar_activity_description= $request->description;
         $activity->text_color = $request->text_color;
-        $activity->start_date= Carbon::createFromFormat('d/m/Y', $request->start_date);
-        $activity->end_date = Carbon::createFromFormat('d/m/Y', $request->end_date);
+        $activity->start_date = $startDate;
+        $activity->end_date = $endDate;
         $activity->academic_calendar_id = decrypt($id);
         $activity->save();
 
@@ -122,14 +145,22 @@ class ActivityCalendarController extends Controller
 
         $this->validate($request, $validationRule, $validationMessage);
 
+        $startDate = Carbon::createFromFormat('d/m/Y', $request->start_date)->startOfDay();
+        $endDate = Carbon::createFromFormat('d/m/Y', $request->end_date)->startOfDay();
+        if ($endDate->lt($startDate)) {
+            throw ValidationException::withMessages([
+                'end_date' => 'End date cannot be less than start date.',
+            ]);
+        }
+
         $activity = AcademicCalendarActivity::find(decrypt($id));
         $activity->activity_type_id = $request->acttype;
         $activity->event_owner_id = $request->eventowner;
         $activity->academic_calendar_activity_name = $request->name;
         $activity->academic_calendar_activity_description= $request->description;
         $activity->text_color = $request->text_color;
-        $activity->start_date= Carbon::createFromFormat('d/m/Y', $request->start_date);
-        $activity->end_date = Carbon::createFromFormat('d/m/Y', $request->end_date);
+        $activity->start_date = $startDate;
+        $activity->end_date = $endDate;
         $activity->academic_calendar_id = decrypt($request->academic_calendar);
         $activity->save();
 

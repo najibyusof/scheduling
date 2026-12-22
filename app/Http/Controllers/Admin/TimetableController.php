@@ -44,6 +44,7 @@ use App\Models;
 use App\User;
 use Auth;
 use Carbon\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class TimetableController extends Controller
 {
@@ -106,7 +107,7 @@ class TimetableController extends Controller
         });
 
         $total = $db->count();
-        $data = $db->offset($request->start)->limit($request->length)->orderby($columnName,$columnSortOrder)->get();
+        $data = $db->offset($this->datatableStart($request))->limit($this->datatableLength($request))->orderby($columnName,$columnSortOrder)->get();
         return response()->json([
             'data' => $data ,
             'recordsTotal' =>  $total,
@@ -168,8 +169,51 @@ class TimetableController extends Controller
 
         $this->validate($request, $validationRule, $validationMessage);
 
+        $startDate = Carbon::createFromFormat('d/m/Y', $request->start_date)->startOfDay();
+        $endDate = Carbon::createFromFormat('d/m/Y', $request->end_date)->startOfDay();
+        if ($endDate->lt($startDate)) {
+            throw ValidationException::withMessages([
+                'end_date' => 'End date cannot be less than start date.',
+            ]);
+        }
+
         $campus_id = is_numeric($request->campus)?$request->campus:null;
         $faculty_id = is_numeric($request->faculty)?$request->faculty:null;
+
+        if (!$campus_id) {
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Error',
+                'errors' => ['Field campus is required'],
+            ), 422);
+        }
+
+        $campus = Campus::find($campus_id);
+        $campusName = $campus ? trim($campus->code.' - '.$campus->name) : 'the selected campus';
+
+        $hasTimeslot = TimeSlot::where('isActive','Y')->where('campus_id',$campus_id)->exists();
+        if (!$hasTimeslot) {
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Error',
+                'errors' => ['No active time slot exists for '.$campusName.'. Add a time slot before creating a timetable.'],
+            ), 422);
+        }
+
+        $hasRooms = Room::where('isActive','Y')->whereHas('building', function($query) use ($campus_id){
+            return $query->where('campus_id',$campus_id)->whereHas('zone', function($query) use ($campus_id){
+                return $query->whereHas('zonecampus', function($query) use ($campus_id){
+                    return $query->where('campus_id',$campus_id);
+                });
+            });
+        })->exists();
+        if (!$hasRooms) {
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Error',
+                'errors' => ['No active room exists for '.$campusName.'. Add rooms before creating a timetable.'],
+            ), 422);
+        }
 
         $duplicateChecker = Timetable::where('academicsession_id', $request->academicsession)
         ->where('campus_id', $campus_id)
@@ -188,8 +232,8 @@ class TimetableController extends Controller
             $timetable->name = $request->name;
             $timetable->description = $request->description;
             $timetable->academicsession_id = $request->academicsession;
-            $timetable->start_date = Carbon::createFromFormat('d/m/Y', $request->start_date);
-            $timetable->end_date = Carbon::createFromFormat('d/m/Y', $request->end_date);
+            $timetable->start_date = $startDate;
+            $timetable->end_date = $endDate;
             $timetable->campus_id = is_numeric($request->campus)?$request->campus:null;
             $timetable->faculty_id = is_numeric($request->faculty)?$request->faculty:null;
             $timetable->slotspace = isset($request->chkSpace)? 1:0;
@@ -200,9 +244,9 @@ class TimetableController extends Controller
             $timetable->save();
 
             if ($request->faculty){
-                $sgs = Class_::where('faculty_id',$request->faculty)->where('academicsession_id',$request->academicsession)->get();
+                $sgs = Class_::where('faculty_id',$request->faculty)->where('campus_id',$request->campus)->where('academicsession_id',$request->academicsession)->get();
                 $roomlist = Room::whereHas('building', function($query) use ($request){
-                    return $query->whereHas('zone', function($query) use ($request){
+                    return $query->where('campus_id',$request->campus)->whereHas('zone', function($query) use ($request){
                         return $query->where('id',$request->faculty)->whereHas('zonecampus', function($query) use ($request){
                             return $query->where('campus_id',$request->campus);
                         });
@@ -211,7 +255,7 @@ class TimetableController extends Controller
             } else {
                 $sgs = Class_::where('campus_id',$request->campus)->where('academicsession_id',$request->academicsession)->get();
                 $roomlist = Room::whereHas('building', function($query) use ($request){
-                    return $query->whereHas('zone', function($query) use ($request){
+                    return $query->where('campus_id',$request->campus)->whereHas('zone', function($query) use ($request){
                         return $query->whereHas('zonecampus', function($query) use ($request){
                             return $query->where('campus_id',$request->campus);
                         });
@@ -298,6 +342,14 @@ class TimetableController extends Controller
 
         $timetables = Timetable::find(decrypt($id));
         $timeslots = TimeSlot::where('isActive','=','Y')->where('campus_id',$timetables->campus_id)->first();
+        if (!$timeslots) {
+            $campus = Campus::find($timetables->campus_id);
+            $campusName = $campus ? trim($campus->code.' - '.$campus->name) : 'this campus';
+            return redirect()->route('timetable.view')->with(
+                'errorStatus',
+                'Cannot edit this timetable because no active time slot exists for '.$campusName.'. Add a time slot for this campus first.'
+            );
+        }
         $academicsessions = AcademicSession::where('isActive','=','Y')->get();
         $slots = Slot::where('time_slot_id','=',$timeslots->id)->orderBy('id', 'ASC')->get();
         $cdays = CalendarDay::all();
@@ -342,12 +394,20 @@ class TimetableController extends Controller
 
         $this->validate($request, $validationRule, $validationMessage);
 
+        $startDate = Carbon::createFromFormat('d/m/Y', $request->start_date)->startOfDay();
+        $endDate = Carbon::createFromFormat('d/m/Y', $request->end_date)->startOfDay();
+        if ($endDate->lt($startDate)) {
+            throw ValidationException::withMessages([
+                'end_date' => 'End date cannot be less than start date.',
+            ]);
+        }
+
         $timetable =  Timetable::find(decrypt($id));
         $timetable->name = $request->name;
         $timetable->description = $request->description;
         $timetable->academicsession_id = $request->academicsession;
-        $timetable->start_date = Carbon::createFromFormat('d/m/Y', $request->start_date);
-        $timetable->end_date = Carbon::createFromFormat('d/m/Y', $request->end_date);
+        $timetable->start_date = $startDate;
+        $timetable->end_date = $endDate;
         $timetable->campus_id = is_numeric($request->campus)? $request->campus:null;
         $timetable->faculty_id = is_numeric($request->faculty)? $request->faculty:null;
         $timetable->slotspace = isset($request->chkSpace)? 1:0;
@@ -355,6 +415,8 @@ class TimetableController extends Controller
         $timetable->randomtime = isset($request->chkRandomTime)? 1:0;
         $timetable->randomspace = isset($request->chkRandomSpace)? 1:0;
         $timetable->save();
+
+        TimetableDetail::where('timetables_id',$timetable->timetables_id)->delete();
 
         $drop = TimetableCourse::where('timetable_id',$timetable->timetables_id)->get();
         foreach($drop as $course_drop){
@@ -364,7 +426,7 @@ class TimetableController extends Controller
         }
 
         if ($request->faculty){
-            $sgs = Class_::where('faculty_id',$request->faculty)->where('academicsession_id',$request->academicsession)->get();
+            $sgs = Class_::where('faculty_id',$request->faculty)->where('campus_id',$request->campus)->where('academicsession_id',$request->academicsession)->get();
         } else {
             $sgs = Class_::where('campus_id',$request->campus)->where('academicsession_id',$request->academicsession)->get();
         }
@@ -418,7 +480,7 @@ class TimetableController extends Controller
         $tt = Timetable::find(decrypt($id));
         $ttsCheckClass = TimetableCourse::select('group_id')->where('timetable_id', decrypt($id))->get();
         if ($tt->faculty_id!=null){
-            $sgs = Class_::whereNotIn('id',$ttsCheckClass)->where('faculty_id',$tt->faculty_id)->where('academicsession_id',$tt->academicsession_id)->get();
+            $sgs = Class_::whereNotIn('id',$ttsCheckClass)->where('faculty_id',$tt->faculty_id)->where('campus_id',$tt->campus_id)->where('academicsession_id',$tt->academicsession_id)->get();
         } else {
             $sgs = Class_::whereNotIn('id',$ttsCheckClass)->where('campus_id',$tt->campus_id)->where('academicsession_id',$tt->academicsession_id)->get();
         }
@@ -484,6 +546,39 @@ class TimetableController extends Controller
     }
 
     public function generate(Request $request){
+        if ($request->has('stream')) {
+            return response()->stream(function() use ($request) {
+                @ini_set('zlib.output_compression', '0');
+                $emit = function($payload) {
+                    echo json_encode($payload) . "\n";
+                    if (ob_get_level() > 0) {
+                        @ob_flush();
+                    }
+                    flush();
+                };
+                try {
+                    $result = $this->runGenerate($request, $emit);
+                    $emit(array_merge(array('type' => 'done'), $result));
+                } catch (\Throwable $e) {
+                    $emit(array(
+                        'type' => 'done',
+                        'success' => false,
+                        'remark' => $e->getMessage(),
+                        'errors' => array($e->getMessage()),
+                        'summary' => $this->emptyGenerateSummary(),
+                    ));
+                }
+            }, 200, array(
+                'Content-Type' => 'application/x-ndjson; charset=UTF-8',
+                'Cache-Control' => 'no-cache, no-store, must-revalidate',
+                'X-Accel-Buffering' => 'no',
+            ));
+        }
+        return response()->json($this->runGenerate($request));
+    }
+
+    private function runGenerate(Request $request, $onProgress = null){
+        $retry = filter_var($request->input('retry', false), FILTER_VALIDATE_BOOLEAN);
         set_time_limit(0);
         ini_set('memory_limit', '2048M');
 		ini_set('max_execution_time', 21600);
@@ -513,15 +608,51 @@ class TimetableController extends Controller
         $weekavailable = 1;
 
         $rl = TimetableSpace::where('timetables_id',decrypt($request->id));
-        $roomlist = Room::whereIn('id',$rl->pluck('room_id'));
+        $roomIds = $rl->pluck('room_id')->all();
+        $allowedRoomIds = Room::whereIn('id',$roomIds)->pluck('id')->all();
 
         TimetableProcessStatus::where('timetables_id',$timetable->timetables_id)->delete();
+        $totalCourses = TimetableCourse::where('timetable_id','=',$timetable->timetables_id)->count();
+        if ($totalCourses == 0) {
+            flushTimetableAudits();
+            return array(
+                'success'=>false,
+                'remark'=> 'Generation failed: this timetable has no classes. Add classes before generating.',
+                'summary'=> $this->buildGenerateSummary($timetable->timetables_id, $totalCourses, 0),
+            );
+        }
         $tProcess = TimetableCourse::where('timetable_id','=',$timetable->timetables_id)->where('status','=',0)->get();
         if (sizeof($tProcess)==0){
             flushTimetableAudits();
+            $scheduledAlready = TimetableCourse::where('timetable_id','=',$timetable->timetables_id)->where('status','=',1)->count();
+            if ($scheduledAlready == 0) {
+                return array(
+                    'success'=>false,
+                    'remark'=> $this->buildGenerateFailureRemark($timetable->timetables_id, $totalCourses),
+                    'summary'=> $this->buildGenerateSummary($timetable->timetables_id, $totalCourses, 0),
+                );
+            }
             session(['successStatus' => 'Successfully generate timetable']);
-            return array('success'=>true, 'remark'=> 'Successfully generate timetable');
+            return array(
+                'success'=>true,
+                'remark'=> 'Successfully generate timetable',
+                'summary'=> $this->buildGenerateSummary(
+                    $timetable->timetables_id,
+                    $totalCourses,
+                    0,
+                    $scheduledAlready == $totalCourses
+                ),
+            );
         }
+
+        if (!$retry && TimetableDetail::where('timetables_id',$timetable->timetables_id)->exists()){
+            TimetableDetail::where('timetables_id',$timetable->timetables_id)->delete();
+            TimetableCourse::where('timetable_id',$timetable->timetables_id)
+                ->update(['status'=>0, 'reason'=>null]);
+            $tProcess = TimetableCourse::where('timetable_id','=',$timetable->timetables_id)->where('status','=',0)->get();
+        }
+
+        $alreadyScheduledCount = max(0, $totalCourses - sizeof($tProcess));
 
         $tps = new TimetableProcessStatus;
         $tps->timetables_id = $timetable->timetables_id;
@@ -533,23 +664,46 @@ class TimetableController extends Controller
         $tps->updated_at = Carbon::now()->toDateTimeString();
         $tps->save();
 
+        if (is_callable($onProgress)) {
+            $onProgress(array(
+                'type' => 'progress',
+                'total_process' => 0,
+                'total_data' => sizeof($tProcess),
+            ));
+        }
+
         $ps = TimetableProcessStatus::where('timetables_id',$timetable->timetables_id)->select('id')->first();
+        $courseRanks = TimetableCourse::where('timetable_id',$timetable->timetables_id)->orderBy('id')->pluck('id')->flip();
 
         try{
             for ($p=1;$p<21;$p++) {
-                $classes = TimetableCourse::where('timetable_id','=',$timetable->timetables_id)->where('status','=',0)->where('priority','=',$p)->inRandomOrder()->get();
+                $classes = TimetableCourse::where('timetable_id','=',$timetable->timetables_id)->where('status','=',0)->where('priority','=',$p)
+                    ->orderByRaw('CASE WHEN prefer_start_time IS NOT NULL AND prefer_end_time IS NOT NULL THEN 0 WHEN prefer_day IS NOT NULL THEN 1 ELSE 2 END')
+                    ->orderBy('id')
+                    ->get();
 
                 foreach ($classes as $class) {
                     $dataProcess++;
                     $paterns = SubjectActivity::select('patern_id')->where('subject_id',$class->subject_id)->where('activity_id',$class->teaching_learning_id)->first();
                     $paternID = $paterns->patern_id;
                     $classID = $class->id;
+                    // Use the course's stable position in the timetable plus a fixed offset so
+                    // repeated generations rotate days, slots and rooms in the same order.
+                    $rotationSeed = intval($courseRanks[$class->id]) + 3565;
 
                     $ttps = TimetableProcessStatus::find($ps->id);
                     $ttps->total_process = $dataProcess;
                     $ttps->current_data_process = $classID;
                     $ttps->updated_at = Carbon::now()->toDateTimeString();
                     $ttps->save();
+
+                    if (is_callable($onProgress)) {
+                        $onProgress(array(
+                            'type' => 'progress',
+                            'total_process' => $dataProcess,
+                            'total_data' => $ttps->total_data,
+                        ));
+                    }
 
                     //$clashProgram = 0;
                     // $listgroup = Group::whereHas('classgroup', function($query)use($class){
@@ -558,23 +712,28 @@ class TimetableController extends Controller
 
                     //$listprogram = GroupProgram::whereIn('group_id',$listgroup->pluck('id'));
 
-                    $timeslots = Timeslot::find($class->timeslot_id);
+                    $timeslots = $this->getTimeslotCached($class->timeslot_id);
                     $reason = '';
-                    $slotRequire = $class->teachinglearning->slot_require;
-                    if ($timetable->randomday){
-                        $days = CalendarDay::whereBetween('id',array($timeslots->start_day, $timeslots->end_day))->inRandomOrder()->get();
-                    } else {
-                        $days = CalendarDay::whereBetween('id',array($timeslots->start_day, $timeslots->end_day))->get();
-                    }
+                    $tl = $class->teachinglearning;
+                    $slotRequire = $tl->slot_require;
+                    $activityId = $tl->class_activity_id;
+                    $days = $this->getDaysCached($timeslots, $timetable->randomday==1);
 
                     if ($class->prefer_day!=null){
-                        $arrDay = explode(',',$class->prefer_day);
+                        $arrDay = array_map('intval',explode(',',$class->prefer_day));
+                        $days = $days->filter(function($d) use ($arrDay){
+                            return in_array(intval($d->id),$arrDay);
+                        })->values();
                         if ($timetable->randomday){
-                            $days = CalendarDay::whereIn('id',$arrDay)->inRandomOrder()->get();
-                        } else {
-                            $days = CalendarDay::whereIn('id',$arrDay)->get();
+                            $days = $days->shuffle();
                         }
                     }
+                    if (!$timetable->randomday){
+                        $days = $this->rotateCollection($days, $rotationSeed);
+                    }
+                    $classSuit = $this->getClassSuitabilities($class->group_id);
+                    $baseRooms = $this->getBaseRooms($class, $classSuit, $allowedRoomIds);
+                    $baseSlots = $this->getSlotsCached($timeslots->id);
                     $found = false;
                     $lecturer = $class->lecturer_id;
                     $lmh = LecturerConfig::where('lecturer_id','=',$lecturer)->first();
@@ -589,17 +748,21 @@ class TimetableController extends Controller
                             if (isExceedLectureHour($class->id,$lecturer,$day_id,$timeslots->duration,$slotRequire,'max_hour_day',$hourCountDay,$startDate,$endDate)==false) {
                                 if (isWeekend($class->id,$day_id,$timeslots->id)==false){
                                     if (sameDayExist($class->id,$day_id,$class->subject_id,$class->group_id,$class->teachinglearning->class_activity_id,$startDate,$endDate,$paternID)==false || $class->same_day=='Y'){
-                                        if ($timetable->randomtime){
-                                            $slots = Slot::where('time_slot_id','=',$timeslots->id)->inRandomOrder()->get();
-                                        } else {
-                                            $slots = Slot::where('time_slot_id','=',$timeslots->id)->get();
-                                        }
+                                        $slots = $baseSlots;
                                         if ($class->prefer_start_time!= null && $class->prefer_end_time != null){
                                             $psts = Carbon::createFromFormat('H:i:s',$class->prefer_start_time);
                                             $pst = $psts->format('H:i:s');
                                             $pets = Carbon::createFromFormat('H:i:s',$class->prefer_end_time);
                                             $pet = $pets->format('H:i:s');
-                                            $slots = Slot::whereBetween('start_time', array($pst,$pet))->whereBetween('end_time',array($pst,$pet))->where('time_slot_id','=',$timeslots->id)->get();
+                                            $slots = $baseSlots->filter(function($s) use ($pst,$pet){
+                                                return $s->start_time >= $pst && $s->start_time <= $pet && $s->end_time >= $pst && $s->end_time <= $pet;
+                                            })->values();
+                                        }
+                                        $slots = $this->filterValidStartSlots($slots,$timeslots->id,$slotRequire);
+                                        if ($timetable->randomtime){
+                                            $slots = $slots->shuffle();
+                                        } else {
+                                            $slots = $this->rotateCollection($slots, $rotationSeed * 3);
                                         }
 
                                         foreach ($slots as $slot){
@@ -609,19 +772,11 @@ class TimetableController extends Controller
                                                 if(isbacktoback($class->id,$lecturer,$day_id,$slot_id,$btb,$slotRequire)==false){
                                                     if (isLecturerBlockSlot($class->id,$lecturer,$day_id,$slot_id,$slotRequire)==false || $class->block_slot=='Y'){
                                                         if(checkStudentGroup($class->id,$day_id,$slot_id,$class->group_id,$slotRequire,$startDate,$endDate,$paternID,$timetable->academicsession_id,$weekavailable)==false){
-                                                            $classSuit = ClassRoomSuitabilities::where('classes_id',$class->group_id);
+                                                            $rooms = $baseRooms;
                                                             if ($timetable->randomspace){
-                                                                $rooms = RoomSuitability::join('room','room_id','room.id')->where('room.isActive','=','Y')->where('capacity','>=',$class->group_capacity)->whereIn('suitability_id',$classSuit->pluck('suitabilities_id'))->whereIn('room_id',$roomlist->pluck('id'))->inRandomOrder()->get();
+                                                                $rooms = $rooms->shuffle();
                                                             } else {
-                                                                $rooms = RoomSuitability::join('room','room_id','room.id')->where('room.isActive','=','Y')->where('capacity','>=',$class->group_capacity)->whereIn('suitability_id',$classSuit->pluck('suitabilities_id'))->whereIn('room_id',$roomlist->pluck('id'))->get();
-                                                            }
-                                                            if ($class->prefer_room!=null){
-                                                                $arrRoom = explode(',',$class->prefer_room);
-                                                                if ($timetable->randomspace){
-                                                                    $rooms = RoomSuitability::whereIn('room_id',$arrRoom)->where('capacity','>=',$class->group_capacity)->whereIn('suitability_id',$classSuit->pluck('suitabilities_id'))->whereIn('room_id',$roomlist->pluck('id'))->inRandomOrder()->get();
-                                                                } else {
-                                                                    $rooms = RoomSuitability::whereIn('room_id',$arrRoom)->where('capacity','>=',$class->group_capacity)->whereIn('suitability_id',$classSuit->pluck('suitabilities_id'))->whereIn('room_id',$roomlist->pluck('id'))->get();
-                                                                }
+                                                                $rooms = $this->rotateCollection($rooms, $rotationSeed * 5);
                                                             }
 
                                                             if (count($rooms)==0){
@@ -724,6 +879,7 @@ class TimetableController extends Controller
                 }
             }
         } catch (\Exception $e){
+            flushTimetableAudits();
             $ttps = TimetableProcessStatus::find($tps->id);
             $ttps->total_process = $dataProcess;
             $ttps->current_data_process = $classID;
@@ -734,158 +890,303 @@ class TimetableController extends Controller
             $ttps->save();
 
             session(['successStatus' => 'Error while generating timetable']);
-            return response()->json(array('success'=>false, 'remark'=> $e->getMessage()));
+            return array(
+                'success'=>false,
+                'remark'=> $e->getMessage(),
+                'summary'=> $this->buildGenerateSummary($timetable->timetables_id, $totalCourses, $dataProcess, false, $alreadyScheduledCount),
+            );
         }
 
+        flushTimetableAudits();
+        $scheduledCourses = TimetableCourse::where('timetable_id','=',$timetable->timetables_id)->where('status','=',1)->count();
         $ttps = TimetableProcessStatus::find($tps->id);
         $ttps->total_process = $dataProcess;
         $ttps->current_data_process = $classID;
+        $summary = $this->buildGenerateSummary($timetable->timetables_id, $totalCourses, $dataProcess, false, $alreadyScheduledCount);
+        if ($scheduledCourses == 0 && $dataProcess > 0) {
+            $failureRemark = $this->buildGenerateFailureRemark($timetable->timetables_id, $totalCourses);
+            $ttps->status_process = 3;
+            $ttps->end_time = Carbon::now()->toDateTimeString();
+            $ttps->updated_at = Carbon::now()->toDateTimeString();
+            $ttps->remarks = $failureRemark;
+            $ttps->save();
+            return array('success'=>false, 'remark'=>$failureRemark, 'summary'=>$summary);
+        }
         $ttps->status_process = 2;
         $ttps->end_time = Carbon::now()->toDateTimeString();
         $ttps->updated_at = Carbon::now()->toDateTimeString();
         $ttps->save();
 
         session(['successStatus' => 'Successfully generate timetable']);
-        return response()->json(array('success'=>true, 'remark'=> 'Successfully generate timetable'));
+        return array('success'=>true, 'remark'=> 'Successfully generate timetable', 'summary'=>$summary);
+    }
+
+    private function emptyGenerateSummary(){
+        return array(
+            'total'=>0,
+            'processed'=>0,
+            'successful'=>0,
+            'unsuccessful'=>0,
+            'already_scheduled'=>false,
+            'reasons'=>array(),
+            'unscheduled'=>array(),
+        );
+    }
+
+    private function buildGenerateSummary($timetableId, $totalCourses, $processed, $alreadyScheduled = false, $alreadyScheduledCount = 0){
+        $scheduled = TimetableCourse::where('timetable_id','=',$timetableId)->where('status','=',1)->count();
+        $successful = $alreadyScheduled ? $scheduled : max(0, $scheduled - $alreadyScheduledCount);
+        $reasons = TimetableCourse::where('timetable_id','=',$timetableId)
+            ->where('status','=',0)
+            ->whereNotNull('reason')
+            ->select('reason', DB::raw('count(*) as total'))
+            ->groupBy('reason')
+            ->orderByDesc('total')
+            ->orderBy('reason')
+            ->get()
+            ->map(function($reasonRow){
+                return array('reason'=>$reasonRow->reason, 'count'=>(int) $reasonRow->total);
+            })
+            ->all();
+        $unscheduled = TimetableCourse::where('timetable_courses.timetable_id','=',$timetableId)
+            ->where('timetable_courses.status','=',0)
+            ->leftJoin('subject','timetable_courses.subject_id','=','subject.id')
+            ->leftJoin('classes','timetable_courses.group_id','=','classes.id')
+            ->select('timetable_courses.id','timetable_courses.reason','subject.subject_code','subject.subject_name','classes.classes_name','classes.classes_code')
+            ->orderBy('timetable_courses.id')
+            ->get()
+            ->map(function($row){
+                $subjectLabel = $row->subject_code ? $row->subject_code : $row->subject_name;
+                $classLabel = $row->classes_name ? $row->classes_name : $row->classes_code;
+                $parts = array();
+                if ($subjectLabel) {
+                    $parts[] = $subjectLabel;
+                }
+                if ($classLabel) {
+                    $parts[] = $classLabel;
+                }
+                $name = count($parts) > 0 ? implode(' - ', $parts) : 'Class #'.$row->id;
+                return array('name'=>$name, 'reason'=>$row->reason);
+            })
+            ->all();
+        $unscheduledGroups = array();
+        foreach ($unscheduled as $item) {
+            $label = $item['reason'] ? $item['reason'] : 'No reason recorded';
+            if (!isset($unscheduledGroups[$label])) {
+                $unscheduledGroups[$label] = array('reason'=>$label, 'count'=>0, 'names'=>array());
+            }
+            $unscheduledGroups[$label]['count']++;
+            $unscheduledGroups[$label]['names'][] = $item['name'];
+        }
+        $unscheduled = array_values($unscheduledGroups);
+        return array(
+            'total'=>(int) $totalCourses,
+            'processed'=>(int) $processed,
+            'successful'=>(int) $successful,
+            'unsuccessful'=>max(0, (int) $totalCourses - (int) $scheduled),
+            'already_scheduled'=>(bool) $alreadyScheduled,
+            'reasons'=>$reasons,
+            'unscheduled'=>$unscheduled,
+        );
+    }
+
+    private function buildGenerateFailureRemark($timetableId, $totalCourses){
+        $reasons = TimetableCourse::where('timetable_id','=',$timetableId)
+            ->where('status','=',0)
+            ->select('reason', DB::raw('count(*) as total'))
+            ->groupBy('reason')
+            ->orderByDesc('total')
+            ->get();
+        $parts = array();
+        foreach ($reasons as $reasonRow) {
+            $label = $reasonRow->reason ? $reasonRow->reason : 'No Slot Found';
+            $parts[] = $label.' ('.$reasonRow->total.')';
+        }
+        $remark = 'Generation failed: 0 of '.$totalCourses.' classes were scheduled.';
+        if (count($parts) > 0) {
+            $remark .= ' Reasons: '.implode('; ', $parts);
+        }
+        return $remark;
+    }
+
+    private function getLecturerWeeks($academicsession){
+        static $cache = array();
+        if (!array_key_exists($academicsession,$cache)){
+            $cache[$academicsession] = LecturerWeek::where('academic_session_id',$academicsession)->select('lecturer_week_start_date','lecturer_week_end_date')->get();
+        }
+        return $cache[$academicsession];
+    }
+
+    private function insertTimetableDetails($rows){
+        foreach (array_chunk($rows, 500) as $chunk){
+            DB::table('timetable_details')->insert($chunk);
+        }
+    }
+
+    private function getSlotIdsByTimeslot($timeslotId){
+        static $cache = array();
+        if (!array_key_exists($timeslotId,$cache)){
+            $cache[$timeslotId] = $this->getSlotsCached($timeslotId)->pluck('id')->map(function($id){
+                return intval($id);
+            })->all();
+        }
+        return $cache[$timeslotId];
+    }
+
+    private function slotRangeFitsTimeslot($timeslotId,$startSlotId,$slotRequire){
+        $req = max(1,intval($slotRequire));
+        $slotIds = $this->getSlotIdsByTimeslot($timeslotId);
+        for ($a=0;$a<$req;$a++){
+            if (!in_array(intval($startSlotId) + $a,$slotIds,true)){
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private function filterValidStartSlots($slots,$timeslotId,$slotRequire){
+        return $slots->filter(function($s) use ($timeslotId,$slotRequire){
+            return $this->slotRangeFitsTimeslot($timeslotId,$s->id,$slotRequire);
+        })->values();
+    }
+
+    private function buildDetailRows($class,$slotRequire,$day_id,$slot_id,$room_id,$lecturer,$processDate,$activityId,$userId,$now){
+        $rows = array();
+        $req = max(1,intval($slotRequire));
+        if (!$this->slotRangeFitsTimeslot($class->timeslot_id,$slot_id,$req)){
+            throw new \RuntimeException('Slot range '.intval($slot_id).' to '.(intval($slot_id) + $req - 1).' does not fit in time slot group '.intval($class->timeslot_id).'.');
+        }
+        for ($a=0;$a<$req;$a++){
+            $rows[] = array(
+                'timetable_courses_id'=>$class->id,
+                'slot_date'=>$processDate->format('Y-m-d'),
+                'timetables_id'=>$class->timetable_id,
+                'subject_id'=>$class->subject_id,
+                'group_id'=>$class->group_id,
+                'day_id'=>$day_id,
+                'slot_id'=>$slot_id + $a,
+                'room_id'=>$room_id,
+                'lecturer_id'=>$lecturer,
+                'class_activity_id'=>$activityId,
+                'created_by'=>$userId,
+                'updated_by'=>$userId,
+                'created_at'=>$now,
+                'updated_at'=>$now
+            );
+        }
+        return $rows;
     }
 
     public function slotPaternFortnightly($slotRequire,$class,$academicsession,$day_id,$slot_id,$room_id,$lecturer,$weekavailable){
-        $lws = LecturerWeek::where('academic_session_id',$academicsession)->select('lecturer_week_start_date','lecturer_week_end_date')->get();
+        $lws = $this->getLecturerWeeks($academicsession);
+        $activityId = $class->teachinglearning->class_activity_id;
+        $userId = Auth::user()->users_id;
+        $now = Carbon::now()->toDateTimeString();
+        $rows = array();
         $c=0;
         foreach ($lws as $lw){
-            $sdate = new Carbon($lw->lecturer_week_start_date);
-			$edate = new Carbon($lw->lecturer_week_end_date);
-			$processDate = $sdate;
-            $finish=false;
             $c++;
-            $b = 0;
-            
-            while ($finish==false){
-                if ($weekavailable==1){
-                    if ($c==2 || $c==4 || $c==6 || $c==8 || $c==10 || $c==12 || $c==14){
-                        $finish = true;
-                    }
-                } else {
-                    if ($c==1 || $c==3 || $c==5 || $c==7 || $c==9 || $c==11 || $c==13){
-                        $finish = true;
-                    }
-                }
-
-                if ($finish==false) {
-                    $b += 1;
-                    $dd = date('w', strtotime($processDate));
-
-                    if (intval($dd)==intval($day_id)){
-                        if ($slotRequire==1){
-                            $tt = new TimetableDetail;
-                            $tt->timetable_courses_id = $class->id;
-                            $tt->slot_date = $processDate;
-                            $tt->timetables_id = $class->timetable_id;
-                            $tt->subject_id = $class->subject_id;
-                            $tt->group_id = $class->group_id;
-                            $tt->day_id = $day_id;
-                            $tt->slot_id = $slot_id;
-                            $tt->room_id = $room_id;
-                            $tt->lecturer_id = $lecturer;
-                            $tt->class_activity_id = $class->teachinglearning->class_activity_id;
-                            $tt->created_by = Auth::user()->users_id;
-                            $tt->updated_by = Auth::user()->users_id;
-                            $tt->save();
-                        } else {
-                            $pslot = $slot_id;
-                            for ($a=0;$a<$slotRequire;$a++){
-                                $pslot = $slot_id + $a;
-                                $tt = new TimetableDetail;
-                                $tt->timetable_courses_id = $class->id;
-                                $tt->slot_date = $processDate;
-                                $tt->timetables_id = $class->timetable_id;
-                                $tt->subject_id = $class->subject_id;
-                                $tt->group_id = $class->group_id;
-                                $tt->day_id = $day_id;
-                                $tt->slot_id = $pslot;
-                                $tt->room_id = $room_id;
-                                $tt->lecturer_id = $lecturer;
-                                $tt->class_activity_id = $class->teachinglearning->class_activity_id;
-                                $tt->created_by = Auth::user()->users_id;
-                                $tt->updated_by = Auth::user()->users_id;
-                                $tt->save();
-                            }
-                        }
-                    }                
-
-                    $processDate = $sdate->addDays(1);
-                    if ($processDate->greaterThan($edate)){
-                        $finish = true;
-                    }
-                }
+            $writeWeek = ($weekavailable==1)? ($c % 2 == 1) : ($c % 2 == 0);
+            if (!$writeWeek){
+                continue;
             }
+            $processDate = new Carbon($lw->lecturer_week_start_date);
+            $edate = new Carbon($lw->lecturer_week_end_date);
+            while ($processDate->lte($edate)){
+                if (intval($processDate->dayOfWeek)==intval($day_id)){
+                    $rows = array_merge($rows, $this->buildDetailRows($class,$slotRequire,$day_id,$slot_id,$room_id,$lecturer,$processDate,$activityId,$userId,$now));
+                }
+                $processDate->addDay();
+            }
+        }
+        if (count($rows)>0){
+            $this->insertTimetableDetails($rows);
         }
     }
 
     public function slotWeeklyByLectureWeek($slotRequire,$class,$academicsession,$day_id,$slot_id,$room_id,$lecturer){
-        $lws = LecturerWeek::where('academic_session_id',$academicsession)->select('lecturer_week_start_date','lecturer_week_end_date')->get();
-        $c=0;
+        $lws = $this->getLecturerWeeks($academicsession);
+        $activityId = $class->teachinglearning->class_activity_id;
+        $userId = Auth::user()->users_id;
+        $now = Carbon::now()->toDateTimeString();
+        $rows = array();
         foreach ($lws as $lw){
-            $sdate = new Carbon($lw->lecturer_week_start_date);
-			$edate = new Carbon($lw->lecturer_week_end_date);
-			$processDate = $sdate;
-            $finish=false;
-            $c++;
-            $b = 0;
-            
-            while ($finish==false){
-                if ($finish==false) {
-                    $b += 1;
-                    $dd = date('w', strtotime($processDate));
-
-                    if (intval($dd)==intval($day_id)){
-                        if ($slotRequire==1){
-                            $tt = new TimetableDetail;
-                            $tt->timetable_courses_id = $class->id;
-                            $tt->slot_date = $processDate;
-                            $tt->timetables_id = $class->timetable_id;
-                            $tt->subject_id = $class->subject_id;
-                            $tt->group_id = $class->group_id;
-                            $tt->day_id = $day_id;
-                            $tt->slot_id = $slot_id;
-                            $tt->room_id = $room_id;
-                            $tt->lecturer_id = $lecturer;
-                            $tt->class_activity_id = $class->teachinglearning->class_activity_id;
-                            $tt->created_by = Auth::user()->users_id;
-                            $tt->updated_by = Auth::user()->users_id;
-                            $tt->save();
-                        } else {
-                            $pslot = $slot_id;
-                            for ($a=0;$a<$slotRequire;$a++){
-                                $pslot = $slot_id + $a;
-                                $tt = new TimetableDetail;
-                                $tt->timetable_courses_id = $class->id;
-                                $tt->slot_date = $processDate;
-                                $tt->timetables_id = $class->timetable_id;
-                                $tt->subject_id = $class->subject_id;
-                                $tt->group_id = $class->group_id;
-                                $tt->day_id = $day_id;
-                                $tt->slot_id = $pslot;
-                                $tt->room_id = $room_id;
-                                $tt->lecturer_id = $lecturer;
-                                $tt->class_activity_id = $class->teachinglearning->class_activity_id;
-                                $tt->created_by = Auth::user()->users_id;
-                                $tt->updated_by = Auth::user()->users_id;
-                                $tt->save();
-                            }
-                        }
-                    }                
-
-                    $processDate = $sdate->addDays(1);
-                    if ($processDate->greaterThan($edate)){
-                        $finish = true;
-                    }
+            $processDate = new Carbon($lw->lecturer_week_start_date);
+            $edate = new Carbon($lw->lecturer_week_end_date);
+            while ($processDate->lte($edate)){
+                if (intval($processDate->dayOfWeek)==intval($day_id)){
+                    $rows = array_merge($rows, $this->buildDetailRows($class,$slotRequire,$day_id,$slot_id,$room_id,$lecturer,$processDate,$activityId,$userId,$now));
                 }
+                $processDate->addDay();
             }
+        }
+        if (count($rows)>0){
+            $this->insertTimetableDetails($rows);
         }
     }
 
+    private function getTimeslotCached($id){
+        static $cache = array();
+        if (!array_key_exists($id,$cache)){
+            $cache[$id] = Timeslot::find($id);
+        }
+        return $cache[$id];
+    }
+
+    private function getDaysCached($timeslots,$random){
+        static $cache = array();
+        $key = $timeslots->id;
+        if (!array_key_exists($key,$cache)){
+            $cache[$key] = CalendarDay::whereBetween('id',array($timeslots->start_day, $timeslots->end_day))->get();
+        }
+        return $random? $cache[$key]->shuffle() : $cache[$key];
+    }
+
+    private function getSlotsCached($timeslotId){
+        static $cache = array();
+        if (!array_key_exists($timeslotId,$cache)){
+            $cache[$timeslotId] = Slot::where('time_slot_id','=',$timeslotId)->get();
+        }
+        return $cache[$timeslotId];
+    }
+
+    private function getClassSuitabilities($groupId){
+        static $cache = array();
+        if (!array_key_exists($groupId,$cache)){
+            $cache[$groupId] = ClassRoomSuitabilities::where('classes_id',$groupId)->pluck('suitabilities_id')->all();
+        }
+        return $cache[$groupId];
+    }
+
+    private function rotateCollection($items,$offset){
+        $count = $items->count();
+        if ($count <= 1){
+            return $items;
+        }
+        $offset = intval($offset) % $count;
+        if ($offset == 0){
+            return $items;
+        }
+        return $items->slice($offset)->concat($items->slice(0,$offset))->values();
+    }
+
+    private function getBaseRooms($class,$classSuit,$allowedRoomIds){
+        static $cache = array();
+        $key = $class->group_id.'|'.$class->group_capacity.'|'.$class->prefer_room;
+        if (!array_key_exists($key,$cache)){
+            $query = RoomSuitability::join('room','room_id','room.id')->where('room.isActive','=','Y')->where('capacity','>=',$class->group_capacity)->whereIn('suitability_id',$classSuit)->whereIn('room_id',$allowedRoomIds);
+            if ($class->prefer_room!=null){
+                $query->whereIn('room_id',explode(',',$class->prefer_room));
+            }
+            $cache[$key] = $query->get();
+        }
+        return $cache[$key];
+    }
+
     public function slotPaternWeekly($slotRequire,$startDate,$endDate,$day_id,$class,$slot_id,$room_id,$lecturer){
+        if (!$this->slotRangeFitsTimeslot($class->timeslot_id,$slot_id,$slotRequire)){
+            throw new \RuntimeException('Slot range '.intval($slot_id).' to '.(intval($slot_id) + max(1,intval($slotRequire)) - 1).' does not fit in time slot group '.intval($class->timeslot_id).'.');
+        }
         if ($slotRequire==1){
             $sdate = new Carbon($startDate);
             $edate = new Carbon($endDate);
@@ -956,11 +1257,6 @@ class TimetableController extends Controller
     }
 
 
-    public function getProcessStatus($id){
-        $tts = TimetableProcessStatus::find($id);
-        return response()->json(array('data' => $tts));
-    }
-
     public function storeSubject(Request $request){
         if ($request->status==1){
             //$sgs = SubjectStudentGroup::where('subject_id','=',$request->subject)->get();
@@ -986,6 +1282,8 @@ class TimetableController extends Controller
 
                 $audit = TimetableAudit::where('timetable_courses_id','=',$tt->id);
                 $audit->delete();
+
+                TimetableDetail::where('timetable_courses_id','=',$tt->id)->delete();
             }
 
             $ttc = TimetableCourse::where('subject_id','=',$request->subject)->where('timetable_id','=',$request->timetables);
@@ -1463,10 +1761,9 @@ class TimetableController extends Controller
         ini_set('memory_limit', '2048M');
 		ini_set('max_execution_time', 1800);
         $ttc = TimetableCourse::find($id);
-        $timetables = Timetable::find($ttc->timetable_id);
-        $slots = Slot::where('time_slot_id','=',$timetables->timeslot_id)->orderBy('id', 'ASC')->get();
+        $slots = Slot::where('time_slot_id','=',$ttc->timeslot_id)->orderBy('id', 'ASC')->get();
         $cdays = CalendarDay::all();
-        $suitability = $ttc->teachinglearning->class_activity_id;
+        $suitability = ClassRoomSuitabilities::where('classes_id',$ttc->group_id)->select('suitabilities_id')->get();
         $tree = $this->getSpaceInfo($ttc->timetable_id,null,$suitability,$ttc->group_capacity);
         return view('timetable.addtemplatemodal',compact('tree','ttc','slots','cdays'));
     }
@@ -1549,19 +1846,45 @@ class TimetableController extends Controller
 		ini_set('max_execution_time', 1800);
         $tdays = CalendarDay::all();
         $tts = Timetable::where('timetables_id',decrypt($id))->select('academicsession_id')->first();
-        $startdate = LecturerWeek::where('academic_session_id',$tts->academicsession_id)->where('lecturer_week_name','Week 1')->select('lecturer_week_start_date')->first();
-        $enddate = LecturerWeek::where('academic_session_id',$tts->academicsession_id)->where('lecturer_week_name','Week 2')->select('lecturer_week_end_date')->first();
-        $sdate = new Carbon($startdate->lecturer_week_start_date);
-        $edate = new Carbon($enddate->lecturer_week_end_date);
-        $slotDetails = TimetableDetail::where('timetables_id',decrypt($id))->distinct()->select('slot_id')->get();
-        $allslots = Slot::whereIn('id',$slotDetails)->distinct()->select('time_slot_id')->get();
-        $slots = Slot::whereIn('time_slot_id',$allslots)->orderby('time_slot_id','ASC')->orderby('id','ASC')->get();
+        $academicsessionId = optional($tts)->academicsession_id;
+        $weekQuery = LecturerWeek::where('academic_session_id',$academicsessionId);
+        $startdate = (clone $weekQuery)->where('lecturer_week_name','Week 1')->select('lecturer_week_start_date')->first();
+        $enddate = (clone $weekQuery)->where('lecturer_week_name','Week 2')->select('lecturer_week_end_date')->first();
+        if (!$startdate) {
+            $startdate = (clone $weekQuery)->whereNotNull('lecturer_week_start_date')->orderBy('lecturer_week_start_date','ASC')->select('lecturer_week_start_date')->first();
+        }
+        if (!$enddate) {
+            $enddate = (clone $weekQuery)->whereNotNull('lecturer_week_end_date')->orderBy('lecturer_week_end_date','DESC')->select('lecturer_week_end_date')->first();
+        }
+        $sdate = $startdate ? new Carbon($startdate->lecturer_week_start_date) : null;
+        $edate = $enddate ? new Carbon($enddate->lecturer_week_end_date) : null;
+        if (!$sdate || !$edate) {
+            $academicsession = AcademicSession::find($academicsessionId);
+            if ($academicsession) {
+                if (!$sdate && $academicsession->start_date) {
+                    $sdate = new Carbon($academicsession->start_date);
+                }
+                if (!$edate && $academicsession->end_date) {
+                    $edate = new Carbon($academicsession->end_date);
+                }
+            }
+        }
+        $slotDetails = TimetableDetail::where('timetables_id',decrypt($id))->distinct()->pluck('slot_id')->all();
+        list($slots,$slotIdMap) = canonicalTimetableSlots($slotDetails);
         $datas = TimetableDetail::select('timetable_courses_id','day_id','slot_id','subject_id','lecturer_id','room_id','group_id','class_activity_id')->distinct()
                     ->where('timetables_id',decrypt($id))
-                    ->whereBetween('slot_date',array($sdate,$edate))
+                    ->when($sdate && $edate,function($query)use($sdate,$edate){
+                        return $query->whereBetween('slot_date',array($sdate,$edate));
+                    })
                     ->orderby('day_id','ASC')
                     ->orderby('timetable_courses_id','ASC')
                     ->orderby('slot_id','ASC')->get();
+        $datas = $datas->map(function($row) use ($slotIdMap){
+            $row->slot_id = $slotIdMap[$row->slot_id] ?? $row->slot_id;
+            return $row;
+        })->sortBy(function($row){
+            return sprintf('%05d-%010d-%010d',$row->day_id,$row->timetable_courses_id,$row->slot_id);
+        })->values();
 
         $groups = ClassStudentGroup::with('groups')->whereIn('class_id',$datas->pluck('group_id'))->get();
         $rooms = Room::select('id','code','name')->whereIn('id',$datas->pluck('room_id'))->get();
@@ -1597,7 +1920,7 @@ class TimetableController extends Controller
                 $subjectID = $data->subject_id;
                 $endslot = $data->slot_id;
             } else {
-                if ($dayID != $data->day_id || $courseID != $data->timetable_courses_id || $lecturerID != $data->lecturer_id || $activityID != $data->class_activity_id || $roomID != $data->room_id || $groupID != $data->group_id || $subjectID != $data->subject_id){
+                if ($dayID != $data->day_id || $courseID != $data->timetable_courses_id || $lecturerID != $data->lecturer_id || $activityID != $data->class_activity_id || $roomID != $data->room_id || $groupID != $data->group_id || $subjectID != $data->subject_id || intval($data->slot_id) != (intval($endslot) + 1)){
                     $store = 1;
                 } else {
                     $endslot = $data->slot_id;
@@ -1771,6 +2094,7 @@ class TimetableController extends Controller
         $publish = Timetable::find(decrypt($id));
         $publish->publish_status = 'Y';
         $publish->save();
+        auditTrail('Publish','Timetable Management','Timetable',$publish->timetables_id,$publish->name,Auth::user()->users_id);
         $timetables = Timetable::all();
         $academicsessions = AcademicSession::all();
         $campuses = Campus::where('id',Auth::user()->campussession->id)->orderBy('code')->get();
@@ -1788,8 +2112,14 @@ class TimetableController extends Controller
         ini_set('memory_limit', '2048M');
 		ini_set('max_execution_time', 1800);
         $publish = Timetable::find(decrypt($id));
+        $displayWasOn = $publish->isdisplay === 'Y';
         $publish->publish_status = 'N';
+        $publish->isdisplay = 'N';
         $publish->save();
+        auditTrail('Unpublish','Timetable Management','Timetable',$publish->timetables_id,$publish->name,Auth::user()->users_id);
+        if ($displayWasOn) {
+            auditTrail('Disable iClass Display','Timetable Management','Timetable',$publish->timetables_id,$publish->name,Auth::user()->users_id);
+        }
         $timetables = Timetable::all();
         $academicsessions = AcademicSession::all();
         $campuses = Campus::where('id',Auth::user()->campussession->id)->orderBy('code')->get();
@@ -1827,11 +2157,16 @@ class TimetableController extends Controller
         ini_set('memory_limit', '2048M');
 		ini_set('max_execution_time', 1800);
         $Display = Timetable::find(decrypt($request->id));
+        $previousStatus = $Display->isdisplay;
 
         $Display->isdisplay = $request->status;
 
         try {
                 $Display->save();
+                if ($previousStatus !== $Display->isdisplay) {
+                    $action = $Display->isdisplay == 'Y' ? 'Enable iClass Display' : 'Disable iClass Display';
+                    auditTrail($action,'Timetable Management','Timetable',$Display->timetables_id,$Display->name,Auth::user()->users_id);
+                }
                 //session(['successStatus' => 'Successfully update status class']);
                 return response()->json(array('success' => true));
         } catch (QueryException $e) {

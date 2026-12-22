@@ -107,7 +107,7 @@ class BuildingZoneController extends Controller
         });
 
         $total = $db->count();
-        $data = $db->offset($request->start)->limit($request->length)->get();
+        $data = $db->offset($this->datatableStart($request))->limit($this->datatableLength($request))->get();
 
         return response()->json([
             'data' => $data ,
@@ -351,7 +351,7 @@ class BuildingZoneController extends Controller
 
         try {
             $zone->save();
-            auditTrail('Edit Status','Space Management','Zone',$zonebuilding->id,$zonebuilding->name,Auth::user()->users_id);
+            auditTrail('Edit Status','Space Management','Zone',$zone->id,$zone->name,Auth::user()->users_id);
             session(['successStatus' => 'Successfully update zone status']);
             return response()->json(array('success' => true));
         } catch (QueryException $e) {

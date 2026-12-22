@@ -88,7 +88,7 @@ It helps an institution manage campus data, staff, students, courses and rooms, 
 
    Vite uses port 5173 by default and moves to the next free port if it is busy.
 
-For a production build, run `npm run build` once and serve the app with your web server.
+For a production build, run `npm run build` once and serve the app with your web server. After each CSS or JS change, run `npm run build` again and commit `public/build` together with the source files so the server uses the new hashed files. Make sure no `public/hot` file exists on the server; if it exists, delete it so Vite does not point the page to the dev server instead of the built stylesheet.
 
 Install the Passport keys if you use the API:
 
@@ -100,7 +100,9 @@ php artisan passport:install
 
 - Vite builds assets from `resources/css/app.css` (vanilla CSS) and `resources/js/app.js`.
 - Vite dev server: `npm run dev`.
-- Production build: `npm run build` (output goes to `public/build`).
+- Production build: `npm run build` (output goes to `public/build`). It also deletes old hashed files in `public/build/assets` that are not in `manifest.json`.
+- Commit `public/build` after each build. It is tracked in Git so the deployed app has the hashed files that `manifest.json` points to.
+- `public/hot` is ignored by Git. Delete it on the server so it cannot override the built stylesheet.
 - Legacy admin pages still use jQuery and UI plugins stored in `public/`.
 
 ## Configuration

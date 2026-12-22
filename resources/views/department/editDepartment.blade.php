@@ -1,25 +1,42 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Department</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-pencil-square-o',
+    'title' => 'Edit Department',
+    'subtitle' => 'Update the campus, code, name or description for this department.',
+    'chips' => [
+        'Space Management' => 'fa fa-building',
+        'Edit existing department' => 'fa fa-pencil',
+    ],
+])
 @endsection
 @section('content')
 <div class="row">
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box box-primary hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-sitemap"></i> Department details</h3>
+                    <p class="hope-card-subtitle">Update the information shown in the department directory.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-pencil"></i> Edit department</span>
+            </div>
             <form role="form" id="editDepartmentForm">
                 @csrf
-                <div class="box-body">
+                <div class="box-body hope-preset-body">
                     <div class="row">
-                        <div class="col-sm-6 form-group">
+                        <div class="col-sm-12 form-group">
                             <label>Campus Name</label><span class="text-red">*</span>
-                            <select id="campus" name="campus" class="form-control" required>
-                                <option>Please Select</option>
+                            <div class="row">
                                 @foreach ($campuses as $campus)
-                                    <option value="{{$campus->id}}" {{$departments->campus_id==$campus->id? 'selected':''}}>{{$campus->name}}</option>
+                                    <div class="col-md-4" style="margin-bottom: 8px;">
+                                        <label style="font-weight: 500; cursor: pointer;">
+                                            <input type="checkbox" name="campus[]" value="{{$campus->id}}" style="margin-right: 6px;" {{ $departments->zonecampus->contains('campus_id', $campus->id) ? 'checked' : '' }}>
+                                            {{$campus->name}}
+                                        </label>
+                                    </div>
                                 @endforeach
-                            </select>
+                            </div>
                         </div>
                         <div class="col-sm-6 form-group">
                             <label>Department Code</label><span class="text-red">*</span>
@@ -36,10 +53,10 @@
                     </div>
                     <div class="row">
                         <div class="col-md-12 form-group">
-                            <div class="pull-right">
-                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save editDepartment"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                                <a href="{{ route('department.edit',encrypt($departments->id)) }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                                <a href="{{ route('department.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                            <div class="hope-preset-form-footer">
+                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save editDepartment"> Save</button>
+                                <a href="{{ route('department.edit',encrypt($departments->id)) }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                                <a href="{{ route('department.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                             </div>
                         </div>
                     </div>
@@ -57,6 +74,12 @@
             $('.editDepartment').click(function(event){
 
                 event.preventDefault();
+
+                var campusCount = $("#editDepartmentForm input[name='campus[]']:checked").length;
+                if (campusCount < 1) {
+                    toastr.error('Please select at least one campus!', 'Warning!');
+                    return;
+                }
 
                 var fd = new FormData($("#editDepartmentForm")[0]);             
 

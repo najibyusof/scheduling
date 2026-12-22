@@ -26,17 +26,11 @@ class ZoneTableSeeder extends Seeder
                     'description'=>$arr1[2]
                 ]
             );
-        }
 
-        $str = "1,2";
-
-        $arr = explode("|",$str);
-        for ($a=0;$a<count($arr);$a++){
-            $arr1 = explode(",",$arr[$a]);
-            $obj = ZoneCampus::create(
+            ZoneCampus::create(
                 [
-                    'zone_id'=>$arr1[0],
-                    'campus_id'=>$arr1[1],
+                    'zone_id'=>$obj->id,
+                    'campus_id'=>2,
                 ]
             );
         }

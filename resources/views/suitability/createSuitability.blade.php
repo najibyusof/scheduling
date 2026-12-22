@@ -1,17 +1,30 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Create Room Suitability</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-plus-circle',
+    'title' => 'Create Room Suitability',
+    'subtitle' => 'Add a new room suitability type.',
+    'chips' => [
+        'Space Management' => 'fa fa-building',
+        'Required fields marked *' => 'fa fa-asterisk',
+    ],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
 <div class="row">
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box box-primary hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-check-square-o"></i> Room suitability details</h3>
+                    <p class="hope-card-subtitle">Enter the suitability name and description.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-plus"></i> New suitability</span>
+            </div>
             <form role="form" id="createSuitabilityForm">
                 @csrf
-                <div class="box-body">
+                <div class="box-body hope-preset-body">
                     <div class="row">
                         <div class="col-sm-6 form-group">
                             <label>Room Suitability Name</label><span class="text-red">*</span>
@@ -24,10 +37,10 @@
                     </div>
                     <div class="row">
                         <div class="col-md-12 form-group">
-                            <div class="pull-right">
-                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createSuitability"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                                <a href="{{ route('suitability.create') }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                                <a href="{{ route('suitability.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                            <div class="hope-preset-form-footer">
+                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createSuitability"> Save</button>
+                                <a href="{{ route('suitability.create') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                                <a href="{{ route('suitability.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                             </div>
                         </div>
                     </div>

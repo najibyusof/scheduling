@@ -17,8 +17,7 @@ class StudentSubjectController extends Controller
      */
     public function index()
     {
-        $studentsubjects = StudentSubject::all();
-        return view('studentsubject.viewstudentsubject',compact('studentsubjects'));
+        return view('studentsubject.viewstudentsubject');
     }
 
     /**

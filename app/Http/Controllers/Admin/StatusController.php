@@ -10,8 +10,7 @@ class StatusController extends Controller
 {
     public function view()
     {
-    	$statuses = Status::all();
-    	return view('status.viewStatus',compact('statuses'));
+    	return view('status.viewStatus');
     }
 
     public function create()

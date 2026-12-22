@@ -23,8 +23,9 @@ class AppServiceProvider extends ServiceProvider
 
         try {
             if (Schema::hasTable('models')) {
-                $componentsKey = Models::all()->groupBy('components')->keys();
-                $components = Models::all()->groupBy('components');
+                $orderedModels = Models::orderBy('component_no')->orderBy('sub_components_no')->orderBy('id')->get();
+                $componentsKey = $orderedModels->groupBy('components')->keys();
+                $components = $orderedModels->groupBy('components');
 
                 View::share('componentsKey', $componentsKey);
                 View::share('components', $components);

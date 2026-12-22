@@ -98,7 +98,7 @@ class LecturerConfigController extends Controller
             ->select('lecturer_configs_id','max_hour_day','max_hour_week','backtoback','users.name','users.username');
 
         $total = $db->count();
-        $data = $db->offset($request->start)->limit($request->length)->orderby($columnName,$columnSortOrder)->get();
+        $data = $db->offset($this->datatableStart($request))->limit($this->datatableLength($request))->orderby($columnName,$columnSortOrder)->get();
 
         return response()->json([
             'data' => $data ,
@@ -394,12 +394,7 @@ class LecturerConfigController extends Controller
             $total = LecturerSpecificRoom::count();
             $filtered = $data->count();
 
-            $data = $data->when($request->input('length'), function ($query) use ($request) {
-                return $query->limit($request->get('length'));
-            })->
-            when($request->input('start'), function ($query) use ($request) {
-                return $query->offset($request->get('start'));
-            })->get();
+            $data = $data->limit($this->datatableLength($request))->offset($this->datatableStart($request))->get();
 
             return response()->json([
                 'data' => $data ,
@@ -497,12 +492,7 @@ class LecturerConfigController extends Controller
             $total = LecturerBlockSlot::count();
             $filtered = $data->count();
 
-            $data = $data->when($request->input('length'), function ($query) use ($request) {
-                return $query->limit($request->get('length'));
-            })->
-            when($request->input('start'), function ($query) use ($request) {
-                return $query->offset($request->get('start'));
-            })->get();
+            $data = $data->limit($this->datatableLength($request))->offset($this->datatableStart($request))->get();
 
             return response()->json([
                 'data' => $data ,
@@ -616,12 +606,7 @@ class LecturerConfigController extends Controller
             $total = SubjectLecturer::count();
             $filtered = $data->count();
 
-            $data = $data->when($request->input('length'), function ($query) use ($request) {
-                return $query->limit($request->get('length'));
-            })->
-            when($request->input('start'), function ($query) use ($request) {
-                return $query->offset($request->get('start'));
-            })->get();
+            $data = $data->limit($this->datatableLength($request))->offset($this->datatableStart($request))->get();
 
             return response()->json([
                 'data' => $data ,

@@ -133,6 +133,51 @@
         }
     }
 
+    $timetable = null;
+
+    if ($hasPermission('view-timetable')) {
+        try {
+            $timetableRow = \Illuminate\Support\Facades\DB::table('timetables as t')
+                ->leftJoin('campus as c', 't.campus_id', '=', 'c.id')
+                ->leftJoin('zone as z', 't.faculty_id', '=', 'z.id')
+                ->leftJoin('academic_session as s', 't.academicsession_id', '=', 's.id')
+                ->orderByDesc('t.updated_at')
+                ->first([
+                    't.timetables_id',
+                    't.name',
+                    't.publish_status',
+                    't.isdisplay',
+                    't.updated_at',
+                    'c.name as campus_name',
+                    'z.name as faculty_name',
+                    's.academic_session_name',
+                ]);
+
+            if ($timetableRow) {
+                $timetableCounts = \Illuminate\Support\Facades\DB::table('timetable_details')
+                    ->where('timetables_id', $timetableRow->timetables_id)
+                    ->selectRaw('count(distinct subject_id) as subjects, count(distinct timetable_courses_id) as sessions, count(distinct room_id) as rooms')
+                    ->first();
+
+                $timetable = [
+                    'id' => $timetableRow->timetables_id,
+                    'name' => (string) $timetableRow->name,
+                    'session' => $timetableRow->academic_session_name ?: '-',
+                    'campus' => $timetableRow->campus_name ?: '-',
+                    'faculty' => $timetableRow->faculty_name ?: '-',
+                    'published' => $timetableRow->publish_status === 'Y',
+                    'display' => $timetableRow->publish_status === 'Y' && $timetableRow->isdisplay === 'Y',
+                    'subjects' => (int) ($timetableCounts->subjects ?? 0),
+                    'sessions' => (int) ($timetableCounts->sessions ?? 0),
+                    'rooms' => (int) ($timetableCounts->rooms ?? 0),
+                    'updated' => $timetableRow->updated_at ? \Carbon\Carbon::parse($timetableRow->updated_at)->format('d M Y, H:i') : '-',
+                ];
+            }
+        } catch (\Throwable $e) {
+            $timetable = null;
+        }
+    }
+
     $statsCards = [
         ['icon' => 'fa-users', 'value' => $stats['users'], 'label' => 'Registered Users', 'note' => 'Accounts across all roles', 'tone' => 'blue'],
         ['icon' => 'fa-object-group', 'value' => $stats['groups'], 'label' => 'Student Groups', 'note' => 'Active class groups', 'tone' => 'teal'],
@@ -205,6 +250,40 @@
                 @endforelse
             </div>
         </div>
+
+        @if ($timetable !== null)
+            <div class="box hope-timetable-card">
+                <div class="box-header hope-card-head">
+                    <div>
+                        <h3 class="box-title"><i class="fa fa-calendar-check-o"></i> Student Timetable</h3>
+                        <p class="hope-card-subtitle">Latest timetable publication and student view status.</p>
+                    </div>
+                    <div class="hope-card-links">
+                        @if ($timetable['display'])
+                            <a href="{{ route('studentview.viewStudentTimetable') }}" class="hope-head-link" target="_blank" rel="noopener">
+                                Student view <i class="fa fa-external-link"></i>
+                            </a>
+                        @endif
+                        <a href="{{ route('timetable.view') }}" class="hope-head-link">
+                            Open timetable <i class="fa fa-angle-right"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <div class="hope-snapshot-list">
+                        <div><span>Timetable</span><strong>{{ $timetable['name'] }} ({{ $timetable['id'] }})</strong></div>
+                        <div><span>Academic session</span><strong>{{ $timetable['session'] }}</strong></div>
+                        <div><span>Campus</span><strong>{{ $timetable['campus'] }}</strong></div>
+                        <div><span>Faculty</span><strong>{{ $timetable['faculty'] }}</strong></div>
+                        <div><span>Publication</span><strong><span class="hope-status-pill {{ $timetable['published'] ? 'is-live' : 'is-off' }}"><i class="fa fa-circle"></i> {{ $timetable['published'] ? 'Published' : 'Draft' }}</span></strong></div>
+                        <div><span>Student display</span><strong><span class="hope-status-pill {{ $timetable['display'] ? 'is-live' : 'is-off' }}"><i class="fa fa-circle"></i> {{ $timetable['display'] ? 'Visible to students' : 'Hidden' }}</span></strong></div>
+                        <div><span>Courses and sessions</span><strong>{{ number_format($timetable['subjects']) }} courses · {{ number_format($timetable['sessions']) }} sessions</strong></div>
+                        <div><span>Rooms used</span><strong>{{ number_format($timetable['rooms']) }} rooms</strong></div>
+                        <div><span>Last updated</span><strong>{{ $timetable['updated'] }}</strong></div>
+                    </div>
+                </div>
+            </div>
+        @endif
 
             <div class="box hope-snapshot-card">
                 <div class="box-header hope-card-head">

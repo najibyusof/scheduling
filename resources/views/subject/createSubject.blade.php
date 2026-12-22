@@ -50,17 +50,11 @@
                         <textarea class="form-control" type="text" name="description" required=""></textarea>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-minus-circle" style="margin-right: 10px; margin-left: 10px;"></i>Constraint
-        </h4>
-
-        <div class="box hope-preset-card">
-            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12 form-group">
+                        <h4 style="margin-bottom: 15px;">
+                            <i class="fa fa-minus-circle" style="margin-right: 10px; margin-left: 10px;"></i>Constraint
+                        </h4>
                         <ul>
                             <li>
                                 <input type="checkbox" name="overrecess" style="margin-right: 10px; cursor: pointer;">
@@ -77,20 +71,14 @@
                         </ul>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-minus-circle" style="margin-right: 10px; margin-left: 10px;"></i>Teaching & Learning Activity
-            <span class="pull-right">
-                <button type="button" class="btn btn-primary btn-sm addActivity"><i class="fa fa-plus" style="margin-right: 10px;"></i>Add Activity</button>
-            </span>
-        </h4>
-
-        <div class="box hope-preset-card">
-            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12 form-group">
+                        <h4 style="margin-bottom: 15px;">
+                            <i class="fa fa-minus-circle" style="margin-right: 10px; margin-left: 10px;"></i>Teaching & Learning Activity
+                            <span class="pull-right">
+                                <button type="button" class="btn btn-primary btn-sm addActivity"><i class="fa fa-plus" style="margin-right: 10px;"></i>Add Activity</button>
+                            </span>
+                        </h4>
                         <table id="result" class="table table-striped">
                             <tr>
                                 <th>Schedule Type</th>
@@ -102,19 +90,18 @@
                         </table>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-md-12 form-group">
-                <div class="hope-preset-form-footer">
-                    <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createSubject"> Save</button>
-                    <a href="{{ route('subject.create') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
-                    <a href="{{ route('subject.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
+                <div class="row">
+                    <div class="col-md-12 form-group">
+                        <div class="hope-preset-form-footer">
+                            <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createSubject"> Save</button>
+                            <a href="{{ route('subject.create') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                            <a href="{{ route('subject.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
+                        </div>
+                    </div>
                 </div>
             </div>
+            </form>
         </div>
-        </form>
     </div>
 </div>
 @endif

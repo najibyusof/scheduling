@@ -112,7 +112,7 @@
             </div>
             <div id="searchBox" class="box-body hope-preset-body">
                 <div class="hope-preset-table-wrap">
-                    <table id="result" class="table table-striped table-hover hope-preset-table" width="100%"></table>
+                    <table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact" width="100%"></table>
                 </div>
             </div>
 		</div>
@@ -190,10 +190,20 @@
                     {   "data": "lecturer_track_name", "title":"Lecturer Track Name" },
                     {   "data": "lecturer_track_grade", "title":"Lecturer Track Grade" },
 					{   "data": "hour_per_day", "title":"Daily Teaching Hour" },
-					{   "data": "hour_per_week", "title":"Weekly Teaching Hour" },
-					{
-						"data": "id",
-						"title": "Action",
+					                    {   "data": "hour_per_week", "title":"Weekly Teaching Hour" },
+                    {
+                        "data": "isActive", "title":"Status",
+                        "render": function ( data, type, row, meta ) {
+                            var status = 'checked';
+                            if (data=='N'){
+                                status='';
+                            }
+                            return '@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))<label class="hope-status-switch"><input type="checkbox" class="active-status" id="active_status" data-key="' + row["encrypt_id"] + '" ' + status + '><span>' + (data == 'N' ? 'Inactive' : 'Active') + '</span></label>@endif';
+                        }
+                    },
+                    {
+                        "data": "id",
+                        "title": "Action",
 						"render": function ( data, type, row, meta ) {
 							return '<div class="hope-row-actions">@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))<button type="button" class="btn btn-default btn-sm editLecturerTrack" data-id="' + row["encrypt_id"] + '"><i class="fa fa-pencil"></i> Edit</button>@endif @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model->sub_components))<button type="button" class="btn btn-danger btn-sm deleteLecturerTrack" data-id="' + row["encrypt_id"] + '"><i class="fa fa-trash"></i> Delete</button>@endif</div>';
 						}, "width": "100px",

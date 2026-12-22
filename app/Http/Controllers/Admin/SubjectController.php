@@ -84,7 +84,7 @@ class SubjectController extends Controller
         });
 
         $total = $subjects->count();
-        $data = $subjects->offset($request->start)->limit($request->length)->get();
+        $data = $subjects->offset($this->datatableStart($request))->limit($this->datatableLength($request))->get();
 
         return response()->json([
             'data' => $data ,
@@ -350,12 +350,7 @@ class SubjectController extends Controller
             $total = SubjectLecturer::count();
             $filtered = $data->count();
 
-            $data = $data->when($request->input('length'), function ($query) use ($request) {
-                return $query->limit($request->get('length'));
-            })->
-            when($request->input('start'), function ($query) use ($request) {
-                return $query->offset($request->get('start'));
-            })->get();
+            $data = $data->limit($this->datatableLength($request))->offset($this->datatableStart($request))->get();
 
             return response()->json([
                 'data' => $data ,
@@ -425,6 +420,13 @@ class SubjectController extends Controller
     }
 
     public function synschronizeData(){
+        if (!integrationEnabled('integration_data_sync_enabled')){
+            return response()->json([
+                'datacount' => 0,
+                'success' => false,
+                'message' => 'Data synchronization is disabled.'
+            ], 422);
+        }
         try {
             $sub = Subject::select('subject_code')->get();
             $substagings = SubjectStaging::whereNotIn('subject_code',$sub->pluck('subject_code'))->get();

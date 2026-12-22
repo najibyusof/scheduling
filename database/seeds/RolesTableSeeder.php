@@ -99,11 +99,12 @@ class RolesTableSeeder extends Seeder
      */
     private function syncDefaultRolePermissions(): void
     {
-        $preSettings = ['classactivity', 'teachinglearning', 'program', 'subject', 'studymode', 'lecturertrack', 'group'];
-        $academicCalendar = ['academicsessiongroup', 'academicsession', 'eventowner', 'activitytype', 'holiday', 'calendarholiday', 'academiccalendar', 'activitycalendar'];
+        $preSettings = ['classactivity', 'teachinglearning', 'program', 'subject', 'studymode', 'lecturertrack', 'group', 'absentreason', 'approvalrole', 'educator'];
+        $academicCalendar = ['academicsessiongroup', 'academicsession', 'eventowner', 'activitytype', 'holiday', 'calendarholiday', 'academiccalendar', 'activitycalendar', 'batch'];
         $space = ['campus', 'zone', 'building', 'level', 'roomtype', 'suitability', 'room', 'combineroom', 'buildingzone'];
-        $timetable = ['timeslot', 'lecturerconfig', 'class', 'timetable'];
-        $reports = ['timetablereport', 'ksreport'];
+        $timetable = ['timeslot', 'lecturerconfig', 'class', 'timetable', 'constrainttype', 'constraint'];
+        $examination = ['examslot', 'examinationschedule'];
+        $reports = ['timetablereport', 'ksreport', 'roomutilisation', 'conflictreport', 'lecturerworkload'];
 
         $crud = function (array $modules): array {
             $permissions = [];
@@ -120,11 +121,11 @@ class RolesTableSeeder extends Seeder
         };
 
         $defaults = [
-            3 => array_merge($crud($preSettings), $crud($academicCalendar), $crud($space), $crud($timetable), $view($reports)),
-            4 => array_merge($view($preSettings), $view($academicCalendar), $view($space), $crud($timetable), $view($reports)),
+            3 => array_merge($crud($preSettings), $crud($academicCalendar), $crud($space), $crud($timetable), $crud($examination), $view($reports)),
+            4 => array_merge($view($preSettings), $view($academicCalendar), $view($space), $crud($timetable), $crud($examination), $view($reports)),
             5 => $view(['academiccalendar', 'calendarholiday', 'class', 'lecturerconfig', 'timetable', 'timetablereport', 'ksreport']),
             6 => $view(['academiccalendar', 'calendarholiday', 'timetable', 'timetablereport', 'ksreport']),
-            7 => array_merge($view($preSettings), $view($academicCalendar), $view($space), $crud($timetable), $view($reports)),
+            7 => array_merge($view($preSettings), $view($academicCalendar), $view($space), $crud($timetable), $crud($examination), $view($reports)),
         ];
 
         foreach ($defaults as $roleId => $permissionNames) {

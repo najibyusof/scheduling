@@ -83,47 +83,21 @@
                         </form>
             </div>
 	        <div class="box-body hope-preset-body">
-	        	<table id="result" class="table table-striped table-hover hope-preset-table">
+	          <div class="hope-preset-table-wrap">
+	        	<table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact">
 					<thead>
 				      <tr>
 				        <th>Study Mode Code</th>
 				        <th>Study Mode Name</th>
 				        @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-				        	<th>Study Mode Status</th>
+				        	<th>Status</th>
 				        @endif
 				        <th>Action</th>
 				      </tr>
 				    </thead>
-				    <tbody>
-				    	@foreach($studymodes as $studymode)
-				    	<tr>
-				    		<td>{{$studymode->study_mode_code}}</td>
-						    <td>{{ $studymode->study_mode_name }}</td>
-						    @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-						    	<td>
-						    		<label class="hope-status-switch"><input type="checkbox" id="active_status" class="active-status" data-key="{{ encrypt($studymode->id) }}" name="active_status" {{ $studymode->isActive=="Y"? 'checked':'' }}><span>{{ strtoupper((string) $studymode->isActive) === 'Y' ? 'Active' : 'Inactive' }}</span></label>
-						    	</td>
-						    @endif
-						    <td>
-                                @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-						    	<a href="{{ route('studymode.edit',encrypt($studymode->id)) }}" class="btn btn-default">
-						    		<span class="btn-label">
-										<i class="fa fa-pencil"></i>
-									</span>Edit
-                                </a>
-                                @endif
-                                @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model->sub_components))
-						        <button class="btn btn-danger deleteStudyMode" data-id="{{ encrypt($studymode->id) }}" type="button">
-						        	<span class="btn-label">
-										<i class="fa fa-trash"></i>
-									</span>Delete
-                                </button>
-                                @endif
-						    </td>
-					    </tr>
-				    	@endforeach
-				    </tbody>
+				    
 				</table>
+	          </div>
 	        </div>
         </div>
 	 </div>
@@ -144,28 +118,33 @@
 				$("#hidStatus").val("-");
 			}
 			
-            var table = $('#result').DataTable( {
-	            "aaSorting": [0, 'desc'],
-	            "paging":   true,
-	            "ordering": true,
-	            "info":     true,
-	            "searching" : true,
-	            "columnDefs": [
-	                { "orderable": false, "targets": [] }
-	            ],
-	            "pagingType": "simple_numbers",
-	            "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-	            "lengthChange": true ,
-	            "pageLength" : 10 ,
-	            "language": {
-	                "paginate": {
-	                    "next": ">",
-	                    "previous" : "<"
-	                }
-            	}
-        	});
+            var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'studymode']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
+                }
+            });
 
-			$('.deleteStudyMode').click(function(event){
+			$('body').on('click', '.deleteStudyMode', function(event){
 
 				event.preventDefault();
 

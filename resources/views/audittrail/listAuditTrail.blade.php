@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-<h1>
-    <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Audit Log</span>
-</h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-history',
+    'title' => 'Audit Log',
+    'subtitle' => 'Review activity logs across all modules.',
+    'chips' => ['Report Management' => 'fa fa-tasks'],
+])
 @endsection
 @section('customCssImport')
     <link href="https://cdn.jsdelivr.net/npm/select2@4.0.12/dist/css/select2.min.css" rel="stylesheet" />
@@ -10,16 +13,16 @@
 @section('content')
 {{-- @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model)) --}}
 <div class="row">
-    <div class="col-md-12">
-        <div class="box">
-            <div class="box-header row">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box hope-preset-card">
+            <div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                        <div class="fa fa-reorder"></div>&nbsp;Audit Log
+                        <i class="fa fa-history"></i> Audit log directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                    <div id="button" class="pull-right"></div>
+                    <div id="button" class="hope-preset-actions"></div>
                 </div>
             </div>
             <form id="search-form" name="search-form" method="post" action="{{route('audittrail.list')}}">
@@ -80,8 +83,10 @@
             @if(isset($formData))
             <div id="searchBox" class="box-body collapse in">
             @else
-            <div id="searchBox" class="box-body collapse">
-                <table id="result" class="table table-striped"></table>
+            <div id="searchBox" class="box-body hope-preset-body collapse">
+                <div class="hope-preset-table-wrap">
+                    <table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact"></table>
+                </div>
             </div>
             @endif
             </div>

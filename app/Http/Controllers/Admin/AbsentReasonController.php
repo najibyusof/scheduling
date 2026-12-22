@@ -16,8 +16,7 @@ class AbsentReasonController extends Controller
      */
     public function index()
     {
-        $absentreasons = AbsentReason::all();
-        return view('absentreason.viewAbsentReason',compact('absentreasons'));
+        return view('absentreason.viewAbsentReason');
     }
 
     /**

@@ -29,9 +29,9 @@
                 <td align="center">{{$ecd->paper->paper_name}}</td>
                 <td align="center">{{$ecd->slot->start_time}}</td>
                 <td align="center">
-                    @if ($ecd->course->prefer_room!=null)
+                    @if ($ecd->room_id!=null)
                         @foreach ($rooms as $room)
-                            @if ($room->id==intval($ecd->course->prefer_room))
+                            @if ($room->id==$ecd->room_id)
                                 {{$room->name}}
                             @endif
                         @endforeach

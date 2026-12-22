@@ -1,8 +1,13 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Academic Calendar for {{ $academic->year->year }}</span>
-    </h1>
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-pencil-square-o"></i> Edit Academic Calendar</span></h1>
+    <p class="hope-page-subtitle">Update calendar details and remarks for {{ optional($academic->year)->year }}.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-calendar"></i>Academic Calendar</span>
+        <span><i class="fa fa-pencil"></i>Edit existing calendar</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
@@ -13,29 +18,36 @@
     @else
         <input type="hidden" id="hidStatus" value="-">
     @endif
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page hope-preset-form-page">
+        <div class="box hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-calendar"></i> Academic calendar details</h3>
+                    <p class="hope-card-subtitle">Update the information shown in the academic calendar list.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-pencil"></i> Edit calendar</span>
+            </div>
             <form role="form" id="editAcademicCalendarForm">
-            @csrf
-                <div class="box-body">
+                @csrf
+                <div class="box-body hope-preset-body">
                     <div class="row">
                         <div class="col-sm-6 form-group">
-                            <label>Academic Calendar Name</label>
+                            <label>Academic Calendar Name</label><span class="text-red">*</span>
                             <input type="text" class="form-control" placeholder="Academic Calendar Name" id="name" name="name" required value="{{$academic->academic_calendar_name}}">
                         </div>
                         <div class="col-sm-6 form-group">
-                            <label>Academic Calendar Year</label>
+                            <label>Academic Calendar Year</label><span class="text-red">*</span>
                             <select class="form-control" id="year" name="year" required>
-                                <option selected>Select Year</option>
+                                <option value="" selected>Select Year</option>
                                 @foreach ($years as $year)
                                     <option value="{{ $year->id }}" {{ $academic->academic_calendar_year_id==$year->id? 'selected':''}} required>{{ $year->year}}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div class="col-sm-6 form-group">
-                            <label>Academic Session Name</label>
+                            <label>Academic Session Name</label><span class="text-red">*</span>
                             <select class="form-control" id="session" name="session" required>
-                                <option selected>Select Session</option>
+                                <option value="" selected>Select Session</option>
                                 @foreach ($academicSessions as $academicSession)
                                     <option value="{{$academicSession->id}}" {{ $academic->academic_session_id==$academicSession->id? 'selected':''}}>{{$academicSession->academic_session_name}}</option>
                                 @endforeach
@@ -44,16 +56,16 @@
                     </div>
                     <div class="row">
                         <div class="col-sm-12 form-group">
-                            <label>Remarks</label>
-                            <textarea id="description" name="description" class="form-control">{{$academic->academic_calendar_description}}</textarea>
+                            <label>Remarks</label><span class="text-red">*</span>
+                            <textarea id="description" name="description" class="form-control" required>{{$academic->academic_calendar_description}}</textarea>
                         </div>
                     </div>
                     <div class="row">
                         <div class="col-md-12 form-group">
-                            <div class="pull-right">
-                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save editAcademicCalendar"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                                <a href="{{ route('academiccalendar.edit',encrypt($academic->academic_calendar_id)) }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                                <a href="{{ route('academiccalendar.list') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                            <div class="hope-preset-form-footer">
+                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save editAcademicCalendar"> Save</button>
+                                <a href="{{ route('academiccalendar.edit',encrypt($academic->academic_calendar_id)) }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                                <a href="{{ route('academiccalendar.list') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                             </div>
                         </div>
                     </div>
@@ -241,7 +253,8 @@
                     }
                 ],
                 'ordering' : false,
-                "paging":   false,
+                "paging":   true,
+                "pageLength": 10,
                 "info":   false,
                 "searching": false,
             });

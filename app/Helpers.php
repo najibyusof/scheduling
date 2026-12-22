@@ -7,6 +7,17 @@ use App\Model\SubjectActivity;
 use App\Model\LecturerWeek;
 use Carbon\Carbon;
 
+	function integrationEnabled($key,$default=true){
+		try {
+			if (!\Illuminate\Support\Facades\Schema::hasTable('settings')){
+				return $default;
+			}
+			return \App\Model\Setting::enabled($key);
+		} catch (\Throwable $e) {
+			return $default;
+		}
+	}
+
 	function generateId($prefix,$table,$field)
 	{
 	    $id = DB::select("SELECT concat(concat('".$prefix."',date_format(curdate(),'%Y%m%d')),right(concat('00000',cast((right(IFNULL(max(".$field."),0),5) + 1) as char)),5)) as 'ID'
@@ -221,9 +232,7 @@ use Carbon\Carbon;
 		$e = new Carbon($end);
 		$remark = 'Checking slot for [Day : '.getdayName($day).', Slot : '.getSlotName($slot).', Room : '.getRoomName($room).', Require : '.$require.', Start Date : '.$start.', End Date : '.$end.'] '.$s.' - '.$e ;
 
-		$studentGroups = DB::table('group')->select('group_name')->whereIn('id', function($query) use ($class){
-			$query->select('group_id')->from('class_student_groups')->where('class_id',$class);	
-		})->get();
+		$studentGroups = getClassStudentGroups($class);
 		
 		if($require>1){
 			for ($a=0;$a<$require;$a++){
@@ -381,11 +390,19 @@ use Carbon\Carbon;
 		return false;
 	}
 
+	function getClassStudentGroups($class){
+		static $cache = array();
+		if (!array_key_exists($class,$cache)){
+			$cache[$class] = DB::table('group')->select('group_name')->whereIn('id', function($query) use ($class){
+				$query->select('group_id')->from('class_student_groups')->where('class_id',$class);
+			})->get();
+		}
+		return $cache[$class];
+	}
+
 	function checkStudentGroup($ttc,$day,$slot,$class,$require,$start,$end,$patern,$academicsession,&$weekavailable){
 		$remark = 'Checking student group for [Day : '.getDayName($day).', Slot : '.getSlotName($slot).', Class ID : '.getClassName($class).', Start Date : '.$start.', End Date : '.$end.']';
-		$studentGroups = DB::table('group')->select('group_name')->whereIn('id', function($query) use ($class){
-			$query->select('group_id')->from('class_student_groups')->where('class_id',$class);	
-		})->get();
+		$studentGroups = getClassStudentGroups($class);
 
 		if (sizeof($studentGroups)){
 			$pslot = $slot;
@@ -564,8 +581,12 @@ use Carbon\Carbon;
 	}
 
 	function recessTime($ttc,$day,$starts,$ends,$id,$require,$slot,$subject){
+		static $overRecessCache = array();
 		$remark = 'Checking slot for [Day : '.getDayName($day).', Start Date : '.$starts.', Date End : '.$ends.', ID : '.$id.']';
-		$overrecess = DB::table('subject')->where('id','=',$subject)->where('over_recess_hour','=','Y')->first();
+		if (!array_key_exists($subject,$overRecessCache)){
+			$overRecessCache[$subject] = DB::table('subject')->where('id','=',$subject)->where('over_recess_hour','=','Y')->first();
+		}
+		$overrecess = $overRecessCache[$subject];
 
 		if($overrecess){
 			timetableAudit($ttc,5,$remark,'N');
@@ -646,40 +667,77 @@ use Carbon\Carbon;
 	    return $array;
 	}
 
+	function canonicalTimetableSlots($slotIds){
+		$slotRows = DB::table('slots')->whereIn('id',$slotIds)->orderBy('time_slot_id','ASC')->orderBy('id','ASC')->get();
+		$slots = collect();
+		$slotIdMap = [];
+		$canonicalByTime = [];
+
+		foreach ($slotRows as $slot){
+			$key = substr($slot->start_time,0,5).'|'.substr($slot->end_time,0,5);
+			if (!isset($canonicalByTime[$key])){
+				$canonicalByTime[$key] = $slot->id;
+				$slots->push($slot);
+			}
+			$slotIdMap[$slot->id] = $canonicalByTime[$key];
+		}
+
+		$slots = $slots->sortBy(function($slot){
+			return $slot->start_time.'|'.$slot->end_time;
+		})->values();
+
+		return [$slots,$slotIdMap];
+	}
+
 	function slotEmpty($slotDate,$day_id,$slotID){
 		$result = DB::table('examination_details')->where('slot_date','=',$slotDate)->where('day_id','=',$day_id)->where('slot_id','=',$slotID)->first();
 		return $result;
 	}
 
 	function checkStudentExamClash($slotDate,$day_id,$slotID,$subject){
-		$arrSubjects = DB::table('examination_details')->where('slot_date','=',$slotDate)->where('day_id','=',$day_id)->where('slot_id','=',$slotID)->get();
+		$existingSubjects = DB::table('examination_details')
+			->where('slot_date','=',$slotDate)
+			->where('day_id','=',$day_id)
+			->where('slot_id','=',$slotID)
+			->pluck('subject_id');
 
-		foreach ($arrSubjects as $arrSubject){
-			$array = array();
-			$array[] = $arrSubject->subject_id;
-			$array[] = $subject;
-			$result = DB::table('student_subjects')->where('subject_id','=',$arrSubject->subject_id)->where('subject_id','=',$subject)->first();
-			if ($result){
-				return true;
-			}
+		if ($existingSubjects->isEmpty()){
+			return false;
 		}
 
-		return false;
+		$studentIds = DB::table('student_subjects')->where('subject_id','=',$subject)->pluck('student_id');
+
+		if ($studentIds->isEmpty()){
+			return false;
+		}
+
+		return DB::table('student_subjects')
+			->whereIn('subject_id',$existingSubjects)
+			->whereIn('student_id',$studentIds)
+			->exists();
 	}
 
 	function checkRecess($day,$start,$end,$id){
-		$result = DB::table('timeslot_recess')->where([
-						['timeslot_id','=',$id],
-						['day_id','=',$day],
-						['start_time','<',$start],
-						['end_time','>',$start],
-					  ])->orwhere([
-					  	['timeslot_id','=',$id],
-					  	['day_id','=',$day],
-						['start_time','<',$end],
-						['end_time','>',$end],
-					  ])->first();
-	  	return $result;
+		static $cache = array();
+		$key = $id.'|'.$day.'|'.$start.'|'.$end;
+		if (array_key_exists($key,$cache)){
+			return $cache[$key];
+		}
+		if (!isset($cache['_rows_'.$id])){
+			$cache['_rows_'.$id] = DB::table('timeslot_recess')->where('timeslot_id','=',$id)->get();
+		}
+		$result = null;
+		foreach ($cache['_rows_'.$id] as $row){
+			if (intval($row->day_id)!=intval($day)){
+				continue;
+			}
+			if (($row->start_time < $start && $row->end_time > $start) || ($row->start_time < $end && $row->end_time > $end)){
+				$result = $row;
+				break;
+			}
+		}
+		$cache[$key] = $result;
+		return $result;
 	}
 
 	function combineSubject($ttc,$day,$slot,$cSubject,$id,$start,$end,$require){
@@ -782,11 +840,16 @@ use Carbon\Carbon;
 	}
 
 	function isWeekend($ttc,$day,$timeslot){
+		static $cache = array();
 		$remark = 'Checking slot for [Day : '.getdayName($day).', timeslot : '.$timeslot.']';
-		$result = DB::table('timeslot_weekends')->where([
+		$key = $day.'|'.$timeslot;
+		if (!array_key_exists($key,$cache)){
+			$cache[$key] = DB::table('timeslot_weekends')->where([
 						['weekend_id','=',$day],
 						['timeslot_id','=',$timeslot],
 					  ])->first();
+		}
+		$result = $cache[$key];
 		if($result){
 			timetableAudit($ttc,3,$remark,'Y');
 			return true;
@@ -809,7 +872,7 @@ use Carbon\Carbon;
 			->selectRaw('distinct day_id, room_id, slot_id')
 			->where('lecturer_id','=',$lecturer)
 			->whereBetween('slot_date',array(new Carbon($start), new Carbon($end)))
-			->first();
+			->get();
 		} else {
 			$function = 2;
 			$ttcd = DB::table('timetable_details')
@@ -819,30 +882,13 @@ use Carbon\Carbon;
 				['day_id','=',$day]
 			])
 			->whereBetween('slot_date',array(new Carbon($start), new Carbon($end)))
-			->first();
+			->get();
 		}
 
-		if (!$ttcd){
+		if (count($ttcd)==0){
 			$remark .= '. No information.';
 			timetableAudit($ttc,$function,$remark,'N');
 			return false;
-		} else {
-			if ($htype=='max_hour_week'){
-				$ttcd = DB::table('timetable_details')
-				->selectRaw('distinct day_id, room_id, slot_id')
-				->where('lecturer_id','=',$lecturer)
-				->whereBetween('slot_date',array(new Carbon($start), new Carbon($end)))
-				->get();
-			} else {
-				$ttcd = DB::table('timetable_details')
-				->selectRaw('distinct day_id, room_id, slot_id')
-				->where([
-					['lecturer_id','=',$lecturer],
-					['day_id','=',$day]
-				])
-				->whereBetween('slot_date',array(new Carbon($start), new Carbon($end)))
-				->get();
-			}
 		}
 
 		$total = (intval(count($ttcd))*intval($duration)) + (intval($frequency)*intval($duration));
@@ -907,10 +953,21 @@ use Carbon\Carbon;
 	}
 
 	function isRoomSameZoneBuilding($zones, $room){
-		foreach ($zones as $zone){
+		static $roomBuilding = array();
+		static $buildingZones = array();
+		if (!array_key_exists($room,$roomBuilding)){
 			$building = DB::table('room')->select('building_id')->where('id',$room)->first();
-			$exist = DB::table('zone_buildings')->where('building_id', $building->building_id)->where('buildingzone_id',$zone->buildingzone_id)->first();
-			if ($exist){
+			$roomBuilding[$room] = $building? $building->building_id : null;
+		}
+		$buildingId = $roomBuilding[$room];
+		if ($buildingId===null){
+			return false;
+		}
+		if (!array_key_exists($buildingId,$buildingZones)){
+			$buildingZones[$buildingId] = DB::table('zone_buildings')->where('building_id',$buildingId)->pluck('buildingzone_id')->all();
+		}
+		foreach ($zones as $zone){
+			if (in_array($zone->buildingzone_id,$buildingZones[$buildingId])){
 				return true;
 			}
 		}
@@ -924,41 +981,33 @@ use Carbon\Carbon;
 			return false;
 		}
 
-		$classes = DB::table('timetable_details')->where([
+		$req = max(1,intval($require));
+		$candidates = array();
+		for ($a=0;$a<$req;$a++){
+			$candidates[] = intval($slot) + $a - 1;
+			$candidates[] = intval($slot) + $a + 1;
+		}
+		$candidates = array_values(array_unique($candidates));
+
+		$exist = DB::table('timetable_details')->where([
 			['lecturer_id','=',$lecturer],
 			['day_id','=',$day]
-		])->get();
+		])->whereIn('slot_id',$candidates)->exists();
 
-		foreach ($classes as $class){
-			if ((intval($class->slot_id)+1)==$slot || (intval($class->slot_id)-1)==$slot){
-				timetableAudit($ttc,7,$remark,'Y');
-				return true;
-			}
+		if ($exist){
+			timetableAudit($ttc,7,$remark,'Y');
+			return true;
 		}
 
-		$pslot = $slot;
-		if($require>1){
-			for ($a=0;$a<$require;$a++){
-				$pslot = $slot + $a;
-				$exist = DB::table('slots')->where('id','=',$pslot)->first();
-				if(!$exist){
-					timetableAudit($ttc,7,$remark,'Y');
-					return true;
-				} else {
-					foreach ($classes as $class){
-						if ((intval($class->slot_id)+1)==$pslot || (intval($class->slot_id)-1)==$pslot){
-							timetableAudit($ttc,7,$remark,'Y');
-							return true;
-						}
-					}
-				}
+		if ($req>1){
+			$needSlots = array();
+			for ($a=1;$a<$req;$a++){
+				$needSlots[] = intval($slot) + $a;
 			}
-		} else {
-			foreach ($classes as $class){
-				if ((intval($class->slot_id)+1)==$pslot || (intval($class->slot_id)-1)==$pslot){
-					timetableAudit($ttc,7,$remark,'Y');
-					return true;
-				}
+			$slotCount = DB::table('slots')->whereIn('id',$needSlots)->count();
+			if ($slotCount < count($needSlots)){
+				timetableAudit($ttc,7,$remark,'Y');
+				return true;
 			}
 		}
 
@@ -967,23 +1016,53 @@ use Carbon\Carbon;
 	}
 
 	function timetableAudit($tableCourseID,$validation,$remark,$conflict){
-		$tta = TimetableAudit::create([
-				'timetable_courses_id'=>$tableCourseID,
-				'validation_types_id'=>$validation,
-				'remark'=>$remark,
-				'isConflict'=>$conflict
-		]);
+		if (!isset($GLOBALS['ttAuditBuffer'])){
+			$GLOBALS['ttAuditBuffer'] = array();
+			$GLOBALS['ttAuditNow'] = Carbon::now()->format('Y-m-d H:i:s');
+		}
+		$GLOBALS['ttAuditBuffer'][] = array(
+			'timetable_courses_id'=>$tableCourseID,
+			'validation_types_id'=>$validation,
+			'remark'=>$remark,
+			'isConflict'=>$conflict,
+			'created_at'=>$GLOBALS['ttAuditNow'],
+			'updated_at'=>$GLOBALS['ttAuditNow']
+		);
+		if (count($GLOBALS['ttAuditBuffer']) >= 500){
+			flushTimetableAudits();
+		}
+	}
+
+	function flushTimetableAudits(){
+		if (!empty($GLOBALS['ttAuditBuffer'])){
+			DB::table('timetable_audits')->insert($GLOBALS['ttAuditBuffer']);
+			$GLOBALS['ttAuditBuffer'] = array();
+		}
 	}
 
 	function isLecturerBlockSlot($ttc,$lecturer,$day,$slot,$require){
-		$lbs = DB::table('lecturer_configs')->join('lecturer_block_slots','lecturer_block_slots.lecturer_configs_id','=','lecturer_configs.lecturer_configs_id')->where('lecturer_configs.lecturer_id','=',$lecturer)->where('lecturer_block_slots.day_id','=',$day)->get();
+		static $lbsCache = array();
+		static $slotCache = array();
+		if (!array_key_exists($lecturer,$lbsCache)){
+			$lbsCache[$lecturer] = DB::table('lecturer_configs')->join('lecturer_block_slots','lecturer_block_slots.lecturer_configs_id','=','lecturer_configs.lecturer_configs_id')->where('lecturer_configs.lecturer_id','=',$lecturer)->get();
+		}
+		$lbs = $lbsCache[$lecturer];
+		if (count($lbs)==0){
+			return false;
+		}
 
-		$tslot = DB::table('slots')->where('id','=',$slot)->first();
+		if (!array_key_exists($slot,$slotCache)){
+			$slotCache[$slot] = DB::table('slots')->where('id','=',$slot)->first();
+		}
+		$tslot = $slotCache[$slot];
 		$start = $tslot->start_time;
 		$end = $tslot->end_time;
 		if($require>1){
 			$pslot = $slot + (intval($require)-1);
-			$tslot = DB::table('slots')->where('id','=',$pslot)->first();
+			if (!array_key_exists($pslot,$slotCache)){
+				$slotCache[$pslot] = DB::table('slots')->where('id','=',$pslot)->first();
+			}
+			$tslot = $slotCache[$pslot];
 			if($tslot){
 				$end = $tslot->end_time;
 			}
@@ -991,6 +1070,9 @@ use Carbon\Carbon;
 
 		if ($lbs){
 			foreach ($lbs as $lb){
+				if (intval($lb->day_id)!=intval($day)){
+					continue;
+				}
 				if ($lb->allday=='Y'){
 					return true;
 				}
@@ -1024,6 +1106,7 @@ use Carbon\Carbon;
 		} else {
 			return false;
 		}
+		return false;
 	}
 
 	function checkClassActivity($ttc,$day,$subject,$group){
@@ -1062,72 +1145,84 @@ use Carbon\Carbon;
 	}
 	
 	function getDayName($dayID){
-		$result = DB::table('calendar_day')->where('id',$dayID)->first();
-		if ($result){
-			return $result->name;
-		} else {
-			return $dayID;
+		static $cache = array();
+		if (!array_key_exists($dayID,$cache)){
+			$result = DB::table('calendar_day')->where('id',$dayID)->first();
+			$cache[$dayID] = $result? $result->name : $dayID;
 		}
-		
+		return $cache[$dayID];
 	}
 
 	function getSlotName($slotID){
-		$result = DB::table('slots')->where('id',$slotID)->select('start_time','end_time')->first();
-		return $result->start_time.' - '.$result->end_time;
+		static $cache = array();
+		if (!array_key_exists($slotID,$cache)){
+			$result = DB::table('slots')->where('id',$slotID)->select('start_time','end_time')->first();
+			$cache[$slotID] = $result? $result->start_time.' - '.$result->end_time : $slotID;
+		}
+		return $cache[$slotID];
 	}
 
 	function getLecturerName($userID){
-		$result = DB::table('users')->where('users_id',$userID)->select('name')->first();
-		if ($result){
-			return $result->name;
-		} else {
-			return $userID;
+		static $cache = array();
+		if (!array_key_exists($userID,$cache)){
+			$result = DB::table('users')->where('users_id',$userID)->select('name')->first();
+			$cache[$userID] = $result? $result->name : $userID;
 		}
-		
+		return $cache[$userID];
 	}
 
 	function getSubjectName($subjectID){
-		$result = DB::table('subject')->where('id',$subjectID)->select('subject_name','subject_code')->first();
-		if ($result){
-			return $result->subject_name.' ('.$result->subject_code.')';
-		} else {
-			return $subjectID;
+		static $cache = array();
+		if (!array_key_exists($subjectID,$cache)){
+			$result = DB::table('subject')->where('id',$subjectID)->select('subject_name','subject_code')->first();
+			$cache[$subjectID] = $result? $result->subject_name.' ('.$result->subject_code.')' : $subjectID;
 		}
-		
+		return $cache[$subjectID];
 	}
 
 	function getGroupName($groupID){
-		$result = DB::table('group')->where('id',$groupID)->select('group_name')->first();
-		if ($result){
-			return $result->group_name;
-		} else {
-			return $groupID;
+		static $cache = array();
+		if (!array_key_exists($groupID,$cache)){
+			$result = DB::table('group')->where('id',$groupID)->select('group_name')->first();
+			$cache[$groupID] = $result? $result->group_name : $groupID;
 		}
-		
+		return $cache[$groupID];
 	}
 
 	function getActivityName($activityID){
-		$result = DB::table('class_activities')->where('id',$activityID)->select('name')->first();
-		return $result->name;
+		static $cache = array();
+		if (!array_key_exists($activityID,$cache)){
+			$result = DB::table('class_activities')->where('id',$activityID)->select('name')->first();
+			$cache[$activityID] = $result? $result->name : $activityID;
+		}
+		return $cache[$activityID];
 	}
 
 	function getClassName($classID){
-		$result = DB::table('classes')->where('id',$classID)->select('classes_name','classes_code')->first();
-		return $result->classes_name.' ('.$result->classes_code.')';
+		static $cache = array();
+		if (!array_key_exists($classID,$cache)){
+			$result = DB::table('classes')->where('id',$classID)->select('classes_name','classes_code')->first();
+			$cache[$classID] = $result? $result->classes_name.' ('.$result->classes_code.')' : $classID;
+		}
+		return $cache[$classID];
 	}
 
 	function getRoomName($roomID){
-		$result = DB::table('room')->where('id',$roomID)->select('name','code')->first();
-		return $result->name.' ('.$result->code.')';
+		static $cache = array();
+		if (!array_key_exists($roomID,$cache)){
+			$result = DB::table('room')->where('id',$roomID)->select('name','code')->first();
+			$cache[$roomID] = $result? $result->name.' ('.$result->code.')' : $roomID;
+		}
+		return $cache[$roomID];
 	}
 
 	function getBuildingName($buildingID){
-		$result = DB::table('building')->where('id',$buildingID)->select('name','code')->first();		
-		if ($result){
-			return $result->name.' ('.$result->code.')';
-		} else {
-			return $buildingID;
+		static $cache = array();
+		if (!array_key_exists($buildingID,$cache)){
+			$result = DB::table('building')->where('id',$buildingID)->select('name','code')->first();
+			$cache[$buildingID] = $result? $result->name.' ('.$result->code.')' : $buildingID;
 		}
+		return $cache[$buildingID];
 	}
 
 	function getStartAndEndDate($week, $year) {

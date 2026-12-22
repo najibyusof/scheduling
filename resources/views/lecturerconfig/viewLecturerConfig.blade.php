@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Lecturer Configuration</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-sliders',
+    'title' => 'Lecturer Configuration',
+    'subtitle' => 'Manage lecturer teaching limits, rooms, subjects and block slots.',
+    'chips' => ['Timetable Management' => 'fa fa-calendar-o'],
+])
 @endsection
 @section('customCssImport')
     <link href="https://cdn.jsdelivr.net/npm/select2@4.0.12/dist/css/select2.min.css" rel="stylesheet" />
@@ -16,16 +19,16 @@
   @else
     <input type="hidden" id="hidStatus" value="-">
   @endif
-  <div class="col-md-12">
-    <div class="box">
-      <div class="box-header row">
+  <div class="col-md-12 hope-preset-page">
+    <div class="box hope-preset-card">
+      <div class="box-header row hope-card-head">
         <div class="col-md-6">
             <h3 class="box-title">
-              <div class="fa fa-reorder"></div>&nbsp;List of Lecturer Configuration
+              <i class="fa fa-list"></i> Lecturer configuration directory
             </h3>
         </div>
         <div class="col-md-6">
-          <div id="button" class="pull-right">
+          <div id="button" class="hope-preset-actions">
             @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
               <a href="{{ route('lecturerconfig.create') }}" class="btn btn-primary pull-right btn-edt-add">
                 <span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
@@ -105,8 +108,10 @@
                 @if(isset($formData))
                 <div id="searchBox" class="box-body collapse in">
             	@else
-            	<div id="searchBox" class="box-body collapse">
-            		<table id="result" class="table table-striped" width="99%"></table>
+            	<div id="searchBox" class="box-body hope-preset-body collapse">
+            	  <div class="hope-preset-table-wrap">
+            		<table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact" width="99%"></table>
+            	  </div>
             	</div>
                 @endif
             </div>
@@ -208,7 +213,7 @@
 				window.location.href = "/admin/lecturerconfig/edit/" + id;
 			});
 
-        	$('#result').on('click', '.deleteLecturerConfig', function(event){
+        	$('body').on('click', '.deleteLecturerConfig', function(event){
 
 				event.preventDefault();
 

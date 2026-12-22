@@ -95,7 +95,7 @@
                                         <select id="mondayStart" name="mondayStart" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->start_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->start_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
@@ -103,11 +103,11 @@
                                         <select id="mondayEnd" name="mondayEnd" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->end_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->end_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
-                                    <td  class="text-center"><input type="checkbox" name="chkMonday"  style="cursor: pointer;" {{ $blockslot->allday == 'Y'? 'selected':'' }}></td>
+                                    <td  class="text-center"><input type="checkbox" name="chkMonday"  style="cursor: pointer;" {{ optional($blockslot)->allday == 'Y'? 'checked':'' }}></td>
                                 </tr>
                                 <tr>
                                     @php $blockslot = $blockslots->where('day_id',2)->first() @endphp
@@ -116,7 +116,7 @@
                                         <select id="tuesdayStart" name="tuesdayStart" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->start_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->start_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
@@ -124,11 +124,11 @@
                                         <select id="tuesdayEnd" name="tuesdayEnd" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->end_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->end_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
-                                    <td  class="text-center"><input type="checkbox" name="chkTuesday"  style="cursor: pointer;">{{ $blockslot->allday == 'Y'? 'selected':'' }}</td>
+                                    <td  class="text-center"><input type="checkbox" name="chkTuesday"  style="cursor: pointer;" {{ optional($blockslot)->allday == 'Y'? 'checked':'' }}></td>
                                 </tr>
                                 <tr>
                                     @php $blockslot = $blockslots->where('day_id',3)->first() @endphp
@@ -137,7 +137,7 @@
                                         <select id="wednesdayStart" name="wednesdayStart" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->start_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->start_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
@@ -145,11 +145,11 @@
                                         <select id="wednesdayEnd" name="wednesdayEnd" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->end_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->end_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
-                                    <td  class="text-center"><input type="checkbox" name="chkWednesday"  style="cursor: pointer;">{{ $blockslot->allday == 'Y'? 'selected':'' }}</td>
+                                    <td  class="text-center"><input type="checkbox" name="chkWednesday"  style="cursor: pointer;" {{ optional($blockslot)->allday == 'Y'? 'checked':'' }}></td>
                                 </tr>
                                 <tr>
                                     @php $blockslot = $blockslots->where('day_id',4)->first() @endphp
@@ -158,7 +158,7 @@
                                         <select id="thursdayStart" name="thursdayStart" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->start_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->start_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
@@ -166,11 +166,11 @@
                                         <select id="thursdayEnd" name="thursdayEnd" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->end_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->end_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
-                                    <td  class="text-center"><input type="checkbox" name="chkThursday"  style="cursor: pointer;">{{ $blockslot->allday == 'Y'? 'selected':'' }}</td>
+                                    <td  class="text-center"><input type="checkbox" name="chkThursday"  style="cursor: pointer;" {{ optional($blockslot)->allday == 'Y'? 'checked':'' }}></td>
                                 </tr>
                                 <tr>
                                     @php $blockslot = $blockslots->where('day_id',5)->first() @endphp
@@ -179,7 +179,7 @@
                                         <select id="fridayStart" name="fridayStart" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->start_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->start_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
@@ -187,11 +187,11 @@
                                         <select id="fridayEnd" name="fridayEnd" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->end_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->end_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
-                                    <td  class="text-center"><input type="checkbox" name="chkFriday"  style="cursor: pointer;">{{ $blockslot->allday == 'Y'? 'selected':'' }}</td>
+                                    <td  class="text-center"><input type="checkbox" name="chkFriday"  style="cursor: pointer;" {{ optional($blockslot)->allday == 'Y'? 'checked':'' }}></td>
                                 </tr>
                                 <tr>
                                     @php $blockslot = $blockslots->where('day_id',6)->first() @endphp
@@ -200,7 +200,7 @@
                                         <select id="saturdayStart" name="saturdayStart" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->start_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->start_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
@@ -208,11 +208,11 @@
                                         <select id="saturdayEnd" name="saturdayEnd" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->end_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->end_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
-                                    <td  class="text-center"><input type="checkbox" name="chkSaturday"  style="cursor: pointer;">{{ $blockslot->allday == 'Y'? 'selected':'' }}</td>
+                                    <td  class="text-center"><input type="checkbox" name="chkSaturday"  style="cursor: pointer;" {{ optional($blockslot)->allday == 'Y'? 'checked':'' }}></td>
                                 </tr>
                                 <tr>
                                     @php $blockslot = $blockslots->where('day_id',7)->first() @endphp
@@ -221,7 +221,7 @@
                                         <select id="sundayStart" name="sundayStart" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->start_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->start_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
@@ -229,11 +229,11 @@
                                         <select id="sundayEnd" name="sundayEnd" class="form-control">
                                             <option>-</option>
                                             @for ($i=7;$i<24;$i++)
-                                                <option value="{{ $i.':00' }}" {{ $blockslot->end_time == ($i.':00:00')? 'selected':'' }}>{{ $i.':00'}}</option>
+                                                <option value="{{ $i.':00' }}" {{ optional($blockslot)->end_time == sprintf('%02d:00:00', $i)? 'selected':'' }}>{{ $i.':00'}}</option>
                                             @endfor
                                         </select>
                                     </td>
-                                    <td  class="text-center"><input type="checkbox" name="chkSunday"  style="cursor: pointer;">{{ $blockslot->allday == 'Y'? 'selected':'' }}</td>
+                                    <td  class="text-center"><input type="checkbox" name="chkSunday"  style="cursor: pointer;" {{ optional($blockslot)->allday == 'Y'? 'checked':'' }}></td>
                                 </tr>
                             </tbody>
                         </table>

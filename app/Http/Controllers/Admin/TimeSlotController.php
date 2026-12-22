@@ -20,27 +20,8 @@ use App\Models;
 class TimeSlotController extends Controller
 {
     public function view(){
-        switch (Auth::user()->rolesession->name){
-            case 'Admin':
-                $timeslots = TimeSlot::all();
-                break;
-            case 'HEA Administrator':
-                $timeslots = TimeSlot::all();
-                break;
-            case 'AR Campus':
-                $timeslots = TimeSlot::where('campus_id',Auth::user()->campussession->id)->get();
-                break;
-            case 'AR Faculty':
-                $timeslots = TimeSlot::where('campus_id',Auth::user()->campussession->id)->get();
-                break;
-            case 'Timetable Committee':
-                $timeslots = TimeSlot::where('campus_id',Auth::user()->campussession->id)->get();
-                break;
-        }
-
-        $slots = Slot::get();
         $model = Models::where('sub_components','timeslot')->first();
-    	return view('timeslot.viewTimeSlot',compact('timeslots','slots','model'));
+    	return view('timeslot.viewTimeSlot',compact('model'));
     }
 
     public function create(){

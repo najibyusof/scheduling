@@ -23,14 +23,14 @@ use App\Model\SubjectStudentGroup;
 use App\Model\AcademicSession;
 use Auth;
 use Carbon\Carbon;
+use Illuminate\Validation\ValidationException;
 use PDF;
 
 class ExaminationController extends Controller
 {
     public function index()
     {
-        $timetables = Examination::all();                
-        return view('examinationschedule.viewexaminationschedule', compact('timetables'));
+        return view('examinationschedule.viewexaminationschedule');
     }
 
     public function create(){
@@ -74,6 +74,14 @@ class ExaminationController extends Controller
 
         $this->validate($request, $validationRule, $validationMessage);
 
+        $startDate = Carbon::createFromFormat('d/m/Y', $request->start_date)->startOfDay();
+        $endDate = Carbon::createFromFormat('d/m/Y', $request->end_date)->startOfDay();
+        if ($endDate->lt($startDate)) {
+            throw ValidationException::withMessages([
+                'end_date' => 'End date cannot be less than start date.',
+            ]);
+        }
+
         $exam = new Examination;
         $exam->examinations_id = generateId('ET','examinations','examinations_id');
         $exam->name = $request->name;
@@ -81,8 +89,8 @@ class ExaminationController extends Controller
         $exam->program_id = $request->program;
         $exam->academic_calendar_activity_id = $request->academic;
         $exam->campus_id = $request->campus;
-        $exam->start_date = Carbon::createFromFormat('d/m/Y', $request->start_date);
-        $exam->end_date = Carbon::createFromFormat('d/m/Y', $request->end_date);
+        $exam->start_date = $startDate;
+        $exam->end_date = $endDate;
         $exam->exam_time_slot_id = $request->timeslot;
         $exam->created_by = Auth::user()->users_id;
         $exam->save();
@@ -119,7 +127,8 @@ class ExaminationController extends Controller
         $exam = Examination::find(decrypt($id));
         $examcourses = $this->retrieveData(decrypt($id));
         $slots = ExamTimeSlotDetail::where('exam_time_slots_id','=',$exam->exam_time_slot_id)->select('start_time')->distinct()->get();
-        return view('examinationschedule.editexaminationschedule', compact('exam','examcourses','campus','subjects','timeslots','slots','programs'));
+        $roomNames = Room::orderBy('name')->pluck('name','id');
+        return view('examinationschedule.editexaminationschedule', compact('exam','examcourses','campus','subjects','timeslots','slots','programs','roomNames'));
     }
 
     public function update(Request $request, $id){
@@ -149,14 +158,22 @@ class ExaminationController extends Controller
 
         $this->validate($request, $validationRule, $validationMessage);
 
+        $startDate = Carbon::createFromFormat('d/m/Y', $request->start_date)->startOfDay();
+        $endDate = Carbon::createFromFormat('d/m/Y', $request->end_date)->startOfDay();
+        if ($endDate->lt($startDate)) {
+            throw ValidationException::withMessages([
+                'end_date' => 'End date cannot be less than start date.',
+            ]);
+        }
+
         $exam = Examination::find(decrypt($id));
         $exam->name = $request->name;
         $exam->description = $request->description;
         $exam->program_id = $request->program;
         $exam->academic_calendar_activity_id = $request->academic;
         $exam->campus_id = $request->campus;
-        $exam->start_date = Carbon::createFromFormat('d/m/Y', $request->start_date);
-        $exam->end_date = Carbon::createFromFormat('d/m/Y', $request->end_date);
+        $exam->start_date = $startDate;
+        $exam->end_date = $endDate;
         $exam->exam_time_slot_id = $request->timeslot;
         $exam->save();
         
@@ -232,113 +249,426 @@ class ExaminationController extends Controller
     }
 
     public function generate(Request $request){
-        set_time_limit(0);
-        $exam = Examination::find(decrypt($request->id));
-        $startDate = $exam->start_date;
-        $endDate = $exam->end_date;
-        $slotDate = '';
-        $day_id = '';
-        $slotID = '';
-        $room = 1;
-        $subject = '';
-        $examPaper = '';
-        $found = false;
-        $status = 0;
-        $reason = '';
-
-        $periods = getDatesFromRange($startDate,$endDate);
-        shuffle($periods);
-        
-        for ($p=1;$p<21;$p++) {
-            if($p==20) {$p=999;}
-            $slots = ExaminationCourse::where('examinations_id','=',$exam->examinations_id)->where('priority','=',$p)->inRandomOrder()->get();
-
-            foreach ($slots as $slot){
-                $subject = $slot->subject_id;
-                $examPaper = $slot->subject_exam_papers_id;
-
-                if ($slot->prefer_date==null){
-                    foreach ($periods as $period){
-                        $slotDate = $period;
-                        $timestamp = strtotime($period);
-                        $day_id = date('w', $timestamp);
-
-                        if ($day_id==0) {$day_id=7;}
-
-                        if ($slot->prefer_time!=null){
-                            $ets = ExamTimeSlotDetail::where('exam_time_slots_id','=',$exam->exam_time_slot_id)->where('day_id','=',$day_id)->where('start_time','=',$slot->prefer_time)->get();
-                            $slotID = $ets->id;
-                        } else {
-                            $etss = ExamTimeSlotDetail::where('exam_time_slots_id','=',$exam->exam_time_slot_id)->where('day_id','=',$day_id)->inRandomOrder()->get();
-
-                            foreach ($etss as $ets){
-                                $slotID = $ets->id;
-                            }
-                        }
-                        
-                        if(slotEmpty($slotDate,$day_id,$slotID)==false){
-                            $found=false;
-                            break;
-                        } else {
-                            if (checkStudentExamClash($slotDate,$day_id,$slotID,$subject)){
-                                $found=false;
-                                break;
-                            } 
-                        }
-                    }    
-                } else {
-                    $slotDate = $slot->prefer_date;
-
-                    $timestamp = strtotime($slotDate);
-                    $day_id = date('w', $timestamp);
-
-                    if ($day_id==0) {$day_id=7;}
-
-                    if ($slot->prefer_time!=null){
-                        $ets = ExamTimeSlotDetail::where('exam_time_slots_id','=',$exam->exam_time_slot_id)->where('day_id','=',$day_id)->where('start_time','=',$slot->prefer_time)->get();
-                        $slotID = $ets->id;
-                    } else {
-                        
+        if ($request->has('stream')) {
+            return response()->stream(function() use ($request) {
+                @ini_set('zlib.output_compression', '0');
+                $emit = function($payload) {
+                    echo json_encode($payload) . "\n";
+                    if (ob_get_level() > 0) {
+                        @ob_flush();
                     }
-
-                    if(slotEmpty($slotDate,$day_id,$slotID)==false){
-                        $found=false;
-                        break;
-                    } else {
-                        if (checkStudentExamClash($slotDate,$day_id,$slotID,$subject)){
-                            $found=false;
-                            break;
-                        } 
-                    }                   
+                    flush();
+                };
+                try {
+                    $result = $this->runGenerate($request, $emit);
+                    $emit(array_merge(array('type' => 'done'), $result));
+                } catch (\Throwable $e) {
+                    $emit(array(
+                        'type' => 'done',
+                        'success' => false,
+                        'remark' => $e->getMessage(),
+                        'errors' => array($e->getMessage()),
+                        'summary' => $this->emptyGenerateSummary(),
+                    ));
                 }
-                
-                if ($found==false){
-                    $et = new ExaminationDetails;
-                    $et->examinations_id = $exam->examinations_id;
-                    $et->examination_course_id = $slot->examination_course_id;
-                    $et->slot_date = $slotDate;
-                    $et->day_id = $day_id;
-                    $et->slot_id = $slotID;
-                    $et->room_id = $room;
-                    $et->subject_id = $subject;
-                    $et->subject_exam_papers_id = $examPaper;
-                    $et->created_by = Auth::user()->users_id;
-                    $et->updated_by = Auth::user()->users_id;
-                    $et->save();
+            }, 200, array(
+                'Content-Type' => 'application/x-ndjson; charset=UTF-8',
+                'Cache-Control' => 'no-cache, no-store, must-revalidate',
+                'X-Accel-Buffering' => 'no',
+            ));
+        }
+        $result = $this->runGenerate($request);
+        if (!$result['success']) {
+            return response()->json(array(
+                'message' => $result['remark'],
+                'errors' => $result['errors'],
+                'summary' => isset($result['summary']) ? $result['summary'] : $this->emptyGenerateSummary(),
+            ), isset($result['status']) ? $result['status'] : 422);
+        }
+        return response()->json($result);
+    }
 
-                    $status = 1;
-                } else {
-                    $status = 0;
-                } 
+    private function generateFailure($errors, $remark = null, $status = 422, $summary = null){
+        return array(
+            'success' => false,
+            'remark' => $remark ? $remark : $errors[0],
+            'errors' => $errors,
+            'status' => $status,
+            'summary' => $summary ? $summary : $this->emptyGenerateSummary(),
+        );
+    }
 
-                $up = ExaminationCourse::find($slot->examination_course_id);
-                $up->status = $status;
-                $up->save();               
+    private function emptyGenerateSummary(){
+        return array(
+            'total' => 0,
+            'processed' => 0,
+            'successful' => 0,
+            'unsuccessful' => 0,
+            'pending' => 0,
+            'retry' => false,
+            'reasons' => array(),
+            'unscheduled' => array(),
+        );
+    }
+
+    private function buildExamGenerateSummary($examId, $totalCourses, $processed, $alreadyScheduledCount = 0, $retry = false){
+        $scheduled = ExaminationCourse::where('examinations_id', '=', $examId)->where('status', '=', 1)->count();
+        $successful = max(0, (int) $scheduled - (int) $alreadyScheduledCount);
+        $reasons = ExaminationCourse::where('examinations_id', '=', $examId)
+            ->where('status', '=', 0)
+            ->whereNotNull('reason')
+            ->select('reason', DB::raw('count(*) as total'))
+            ->groupBy('reason')
+            ->orderByDesc('total')
+            ->orderBy('reason')
+            ->get()
+            ->map(function($reasonRow){
+                return array('reason' => $reasonRow->reason, 'count' => (int) $reasonRow->total);
+            })
+            ->all();
+        $unscheduled = ExaminationCourse::where('examination_courses.examinations_id', '=', $examId)
+            ->where('examination_courses.status', '=', 0)
+            ->leftJoin('subject', 'examination_courses.subject_id', '=', 'subject.id')
+            ->leftJoin('subject_exam_papers', 'examination_courses.subject_exam_papers_id', '=', 'subject_exam_papers.id')
+            ->select('examination_courses.examination_course_id', 'examination_courses.reason', 'subject.subject_code', 'subject.subject_name', 'subject_exam_papers.paper_code', 'subject_exam_papers.paper_name')
+            ->orderBy('examination_courses.examination_course_id')
+            ->get()
+            ->map(function($row){
+                $subjectLabel = $row->subject_code ? $row->subject_code : $row->subject_name;
+                $paperLabel = $row->paper_code ? $row->paper_code : $row->paper_name;
+                $parts = array();
+                if ($subjectLabel) {
+                    $parts[] = $subjectLabel;
+                }
+                if ($paperLabel) {
+                    $parts[] = $paperLabel;
+                }
+                $name = count($parts) > 0 ? implode(' - ', $parts) : 'Exam paper '.$row->examination_course_id;
+                return array('name' => $name, 'reason' => $row->reason);
+            })
+            ->all();
+        $unscheduledGroups = array();
+        foreach ($unscheduled as $item) {
+            $label = $item['reason'] ? $item['reason'] : 'No reason recorded';
+            if (!isset($unscheduledGroups[$label])) {
+                $unscheduledGroups[$label] = array('reason' => $label, 'count' => 0, 'names' => array());
+            }
+            $unscheduledGroups[$label]['count']++;
+            $unscheduledGroups[$label]['names'][] = $item['name'];
+        }
+        $unscheduled = array_values($unscheduledGroups);
+        return array(
+            'total' => (int) $totalCourses,
+            'processed' => (int) $processed,
+            'successful' => $successful,
+            'unsuccessful' => max(0, (int) $totalCourses - (int) $scheduled),
+            'pending' => max(0, (int) $totalCourses - (int) $alreadyScheduledCount),
+            'retry' => (bool) $retry,
+            'reasons' => $reasons,
+            'unscheduled' => $unscheduled,
+        );
+    }
+
+    private function checkGeneratePrerequisites($exam){
+        $errors = array();
+
+        $totalCourses = ExaminationCourse::where('examinations_id', '=', $exam->examinations_id)->count();
+        if ($totalCourses == 0) {
+            $errors[] = 'No exam papers found in this examination timetable. Add at least one subject with an active exam paper before generating.';
+        }
+
+        $slotDetails = collect();
+        if (empty($exam->exam_time_slot_id)) {
+            $errors[] = 'No exam time slot is set for this timetable. Choose an exam time slot in the timetable settings.';
+        } else {
+            $examSlot = ExamTimeSlot::find($exam->exam_time_slot_id);
+            if (!$examSlot) {
+                $errors[] = 'The exam time slot for this timetable does not exist. Choose a valid exam time slot in the timetable settings.';
+            } elseif ($examSlot->isActive !== 'Y') {
+                $errors[] = 'The exam time slot "'.$examSlot->name.'" is inactive. Activate it in Exam Time Slot or choose another exam time slot.';
+            } else {
+                $slotDetails = ExamTimeSlotDetail::where('exam_time_slots_id', '=', $exam->exam_time_slot_id)->get();
+                if ($slotDetails->isEmpty()) {
+                    $errors[] = 'Exam time slot "'.$examSlot->name.'" has no time details. Add the exam days and start times in Exam Time Slot before generating.';
+                }
             }
         }
 
+        $campusRooms = collect();
+        if (empty($exam->campus_id)) {
+            $errors[] = 'No campus is set for this timetable. Choose a campus in the timetable settings.';
+        } else {
+            $campus = Campus::find($exam->campus_id);
+            if (!$campus) {
+                $errors[] = 'The campus for this timetable does not exist. Choose a valid campus in the timetable settings.';
+            } elseif ($campus->isActive !== 'Y') {
+                $errors[] = 'The campus "'.$campus->name.'" is inactive. Activate it or choose another campus in the timetable settings.';
+            } else {
+                $campusRooms = $this->getCampusRooms($exam->campus_id);
+                if ($campusRooms->isEmpty()) {
+                    $errors[] = 'No active room exists for '.$campus->code.' - '.$campus->name.'. Add rooms for this campus in Room before generating.';
+                }
+            }
+        }
+
+        if (!$exam->start_date || !$exam->end_date) {
+            $errors[] = 'The start date or end date is missing. Set the exam date range in the timetable settings.';
+        } elseif ($exam->start_date->gt($exam->end_date)) {
+            $errors[] = 'The start date is after the end date. Fix the exam date range in the timetable settings.';
+        } elseif ($slotDetails->isNotEmpty()) {
+            $excludedDays = DB::table('exam_slot_weekends')
+                ->where('exam_time_slot_id', '=', $exam->exam_time_slot_id)
+                ->pluck('weekend_id')
+                ->map(function ($day) {
+                    return (int) $day;
+                })
+                ->all();
+            $slotDays = $slotDetails->pluck('day_id')->map(function ($day) {
+                return (int) $day;
+            })->all();
+            $usableDates = 0;
+            foreach (getDatesFromRange($exam->start_date->format('Y-m-d'), $exam->end_date->format('Y-m-d')) as $date) {
+                $timestamp = strtotime($date);
+                if ($timestamp === false) {
+                    continue;
+                }
+                $dayId = (int) date('N', $timestamp);
+                if (in_array($dayId, $excludedDays, true)) {
+                    continue;
+                }
+                if (!in_array($dayId, $slotDays, true)) {
+                    continue;
+                }
+                $usableDates++;
+            }
+            if ($usableDates == 0) {
+                $errors[] = 'No usable exam dates in the range '.$exam->start_date->format('d/m/Y').' to '.$exam->end_date->format('d/m/Y').'. Check the exam time slot days and the weekend exclusions in Exam Time Slot.';
+            }
+        }
+
+        return array($errors, $slotDetails, $totalCourses, $campusRooms);
+    }
+
+    private function getCampusRooms($campusId){
+        return Room::where('room.isActive', '=', 'Y')
+            ->whereHas('building', function ($query) use ($campusId) {
+                return $query->where('campus_id', $campusId)
+                    ->whereHas('zone', function ($query) use ($campusId) {
+                        return $query->whereHas('zonecampus', function ($query) use ($campusId) {
+                            return $query->where('campus_id', $campusId);
+                        });
+                    });
+            })
+            ->orderBy('room.id')
+            ->get(['room.id', 'room.code', 'room.name']);
+    }
+
+    private function runGenerate(Request $request, $onProgress = null){
+        $retry = filter_var($request->input('retry', false), FILTER_VALIDATE_BOOLEAN);
+        set_time_limit(0);
+        $exam = Examination::find(decrypt($request->id));
+
+        if (!$exam) {
+            return $this->generateFailure(array('Examination timetable not found.'), 'Examination timetable not found.', 404);
+        }
+
+        $alreadyScheduledCount = $retry
+            ? ExaminationCourse::where('examinations_id', '=', $exam->examinations_id)->where('status', '=', 1)->count()
+            : 0;
+
+        list($errors, $slotDetails, $totalCourses, $campusRooms) = $this->checkGeneratePrerequisites($exam);
+        if (count($errors) > 0) {
+            return $this->generateFailure(
+                $errors,
+                'Cannot generate examination schedule. Please complete the required data.',
+                422,
+                $this->buildExamGenerateSummary($exam->examinations_id, $totalCourses, 0, $alreadyScheduledCount, $retry)
+            );
+        }
+
+        $pendingCourses = max(0, $totalCourses - $alreadyScheduledCount);
+
+        $emitProgress = function($processed, $total) use ($onProgress) {
+            if (is_callable($onProgress)) {
+                $onProgress(array(
+                    'type' => 'progress',
+                    'total_process' => $processed,
+                    'total_data' => $total,
+                ));
+            }
+        };
+
+        $emitProgress(0, $pendingCourses);
+
+        $processed = 0;
+        try {
+            DB::transaction(function () use ($exam, $slotDetails, $campusRooms, $emitProgress, $pendingCourses, &$processed, $retry) {
+            if (!$retry) {
+                ExaminationDetails::where('examinations_id', '=', $exam->examinations_id)->delete();
+                ExaminationCourse::where('examinations_id', '=', $exam->examinations_id)->update(['status' => 0, 'reason' => null]);
+            }
+
+            $excludedDays = DB::table('exam_slot_weekends')
+                ->where('exam_time_slot_id', '=', $exam->exam_time_slot_id)
+                ->pluck('weekend_id')
+                ->map(function ($day) {
+                    return (int) $day;
+                })
+                ->all();
+
+            $slotDetailsByDay = $slotDetails->groupBy('day_id');
+            $campusRoomsById = $campusRooms->keyBy('id');
+            $campusRoomIds = $campusRoomsById->keys()->all();
+            $periods = getDatesFromRange($exam->start_date->format('Y-m-d'), $exam->end_date->format('Y-m-d'));
+            shuffle($periods);
+
+            $coursesByPriority = ExaminationCourse::where('examinations_id', '=', $exam->examinations_id)
+                ->where('status', '=', 0)
+                ->get()
+                ->groupBy(function ($course) {
+                    $priority = (int) $course->priority;
+                    return ($priority >= 1 && $priority <= 19) ? $priority : 999;
+                });
+
+            $priorities = array_merge(range(1, 19), [999]);
+
+            foreach ($priorities as $priority) {
+                $courses = $coursesByPriority->get($priority, collect())->shuffle();
+
+                foreach ($courses as $course) {
+                    $subject = $course->subject_id;
+                    $preferDate = $course->prefer_date ? $course->prefer_date->format('Y-m-d') : null;
+                    $preferTime = $course->prefer_start_time;
+                    $candidateDates = $preferDate ? [$preferDate] : $periods;
+                    $preferredRoomIds = array();
+                    if ($course->prefer_room !== null && trim($course->prefer_room) !== '') {
+                        foreach (explode(',', $course->prefer_room) as $roomId) {
+                            $roomId = intval(trim($roomId));
+                            if ($roomId > 0 && $campusRoomsById->has($roomId)) {
+                                $preferredRoomIds[] = $roomId;
+                            }
+                        }
+                    }
+                    $courseRooms = count($preferredRoomIds) > 0
+                        ? $campusRoomsById->only($preferredRoomIds)->values()
+                        : $campusRoomsById->values();
+                    $scheduled = false;
+
+                    foreach ($candidateDates as $slotDate) {
+                        $timestamp = strtotime($slotDate);
+                        if ($timestamp === false) {
+                            continue;
+                        }
+
+                        $dayId = (int) date('N', $timestamp);
+                        if (in_array($dayId, $excludedDays, true)) {
+                            continue;
+                        }
+
+                        $daySlots = $slotDetailsByDay->get($dayId, collect());
+                        if ($daySlots->isEmpty()) {
+                            continue;
+                        }
+
+                        if ($preferTime !== null && $preferTime !== '') {
+                            $preferClock = substr(strlen($preferTime) === 5 ? $preferTime . ':00' : $preferTime, 0, 8);
+                            $daySlots = $daySlots->filter(function ($slotDetail) use ($preferClock) {
+                                $slotClock = substr(strlen($slotDetail->start_time) === 5 ? $slotDetail->start_time . ':00' : $slotDetail->start_time, 0, 8);
+                                return $slotClock === $preferClock;
+                            });
+                        }
+
+                        foreach ($daySlots->shuffle() as $slotDetail) {
+                            $slotId = $slotDetail->id;
+
+                            if (slotEmpty($slotDate, $dayId, $slotId)) {
+                                continue;
+                            }
+
+                            if (checkStudentExamClash($slotDate, $dayId, $slotId, $subject)) {
+                                continue;
+                            }
+
+                            $roomUsage = ExaminationDetails::whereIn('room_id', $campusRoomIds)
+                                ->select('room_id', DB::raw('count(*) as total'))
+                                ->groupBy('room_id')
+                                ->pluck('total', 'room_id')
+                                ->all();
+                            $selectedRoom = null;
+                            $selectedUsage = null;
+                            foreach ($courseRooms as $candidateRoom) {
+                                $usage = isset($roomUsage[$candidateRoom->id]) ? intval($roomUsage[$candidateRoom->id]) : 0;
+                                if ($selectedRoom === null || $usage < $selectedUsage) {
+                                    $selectedRoom = $candidateRoom->id;
+                                    $selectedUsage = $usage;
+                                }
+                            }
+                            if ($selectedRoom === null && count($campusRoomIds) > 0) {
+                                $selectedRoom = $campusRoomIds[0];
+                            }
+                            if ($selectedRoom === null) {
+                                continue;
+                            }
+
+                            $detail = new ExaminationDetails;
+                            $detail->examinations_id = $exam->examinations_id;
+                            $detail->examination_course_id = $course->examination_course_id;
+                            $detail->slot_date = $slotDate;
+                            $detail->day_id = $dayId;
+                            $detail->slot_id = $slotId;
+                            $detail->room_id = $selectedRoom;
+                            $detail->subject_id = $subject;
+                            $detail->subject_exam_papers_id = $course->subject_exam_papers_id;
+                            $detail->created_by = Auth::user()->users_id;
+                            $detail->updated_by = Auth::user()->users_id;
+                            $detail->save();
+
+                            $course->status = 1;
+                            $course->reason = null;
+                            $course->save();
+                            $scheduled = true;
+                            break 2;
+                        }
+                    }
+
+                    if (!$scheduled) {
+                        $course->status = 0;
+                        $course->reason = 'No available exam slot';
+                        $course->save();
+                    }
+
+                    $processed++;
+                    $emitProgress($processed, $pendingCourses);
+                }
+            }
+            });
+        } catch (\Throwable $e) {
+            return array(
+                'success' => false,
+                'remark' => 'Generation failed: '.$e->getMessage(),
+                'errors' => array('Generation failed: '.$e->getMessage()),
+                'summary' => $this->buildExamGenerateSummary($exam->examinations_id, $totalCourses, $processed, $alreadyScheduledCount, $retry),
+            );
+        }
+
+        $scheduled = ExaminationCourse::where('examinations_id', '=', $exam->examinations_id)->where('status', 1)->count();
+        $summary = $this->buildExamGenerateSummary($exam->examinations_id, $totalCourses, $processed, $alreadyScheduledCount, $retry);
+        if ($scheduled == 0) {
+            $remark = 'Generation failed: 0 of '.$totalCourses.' exam papers were scheduled. Check the exam date range, the exam time slot days, weekend exclusions and paper preferred dates.';
+            return array(
+                'success' => false,
+                'remark' => $remark,
+                'errors' => array($remark),
+                'summary' => $summary,
+            );
+        }
+
         session(['successStatus' => 'Successfully generate timetable']);
-        return response()->json(array('success' => true));
+        return array(
+            'success' => true,
+            'remark' => 'Successfully generate timetable',
+            'summary' => $summary,
+        );
     }
 
     public function dropSchedular(Request $request){
@@ -496,66 +826,66 @@ class ExaminationController extends Controller
     public function addSpaceModal($id){
         $etc = ExaminationCourse::find($id);
         $examination = Examination::find($etc->examinations_id);
-        $suitability = 4;
-        $capacity = 20;
-        $tree = $this->getSpaceInfo($etc->prefer_room,$suitability,$capacity,$examination->campus_id);
+        $tree = $this->getSpaceInfo($etc->prefer_room,$examination->campus_id);
 
         return view('examinationschedule.addspacemodal',compact('tree','etc'));
     }
 
-    public function getSpaceInfo($selected,$suitability,$capacity,$campusID){
+    public function getSpaceInfo($selected,$campusID){
+        $selectedIds = array_values(array_filter(array_map('trim', explode(',', (string) $selected)), function ($value) {
+            return $value !== '';
+        }));
+
         $campuses = Campus::where('id','=',$campusID)->get();
-        $zones = Zone::all();
-        $buildings = Building::all();
-        $levels = Level::all();
-        $rooms = Room::join('room_suitabilities','room.id','room_id')->where('room_suitabilities.capacity','>=',$capacity)->where('room_suitabilities.suitability_id','=',$suitability)->where('isActive','=','Y')->get();
+        $zoneIds = DB::table('zone_campuses')->where('campus_id','=',$campusID)->pluck('zone_id');
+        $zones = Zone::whereIn('id',$zoneIds)->orderBy('code')->get();
+        $buildings = Building::where('isActive','=','Y')->where('campus_id','=',$campusID)->whereIn('zone_id',$zoneIds)->orderBy('code')->get();
+        $levels = Level::where('isActive','=','Y')->whereIn('building_id',$buildings->pluck('id'))->orderBy('code')->get();
+        $rooms = Room::where('room.isActive','=','Y')
+            ->whereIn('room.building_id',$buildings->pluck('id'))
+            ->whereIn('room.level_id',$levels->pluck('id'))
+            ->orderBy('room.code')
+            ->get(['room.id','room.code','room.name','room.level_id','room.building_id']);
+
         $tree = '<ul id="tree1">';
-        $arr = explode(',',$selected);
 
         foreach ($campuses as $campus){
-            $tree .= '<li><a href="#">'.$campus->code.'-'.$campus->name.'</a>';
-            if (count($campus->zone)){
+            $tree .= '<li><a href="#">'.e($campus->code.'-'.$campus->name).'</a>';
+            if ($zones->isNotEmpty()){
                 $tree .= '<ul>';
                 foreach ($zones as $zone) {
-                    if ($zone->campus_id==$campus->id){
-                        $tree .= '<li><a href="#">'.$zone->code.'-'.$zone->name.'</a>';
-                        if (count($zone->building)){
+                    if (!$buildings->where('zone_id',$zone->id)->count()) {
+                        continue;
+                    }
+                    $tree .= '<li><a href="#">'.e($zone->code.'-'.$zone->name).'</a>';
+                    $tree .= '<ul>';
+                    foreach ($buildings as $building) {
+                        if ($building->zone_id!=$zone->id) {
+                            continue;
+                        }
+                        $buildingLevels = $levels->where('building_id',$building->id);
+                        $tree .= '<li><a href="#">'.e($building->code.'-'.$building->name).'</a>';
+                        if ($buildingLevels->isNotEmpty()){
                             $tree .= '<ul>';
-                            foreach ($buildings as $building) {
-                                if ($building->zone_id==$zone->id){
-                                    $tree .= '<li><a href="#">'.$building->code.'-'.$building->name.'</a>';
-                                    if (count($building->level)){
-                                        $tree .= '<ul>';
-                                        foreach ($levels as $level) {
-                                            if ($level->building_id==$building->id){
-                                                $tree .= '<li><a href="#">'.$level->code.'-'.$level->name.'</a>';
-                                                if (count($level->room)){
-                                                    $tree .= '<ul>';
-                                                    foreach ($rooms as $room) {
-                                                        if ($room->level_id==$level->id){
-                                                            $chk = '';
-                                                            for ($a=0;$a<sizeof($arr);$a++){
-                                                                if($room->id==$arr[$a]){
-                                                                    $chk = 'checked';
-                                                                }
-                                                            }
-                                                            $tree .= '<li><input name="lstRoom" type="checkbox" style="margin-right: 10px; cursor: pointer;" value="'.$room->room_id.'" '.$chk.' />'.$room->code.'-'.$room->name.'</li>';
-                                                        }
-                                                    }
-                                                    $tree .= '</ul>';
-                                                }
-                                                $tree .= '</li>';
-                                            }
-                                        }
-                                        $tree .= '</ul>';
+                            foreach ($buildingLevels as $level) {
+                                $tree .= '<li><a href="#">'.e($level->code.'-'.$level->name).'</a>';
+                                $levelRooms = $rooms->where('level_id',$level->id);
+                                if ($levelRooms->isNotEmpty()){
+                                    $tree .= '<ul>';
+                                    foreach ($levelRooms as $room) {
+                                        $chk = in_array((string) $room->id,$selectedIds,true) ? 'checked' : '';
+                                        $tree .= '<li><input name="lstRoom" type="checkbox" style="margin-right: 10px; cursor: pointer;" value="'.e($room->id).'" '.$chk.' />'.e($room->code.'-'.$room->name).'</li>';
                                     }
-                                    $tree .= '</li>';
+                                    $tree .= '</ul>';
                                 }
+                                $tree .= '</li>';
                             }
                             $tree .= '</ul>';
                         }
                         $tree .= '</li>';
                     }
+                    $tree .= '</ul>';
+                    $tree .= '</li>';
                 }
                 $tree .= '</ul>';
             }

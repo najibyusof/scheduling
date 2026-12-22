@@ -3,6 +3,10 @@
     <head>
         <meta charset="utf-8">
         <title></title>
+        <style type="text/css">
+            table { width: 100%; border-collapse: collapse; font-size: 9px; }
+            th, td { border: 1px solid #000; padding: 3px; }
+        </style>
     </head>
     <body>
         <div class="box" id="dvResult">
@@ -25,31 +29,24 @@
                 <div id="viewResult" class="row" style="margin-bottom: 20px;">
                     <div class="row">
                         <div class="col-md-6" style="font-size: 12px;">
-                            <!-- @if($objTitle2 != null) -->
-                            <!-- <div id="viewResultObjTitle2">{{ $objTitle2 }}</div> -->
-                            <!-- <p>Campus: <span id="viewResultObjTitle2">{{ $objTitle2 }}</span></p> -->
-                            <!-- @endif -->
-                            <!-- @if($objTitle3 != null) -->
-                            <!-- <div id="viewResultObjTitle3">{{ $objTitle3 }}</div> -->
-                            <!-- <p>Faculty: <span id="viewResultObjTitle3">{{ $objTitle3 }}</span></p> -->
-                            <!-- @endif -->
                             @if($objTitle4 != null)
-                            <!-- <div id="viewResultObjTitle3">{{ $objTitle3 }}</div> -->
                             <p><b>Lecturer</b>: <span id="viewResultObjTitle4">{{ $objTitle4 }}</span></p>
                             @endif
         				</div>
                     </div>
-                    <table cellspacing="0" cellpadding="10px" border="1" style="width:100%; font-size: 12px;">
+                    <table cellspacing="0" cellpadding="3" border="1">
                         <thead>
                             <tr align="center">
-                                <b>
                                 <th>LECTURER(S)</th>
                                 <th>GRADE</th>
 							    <th>PLAN LIMIT (H)</th>
                                 <th>DAILY LIMIT (H)</th>
                                 <th>WEEKLY LIMIT (H)</th>
                                 <th>ACTUAL TEACHING (H)</th>
-                                </b>
+                                <th>TRACK</th>
+                                <th>SESSION COUNT</th>
+                                <th>REMAINING HOURS (H)</th>
+                                <th>OVER-LIMIT</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -72,12 +69,17 @@
                                     </td>
                                     <td align="center">{{ $data->max_hour_day }}</td>
                                     <td align="center">{{ $data->max_hour_week }}</td>
-                                    <td align="center">@if($data->duration != null)
+                                    <td align="center">
+                                        @if($data->duration != null)
                                             {{ $data->duration / 60 }}
                                         @else
                                             0
                                         @endif
                                     </td>
+                                    <td>{{ $data->track ?: '-' }}</td>
+                                    <td align="center">{{ $data->session_count ?? 0 }}</td>
+                                    <td align="center">{{ number_format($data->remaining_hours ?? 0, 2) }}</td>
+                                    <td align="center">{{ ($data->over_limit ?? 'N') === 'Y' ? 'Yes' : 'No' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -87,7 +89,3 @@
         </div>
     </body>
 </html>
-
-<style type="text/css">
-
-</style>

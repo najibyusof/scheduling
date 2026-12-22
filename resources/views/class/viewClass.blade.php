@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-<h1>
-    <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Class</span>
-</h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-users',
+    'title' => 'Class',
+    'subtitle' => 'Manage classes, lecturers, groups and rooms.',
+    'chips' => ['Timetable Management' => 'fa fa-calendar-o'],
+])
 @endsection
 @section('customCssImport')
     <link href="https://cdn.jsdelivr.net/npm/select2@4.0.12/dist/css/select2.min.css" rel="stylesheet" />
@@ -16,16 +19,16 @@
     @else
     <input type="hidden" id="hidStatus" value="-">
     @endif
-    <div class="col-md-12">
-        <div class="box">
-            <div class="box-header row">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box hope-preset-card">
+            <div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                        <div class="fa fa-reorder"></div>&nbsp;List of Class
+                        <i class="fa fa-list"></i> Class directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                    <div id="button" class="pull-right">
+                    <div id="button" class="hope-preset-actions">
                         @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
                             @if ($timeslot!='')
                                 <a href="{{ route('class.create') }}" class="btn btn-primary pull-right btn-edt-add">
@@ -149,8 +152,10 @@
                     @if(isset($formData))
                     <div id="searchBox" class="box-body collapse in">
                     @else
-                    <div id="searchBox" class="box-body collapse">
-                        <table id="result" class="table table-striped"></table>
+                    <div id="searchBox" class="box-body hope-preset-body collapse">
+                        <div class="hope-preset-table-wrap">
+                            <table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact"></table>
+                        </div>
                     </div>
                     @endif
                     </div>
@@ -159,14 +164,11 @@
         </div>
     </div>
 
-        <div id="addMdl" class="modal fade" role="dialog">
+        <div id="addMdl" class="modal fade hope-modal" role="dialog">
             <div class="modal-dialog">
                 <!-- Modal content-->
                 <div class="modal-content">
-                    <div class="modal-header">
-                        <button type="button" class="close" data-dismiss="modal">&times;</button>
-                        <h4 class="modal-title" id="addMdlHeader">Auto Create Class</h4>
-                    </div>
+                    @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-cogs', 'titleId' => 'addMdlHeader', 'title' => 'Auto Create Class', 'subtitle' => 'Create classes from the selected course and academic session.'])
                     <div class="modal-body" id="addMdl_body">
 
                     </div>
@@ -262,7 +264,7 @@
                 "paging":   true,
                 "info":   true,
                 "searching": true,
-                "pageLength": 200,
+                "pageLength": 10,
                 "pagingType": "full_numbers",
                 "lengthMenu": [ 10, 25, 50, 75, 100 ],
                 "ajax": {
@@ -347,7 +349,11 @@
                         "data": "campus_id",
                         "title":"Campus",
                         "render": function ( data, type, row, meta ) {
-                            return row["campus"]["code"] + ' - ' + row["campus"]["name"];
+                            if(row["campus"]) {
+                                return row["campus"]["code"] + ' - ' + row["campus"]["name"];
+                            } else {
+                                return 'N/A';
+                            }
                         }
                     },
                     {
@@ -398,7 +404,7 @@
                             if (data=='N'){
                                 status='';
                             }
-                            return '<input type="checkbox" id="active_status" data-key="' + row["encrypt_id"] + '" name="active_status" style="cursor:pointer" ' + status + '> Active';
+                            return '<label class="hope-status-switch"><input type="checkbox" class="active-status" id="active_status" data-key="' + row["encrypt_id"] + '" name="active_status" ' + status + '><span>' + (data == 'N' ? 'Inactive' : 'Active') + '</span></label>';
                         }
                     },
                     @endif
@@ -423,7 +429,7 @@
                 $('input[name="chkAll"]', rows).prop('checked', this.checked);                
             });
 
-            $('#result').on('click', '.deleteClass', function(event){
+            $('body').on('click', '.deleteClass', function(event){
 
                 event.preventDefault();
                 var id = $(this).data("id");

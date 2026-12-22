@@ -124,122 +124,7 @@
                             <th>Action</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach($roles as $role)
-                            @php
-                                $isActive = strtoupper((string) $role->isActive) === 'Y';
-                                $isRestrictedRole = in_array($role->name, $restrictedRoleNames, true);
-                                $isProtectedRole = in_array($role->name, $protectedRoleNames, true);
-                                $showEdit = $canUpdate && !$isProtectedRole;
-                                $showDelete = $canDelete && !$isProtectedRole && !$isRestrictedRole;
-                                $showSwitch = $canUpdate && !$isProtectedRole;
-                                $showClone = $canClone;
-                                $hasRowAction = $showClone || (!$isRestrictedRole && $showEdit) || (!$isRestrictedRole && $canAccessRights) || (!$isRestrictedRole && $showDelete);
-
-                                $roleCoverageStats = \App\Support\RbacAccess::coverage($role->permissions->pluck('name')->all());
-                                $roleGrantedCount = $roleCoverageStats['granted'];
-                                $roleCoverage = $roleCoverageStats['percentage'];
-                                $roleComponentCount = $roleCoverageStats['covered_components'];
-                                $roleUserCounts = $userCounts[$role->id] ?? ['active' => 0, 'inactive' => 0];
-                            @endphp
-                            <tr>
-                                <td>
-                                    <div class="hope-role-name">
-                                        <span class="hope-role-avatar{{ $isProtectedRole ? ' is-system' : '' }}">{{ strtoupper(substr($role->name, 0, 1)) }}</span>
-                                        <div class="hope-role-name-text">
-                                            <strong>{{ $role->name }}</strong>
-                                            <small>{{ $isProtectedRole ? 'System role' : 'Custom role' }}</small>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="hope-role-desc">{{ $role->description ?: 'No description' }}</span>
-                                </td>
-                                <td>
-                                    <div class="hope-role-coverage">
-                                        <div class="hope-role-coverage-top">
-                                            <strong>{{ $roleGrantedCount }}</strong>
-                                            <span>/ {{ $totalGrantable }} permissions</span>
-                                        </div>
-                                        <div class="hope-role-progress" role="presentation">
-                                            <span style="width: {{ $roleCoverage }}%"></span>
-                                        </div>
-                                        <small>{{ $roleComponentCount }} of {{ $totalRbacComponents }} components &middot; {{ $roleCoverage }}%</small>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="hope-role-users">
-                                        <div class="hope-role-user-stats">
-                                            @if($canViewUsers)
-                                                <a href="{{ route('viewuser', ['role' => $role->id, 'status' => 'Y']) }}" class="hope-role-user-stat is-active" title="View active users for {{ $role->name }}">
-                                                    <strong>{{ $roleUserCounts['active'] }}</strong> Active
-                                                </a>
-                                                <a href="{{ route('viewuser', ['role' => $role->id, 'status' => 'N']) }}" class="hope-role-user-stat is-inactive" title="View inactive users for {{ $role->name }}">
-                                                    <strong>{{ $roleUserCounts['inactive'] }}</strong> Inactive
-                                                </a>
-                                            @else
-                                                <span class="hope-role-user-stat is-active"><strong>{{ $roleUserCounts['active'] }}</strong> Active</span>
-                                                <span class="hope-role-user-stat is-inactive"><strong>{{ $roleUserCounts['inactive'] }}</strong> Inactive</span>
-                                            @endif
-                                        </div>
-                                        @if($canViewUsers)
-                                            <a href="{{ route('viewuser', ['role' => $role->id]) }}" class="hope-role-users-link" title="View all users for {{ $role->name }}">
-                                                View all users <i class="fa fa-arrow-right"></i>
-                                            </a>
-                                        @endif
-                                    </div>
-                                </td>
-                                <td>
-                                    @if($showSwitch)
-                                        <label class="hope-status-switch">
-                                            <input type="checkbox" class="active-status" data-key="{{ encrypt($role->id) }}"
-                                                aria-label="Toggle active status for {{ $role->name }}"
-                                                {{ $isActive ? 'checked' : '' }}>
-                                            <span>{{ $isActive ? 'Active' : 'Inactive' }}</span>
-                                        </label>
-                                    @else
-                                        <span class="hope-status-pill {{ $isActive ? 'is-active' : 'is-inactive' }}">
-                                            <i class="fa {{ $isActive ? 'fa-check-circle' : 'fa-minus-circle' }}"></i>
-                                            {{ $isActive ? 'Active' : 'Inactive' }}
-                                        </span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if($hasRowAction)
-                                        <div class="hope-row-actions">
-                                            @if($showClone)
-                                                <form class="hope-clone-form" method="POST" action="{{ route('role.clone') }}">
-                                                    @csrf
-                                                    <input type="hidden" name="role_id" value="{{ encrypt($role->id) }}">
-                                                    <button type="submit" class="btn btn-default" title="Copy this role and its permissions into a new role">
-                                                        <i class="fa fa-files-o"></i> Clone
-                                                    </button>
-                                                </form>
-                                            @endif
-                                            @if(!$isRestrictedRole && $showEdit)
-                                                <a href="{{ route('role.edit', encrypt($role->id)) }}" class="btn btn-default">
-                                                    <i class="fa fa-pencil"></i> Edit
-                                                </a>
-                                            @endif
-                                            @if(!$isRestrictedRole && $canAccessRights)
-                                                <a href="{{ route('role.viewaccessright', encrypt($role->id)) }}" class="btn btn-info">
-                                                    <i class="fa fa-key"></i> Access Rights
-                                                </a>
-                                            @endif
-                                            @if(!$isRestrictedRole && $showDelete)
-                                                <button class="btn btn-danger deleteSystemRole" data-id="{{ encrypt($role->id) }}"
-                                                    type="button">
-                                                    <i class="fa fa-trash"></i> Delete
-                                                </button>
-                                            @endif
-                                        </div>
-                                    @else
-                                        <span class="hope-role-protected"><i class="fa fa-lock"></i> Protected</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
+                    
                 </table>
             </div>
         </div>
@@ -303,21 +188,30 @@
         }
 
         var table = $('#result').DataTable({
-            "paging": true,
-            "ordering": false,
-            "info": true,
-            "searching": true,
-            "pagingType": "simple_numbers",
-            "lengthMenu": [10, 25, 50, 75, 100],
-            "lengthChange": true,
-            "pageLength": 10,
-            "language": {
-                "paginate": {
-                    "next": ">",
-                    "previous": "<"
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'role']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
                 }
-            }
-        });
+            });
 
         $('body').on('click', '.deleteSystemRole', function(event) {
             event.preventDefault();

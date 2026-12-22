@@ -1,17 +1,29 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Create Academic Activity Type</span>
-    </h1>
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-plus-circle"></i> Create Academic Activity Type</span></h1>
+    <p class="hope-page-subtitle">Add an academic activity type with its description and display order.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-tags"></i>Academic Calendar</span>
+        <span><i class="fa fa-asterisk"></i>Required fields marked *</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
 <div class="row">
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page hope-preset-form-page">
+        <div class="box hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-tags"></i> Academic activity type details</h3>
+                    <p class="hope-card-subtitle">Enter the name, description and display order for this activity type.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-plus"></i> New activity type</span>
+            </div>
             <form role="form" id="createActivityTypeForm">
                 @csrf
-                <div class="box-body">
+                <div class="box-body hope-preset-body">
                     <div class="row">
                         <div class="col-sm-6 form-group">
                             <label>Academic Activity Type Name</label><span class="text-red">*</span>
@@ -28,14 +40,14 @@
                                     <option value="{{ $index }}">{{ $index }}</option>
                                 @endfor
                             </select>
-                         </div>
+                        </div>
                     </div>
                     <div class="row">
                         <div class="col-md-12 form-group">
-                            <div class="pull-right">
-                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createActivityType"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                                <a href="{{ route('createacttype') }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                                <a href="{{ route('viewacttype') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                            <div class="hope-preset-form-footer">
+                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createActivityType"> Save</button>
+                                <a href="{{ route('createacttype') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                                <a href="{{ route('viewacttype') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                             </div>
                         </div>
                     </div>

@@ -5,13 +5,67 @@
     </h1>
 @endsection
 @section('content')
+<style type="text/css">
+    .schedule-scroll {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        border: 1px solid #e5eaf2;
+        border-radius: 10px;
+        background: #fff;
+    }
+
+    .schedule-scroll:focus {
+        outline: 2px solid #3a57e8;
+        outline-offset: 2px;
+    }
+
+    #divSchedular .schedule-scroll .table {
+        min-width: 820px;
+        margin: 0;
+    }
+
+    #divSchedular .schedule-scroll .table > thead > tr > th:first-child,
+    #divSchedular .schedule-scroll .table > tbody > tr > td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background: #f8f9fc;
+        box-shadow: 2px 0 4px rgba(32, 45, 80, 0.06);
+    }
+
+    #divSchedular .schedule-scroll .table > tbody > tr > td:first-child {
+        background: #fff;
+        vertical-align: top;
+        white-space: nowrap;
+    }
+
+    .schedule-scroll-hint {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin: 0 0 10px;
+        color: #7a8699;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .schedule-scroll-hint.is-visible {
+        display: flex;
+    }
+</style>
 <div class="row">
 	<div class="col-md-12">
 		<div class="box box-primary">
 			<div class="box-body hope-scheduler-body">
 				<div class="row" id="divSchedular">
 					<div class="col-md-12">
-						<table class="table table-striped table-bordered">
+						<p class="schedule-scroll-hint" id="scheduleScrollHint"><i class="fa fa-arrows-h"></i> Scroll sideways to see all days.</p>
+<div class="schedule-scroll" id="scheduleScroll" tabindex="0" role="region" aria-label="Timetable schedule. Scroll sideways to see all days.">
+<table class="table table-striped table-bordered">
 							<thead>
 								<tr>
 									<th class="text-center">Time / Day</th>
@@ -138,10 +192,24 @@
 								@endforeach
 							</tbody>
 						</table>
+</div>
 					</div>
 				</div>
 			</div>
 		</div>
 	</div>
 </div>
+@endsection
+@section('scripts')
+<script type="text/javascript">
+    function updateScheduleScrollHint(){
+        var scroller = document.getElementById('scheduleScroll');
+        var hint = document.getElementById('scheduleScrollHint');
+        if (!scroller || !hint) return;
+        hint.classList.toggle('is-visible', scroller.scrollWidth > scroller.clientWidth + 1);
+    }
+
+    updateScheduleScrollHint();
+    window.addEventListener('resize', updateScheduleScrollHint);
+</script>
 @endsection

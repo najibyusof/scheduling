@@ -1,10 +1,24 @@
 @extends('layouts.master')
-@section('contentHeader') 
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Create Timetable</span>
-    </h1>
+@section('contentHeader')
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-plus-circle',
+    'title' => 'Create Timetable',
+    'subtitle' => 'Add a timetable with its session, campus and generation criteria.',
+    'chips' => [
+        'Timetable Management' => 'fa fa-calendar-o',
+        'Required fields marked *' => 'fa fa-asterisk',
+    ],
+])
 @endsection
 @section('content')
+@include('timetable.partials.editTimetableStyles')
+<style type="text/css">
+    .te-page > #createTimetableForm {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+</style>
 @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
 <div class="row">
     <div class="col-xs-12 text-center" id="divLoader">
@@ -12,11 +26,29 @@
             <i class="fa fa-spin fa-refresh"></i>&nbsp; Processing...
         </button>
     </div>
-    <div class="col-md-12">
-        <div class="box box-primary">
-        	<form role="form" id="createTimetableForm">
-        	@csrf
-            <div class="box-body">
+    <div class="col-md-12 hope-preset-page te-page">
+        <nav class="te-subnav" aria-label="Timetable sections">
+            <div class="te-subnav-links">
+                <a href="#te-basics" class="te-subnav-link active" data-target="te-basics"><i class="fa fa-info-circle"></i> Profile</a>
+                <a href="#te-details" class="te-subnav-link" data-target="te-details"><i class="fa fa-graduation-cap"></i> Placement</a>
+                <a href="#te-criteria" class="te-subnav-link" data-target="te-criteria"><i class="fa fa-sliders"></i> Criteria</a>
+            </div>
+            <span class="te-subnav-meta"><i class="fa fa-plus-circle"></i> New timetable setup</span>
+        </nav>
+        <form role="form" id="createTimetableForm">
+        @csrf
+        <div class="box box-primary hope-preset-card te-section" id="te-basics">
+            <div class="box-header hope-card-head">
+                <div class="te-section-head">
+                    <span class="te-section-icon"><i class="fa fa-calendar"></i></span>
+                    <div>
+                        <h3 class="te-section-title">Timetable profile</h3>
+                        <p class="te-section-subtitle">Name and description for the new timetable.</p>
+                    </div>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-plus"></i> New timetable</span>
+            </div>
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-6 form-group">
                         <label>Timetable Name</label><span class="text-red">*</span>
@@ -30,11 +62,15 @@
             </div>
         </div>
 
-        <div class="box box-warning">
-            <div class="box-body">
-                <h4 style="background-color:#f7f7f7; font-size: 18px; padding: 7px 10px; margin-top: 0;">
-                    TIMETABLE DETAILS
-                </h4>
+        <div class="box box-warning hope-preset-card te-section" id="te-details">
+            <div class="box-body hope-preset-body">
+                <div class="te-section-head te-section-head-inline">
+                    <span class="te-section-icon"><i class="fa fa-graduation-cap"></i></span>
+                    <div>
+                        <h3 class="te-section-title">Academic placement</h3>
+                        <p class="te-section-subtitle">Choose the session, campus and faculty, then confirm the active date range.</p>
+                    </div>
+                </div>
                 <div class="row">
                     <div class="col-sm-6 form-group">
                         <label>Academic Session</label><span class="text-red">*</span>
@@ -77,56 +113,66 @@
             </div>
         </div>
 
-        <div class="box box-success">
-            <div class="box-body">
-                <h4 style="background-color:#f7f7f7; font-size: 18px; padding: 7px 10px; margin-top: 0;">
-                    TIMETABLE GENERATION CRITERIA
-                </h4>
-                <div class="row">
-                    <div class="col-sm-12 form-group">
-                        <ul>
-                            <li>
-                                <input type="checkbox" id="chkSpace" name="chkSpace" style="margin-right: 10px; cursor: pointer;">
-                                <label>Slot To Space</label>
-                            </li>
-                            <li>
-                                <input type="checkbox" id="chkRandomDay" name="chkRandomDay" style="margin-right: 10px; cursor: pointer;">
-                                <label>Random Day Slotting</label>
-                            </li>
-                            <li>
-                                <input type="checkbox" id="chkRandomTime" name="chkRandomTime" style="margin-right: 10px; cursor: pointer;">
-                                <label>Random Time Slotting</label>
-                            </li>
-                            <li>
-                                <input type="checkbox" id="chkRandomSpace" name="chkRandomSpace" style="margin-right: 10px; cursor: pointer;">
-                                <label>Random Space Slotting</label>
-                            </li>
-                        </ul>
+        <div class="box box-success hope-preset-card te-section" id="te-criteria">
+            <div class="box-body hope-preset-body">
+                <div class="te-section-head te-section-head-inline">
+                    <span class="te-section-icon"><i class="fa fa-sliders"></i></span>
+                    <div>
+                        <h3 class="te-section-title">Generation criteria</h3>
+                        <p class="te-section-subtitle">Tune how the scheduler rotates days, times and rooms.</p>
                     </div>
+                </div>
+                <div class="te-criteria-grid">
+                    <label class="te-toggle-card">
+                        <input type="checkbox" id="chkSpace" name="chkSpace">
+                        <span class="te-switch"></span>
+                        <span class="te-toggle-copy"><strong>Slot to space</strong><small>Place each class into a room that fits its slot and capacity.</small></span>
+                    </label>
+                    <label class="te-toggle-card">
+                        <input type="checkbox" id="chkRandomDay" name="chkRandomDay">
+                        <span class="te-switch"></span>
+                        <span class="te-toggle-copy"><strong>Random day slotting</strong><small>Shuffle candidate days for more varied weekly layouts.</small></span>
+                    </label>
+                    <label class="te-toggle-card">
+                        <input type="checkbox" id="chkRandomTime" name="chkRandomTime">
+                        <span class="te-switch"></span>
+                        <span class="te-toggle-copy"><strong>Random time slotting</strong><small>Shuffle time slots instead of rotating them in order.</small></span>
+                    </label>
+                    <label class="te-toggle-card">
+                        <input type="checkbox" id="chkRandomSpace" name="chkRandomSpace">
+                        <span class="te-switch"></span>
+                        <span class="te-toggle-copy"><strong>Random space slotting</strong><small>Shuffle eligible rooms when assigning preferred spaces.</small></span>
+                    </label>
                 </div>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-md-12 form-group">
-                <div class="pull-right">                    
-                    <button type="submit" class="btn btn-primary btn-lg fa fa-save createTimetable"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                    <a href="{{ route('timetable.create') }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                    <a href="{{ route('timetable.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+        <div class="row te-action-row">
+            <div class="col-md-12 form-group te-action-col">
+                <div class="te-action-bar">
+                    <div class="te-action-note">
+                        <i class="fa fa-lightbulb-o"></i>
+                        <span>Review the profile and criteria, then create the timetable. You can add classes and spaces after saving.</span>
+                    </div>
+                    <div class="te-action-buttons">
+                        <button type="submit" class="btn te-btn-primary createTimetable"><i class="fa fa-save"></i> Save</button>
+                        <a href="{{ route('timetable.create') }}" class="btn te-btn-outline"><i class="fa fa-refresh"></i> Reset</a>
+                        <a href="{{ route('timetable.view') }}" class="btn te-btn-outline"><i class="fa fa-close"></i> Cancel</a>
+                    </div>
                 </div>
             </div>
         </div>
         </form>
     </div>
 </div>
-<div id="processMdl" class="modal fade" role="dialog">
+<div id="processMdl" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
             <div class="modal-body">
                 <div class="row">
-                    <div class="col-xs-12 text-center" id="divLoader">
-                        <button type="button" class="btn btn-default btn-lrg ajax" style= "font-size: 150%; color: white; background-color: green">
+                    <div class="col-xs-12 text-center hope-modal-loader" id="divLoader">
+                        <button type="button" class="btn btn-default btn-lrg ajax hope-modal-loader-btn">
                             <i class="fa fa-spin fa-refresh" style="font-size: 36px"></i><br>&nbsp; Please wait, this process will take some <br>time to complete ...
                         </button>
                     </div>
@@ -141,6 +187,28 @@
     <script type="text/javascript">
         $("#divLoader").hide();
         $(document).ready(function() {
+            $('.te-subnav-link').on('click', function(e){
+                e.preventDefault();
+                var target = $(this).data('target');
+                var $section = $('#' + target);
+                $('.te-subnav-link').removeClass('active');
+                $(this).addClass('active');
+                if ($section.length){
+                    $('html, body').animate({ scrollTop: $section.offset().top - 110 }, 350);
+                }
+            });
+            var $sections = $('.te-section');
+            function teUpdateSubnav(){
+                var pos = $(window).scrollTop() + 140;
+                var current = $sections.first().attr('id');
+                $sections.each(function(){
+                    if ($(this).offset().top <= pos) current = $(this).attr('id');
+                });
+                $('.te-subnav-link').removeClass('active');
+                $('.te-subnav-link[data-target="' + current + '"]').addClass('active');
+            }
+            $(window).on('scroll', teUpdateSubnav);
+
             //$('.datepicker').datepicker({
             //  autoclose: true,
             //  format: 'dd/mm/yyyy'
@@ -345,13 +413,29 @@
             }
 
             function properDateDisplay(pDate){
-                if (pDate==null) {
+                if (pDate==null || pDate==='') {
                     return "";
                 }
 
-                var arr = pDate.split(' ');
-                var arr1 = arr[0].split('-');
-                return arr1[2] + '/' + arr1[1] + '/' + arr1[0];
+                var value = String(pDate);
+                var plain = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                if (plain) {
+                    return plain[3] + '/' + plain[2] + '/' + plain[1];
+                }
+
+                var parsed = new Date(value);
+                if (!isNaN(parsed.getTime())) {
+                    var day = ('0' + parsed.getDate()).slice(-2);
+                    var month = ('0' + (parsed.getMonth() + 1)).slice(-2);
+                    return day + '/' + month + '/' + parsed.getFullYear();
+                }
+
+                var leading = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (leading) {
+                    return leading[3] + '/' + leading[2] + '/' + leading[1];
+                }
+
+                return value;
             }
 
             // $(document).on('click','.addAllSubject', function(){

@@ -18,7 +18,7 @@
                         </div>
         				<div class="col-md-6">
         					<center>
-        						                        						<h2>Class Scheduling System</h2>
+        						                        					<h2>Class Scheduling System</h2>
                                 <h3 id="objTitle">{{ $objTitle }}</h3>
                                 <h4 id="viewResultObjTitle2">{{ $objTitle2 }}</h4>
                                 <h5 id="viewResultObjTitle3">{{ $objTitle3 }}</h5>
@@ -29,16 +29,7 @@
                 <div id="viewResult" class="row" style="margin-bottom: 20px;">
                     <div class="row">
                         <div class="col-md-6" style="font-size: 12px;">
-                            <!-- @if($objTitle2 != null) -->
-                            <!-- <div id="viewResultObjTitle2">{{ $objTitle2 }}</div> -->
-                            <!-- <p><b>Campus</b>: <span id="viewResultObjTitle2">{{ $objTitle2 }}</span></p> -->
-                            <!-- @endif -->
-                            <!-- @if($objTitle3 != null) -->
-                            <!-- <div id="viewResultObjTitle3">{{ $objTitle3 }}</div> -->
-                            <!-- <p><b>Faculty</b>: <span id="viewResultObjTitle3">{{ $objTitle3 }}</span></p> -->
-                            <!-- @endif -->
                             @if($objTitle4 != null)
-                            <!-- <div id="viewResultObjTitle3">{{ $objTitle3 }}</div> -->
                             <p><b>Lecturer</b>: <span id="viewResultObjTitle4">{{ $objTitle4 }}</span></p>
                             @endif
         				</div>
@@ -52,6 +43,10 @@
                                 <th>DAILY LIMIT (H)</th>
                                 <th>WEEKLY LIMIT (H)</th>
                                 <th>ACTUAL TEACHING (H)</th>
+                                <th>TRACK</th>
+                                <th>SESSION COUNT</th>
+                                <th>REMAINING HOURS (H)</th>
+                                <th>OVER-LIMIT</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -81,6 +76,10 @@
                                             0
                                         @endif
                                     </td>
+                                    <td>{{ $data->track ?: '-' }}</td>
+                                    <td align="center">{{ $data->session_count ?? 0 }}</td>
+                                    <td align="center">{{ number_format($data->remaining_hours ?? 0, 2) }}</td>
+                                    <td align="center">{{ ($data->over_limit ?? 'N') === 'Y' ? 'Yes' : 'No' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

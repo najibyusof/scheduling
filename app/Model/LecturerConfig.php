@@ -10,7 +10,7 @@ class LecturerConfig extends Model
     protected $primaryKey = 'lecturer_configs_id';
     protected $appends = ['encrypt_id'];
     public $incrementing = false;
-    protected $fillable=['lecturer_id','max_hour_day','max_hour_week','backtoback'];
+    protected $fillable=['lecturer_configs_id','lecturer_id','max_hour_day','max_hour_week','backtoback'];
 
     public function getEncryptIdAttribute()
 	{

@@ -90,7 +90,7 @@
 				localStorage.clear();
 			}
 
-			$('.deleteStatus').click(function(event){
+			            $('body').on('click', '.deleteStatus', function(event){
 
 				event.preventDefault();
 

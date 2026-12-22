@@ -1,8 +1,14 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Lecturer Configuration</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-pencil-square-o',
+    'title' => 'Edit Lecturer Configuration',
+    'subtitle' => 'Update teaching limits, track, rooms, subjects and block slots for this lecturer.',
+    'chips' => [
+        'Timetable Management' => 'fa fa-calendar-o',
+        'Edit existing configuration' => 'fa fa-pencil',
+    ],
+])
 @endsection
 @section('customCssImport')
     <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.6-rc.0/css/select2.min.css" rel="stylesheet" />
@@ -16,11 +22,18 @@
     @else
         <input type="hidden" id="hidStatus" value="-">
     @endif
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box box-primary hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-sliders"></i> Lecturer configuration details</h3>
+                    <p class="hope-card-subtitle">Update the lecturer limits, activities and assigned track.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-pencil"></i> Edit configuration</span>
+            </div>
             <form role="form" id="editLecturerConfigForm">
             @csrf
-            <div class="box-body">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-6 form-group">
                         <label>Lecturer Name</label><span class="text-red">*</span>
@@ -66,12 +79,12 @@
             </div>
         </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-clock-o" style="margin-right: 10px; margin-left: 10px;"></i>Lecturer Track
-        </h4>
+        <div class="hope-preset-section-head">
+            <div><h4><i class="fa fa-clock-o"></i> Lecturer Track</h4><p>Available tracks for the selected lecturer grade.</p></div>
+        </div>
 
-        <div class="box box-success">
-            <div class="box-body">
+        <div class="box box-success hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row" id="chkTracks">
                 @if( count($tracks) == 0)
                     <div class="col-sm-12">
@@ -92,18 +105,16 @@
             </div>
         </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-clock-o" style="margin-right: 10px; margin-left: 10px;"></i>Block Slot Time
-            <span class="pull-right">
-                <button type="button" class="btn btn-primary btn-sm addBlockSlot"><i class="fa fa-plus" style="margin-right: 10px;"></i>Add Block Slot</button>
-            </span>
-        </h4>
+        <div class="hope-preset-section-head">
+            <div><h4><i class="fa fa-clock-o"></i> Block Slot Time</h4><p>Add blocked times for this lecturer.</p></div>
+            <button type="button" class="btn btn-primary btn-sm addBlockSlot"><i class="fa fa-plus"></i> Add Block Slot</button>
+        </div>
 
-        <div class="box box-success">
-            <div class="box-body">
+        <div class="box box-success hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12">
-                        <table id="result" class="table table-striped">
+                        <table id="result" class="table table-striped table-hover hope-preset-table">
                             <thead>
                                 <tr>
                                     <th>Day</th>
@@ -131,18 +142,19 @@
             </div>
         </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-book" style="margin-right: 10px; margin-left: 10px;"></i>Course List
-            <span class="pull-right">
-                <button type="button" class="btn btn-primary btn-sm addSubject"><i class="fa fa-plus" style="margin-right: 10px;"></i>Add Course</button>
-            </span>
-        </h4>
+        <div class="hope-preset-section-head">
+            <div>
+                <h4><i class="fa fa-book"></i> Course List</h4>
+                <p>Courses that this lecturer can teach.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm addSubject"><i class="fa fa-plus"></i> Add Course</button>
+        </div>
 
-        <div class="box box-danger">
-            <div class="box-body">
+        <div class="box box-danger hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12">
-                        <table id="result2" class="table table-striped">
+                        <table id="result2" class="table table-striped table-hover hope-preset-table">
                             <thead>
                                 <tr>
                                     <th>Course</th>
@@ -163,18 +175,19 @@
             </div>
         </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-bookmark" style="margin-right: 10px; margin-left: 10px;"></i>Request to have specific room
-            <span class="pull-right">
-                <button type="button" class="btn btn-primary btn-sm addRoom"><i class="fa fa-plus" style="margin-right: 10px;"></i>Add Room</button>
-            </span>
-        </h4>
+        <div class="hope-preset-section-head">
+            <div>
+                <h4><i class="fa fa-bookmark"></i> Request to have specific room</h4>
+                <p>Rooms that this lecturer prefers to use.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm addRoom"><i class="fa fa-plus"></i> Add Room</button>
+        </div>
 
-        <div class="box box-warning">
-            <div class="box-body">
+        <div class="box box-warning hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12">
-                        <table id="result1" class="table table-striped">
+                        <table id="result1" class="table table-striped table-hover hope-preset-table">
                             <thead>
                                 <tr>
                                     <th>Room</th>
@@ -195,15 +208,16 @@
             </div>
         </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-calendar" style="margin-right: 10px; margin-left: 10px;"></i>Lecturer Timetable
-            <span class="pull-right">
-                <button type="button" class="btn btn-primary btn-sm exportTimetable"><i class="fa fa-plus" style="margin-right: 10px;"></i>Export to PDF</button>
-            </span>
-        </h4>
+        <div class="hope-preset-section-head">
+            <div>
+                <h4><i class="fa fa-calendar"></i> Lecturer Timetable</h4>
+                <p>View the timetable for this lecturer.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm exportTimetable"><i class="fa fa-plus"></i> Export to PDF</button>
+        </div>
 
-        <div class="box box-warning">
-            <div class="box-body">
+        <div class="box box-warning hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12">
                         <div id='calendar'></div>
@@ -212,28 +226,21 @@
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-md-12 form-group">
-                <div class="pull-right">
-                    <button type="submit" class="btn btn-primary btn-lg fa fa-save editLecturerConfig"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                    <a href="{{ route('lecturerconfig.edit',encrypt($lecturerconfigs->lecturer_configs_id)) }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                    <a href="{{ route('lecturerconfig.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
-                </div>
-            </div>
+        <div class="hope-preset-form-footer">
+            <button type="submit" class="btn btn-primary btn-lg fa fa-save editLecturerConfig"> Save</button>
+            <a href="{{ route('lecturerconfig.edit',encrypt($lecturerconfigs->lecturer_configs_id)) }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+            <a href="{{ route('lecturerconfig.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
         </div>
         </form>
     </div>
 </div>
 
 <!-- Modal -->
-<div id="addMdl" class="modal fade" role="dialog">
+<div id="addMdl" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title" id="addMdlHeader">Choose Room</h4>
-            </div>
+            @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-building-o', 'titleId' => 'addMdlHeader', 'title' => 'Choose Room', 'subtitle' => 'Add a preferred room and give a reason for the request.'])
             <div class="modal-body" id="addMdl_body">
 
             </div>
@@ -245,14 +252,11 @@
     </div>
 </div>
 
-<div id="addMdl1" class="modal fade" role="dialog">
+<div id="addMdl1" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title" id="addMdlHeader1">Choose Course</h4>
-            </div>
+            @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-book', 'titleId' => 'addMdlHeader1', 'title' => 'Choose Course', 'subtitle' => 'Add a course and class activity for this lecturer.'])
             <div class="modal-body" id="addMdl_body1">
 
             </div>
@@ -264,14 +268,11 @@
     </div>
 </div>
 
-<div id="addMdl2" class="modal fade" role="dialog">
+<div id="addMdl2" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title" id="addMdlHeader1">Choose Block Slot Time</h4>
-            </div>
+            @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-clock-o', 'titleId' => 'addMdlHeader1', 'title' => 'Choose Block Slot Time', 'subtitle' => 'Block a day or time range for this lecturer.'])
             <div class="modal-body" id="addMdl_body2">
 
             </div>
@@ -283,14 +284,11 @@
     </div>
 </div>
 
-<div id="addMdl3" class="modal fade" role="dialog">
+<div id="addMdl3" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title" id="addMdlHeader3">Edit Block Slot</h4>
-            </div>
+            @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-pencil-square-o', 'titleId' => 'addMdlHeader3', 'title' => 'Edit Block Slot', 'subtitle' => 'Update the blocked day and time range.'])
             <div class="modal-body" id="addMdl_body3">
 
             </div>
@@ -674,7 +672,8 @@
                     }
                 ],
                 'ordering' : false,
-                "paging":   false,
+                "paging":   true,
+                "pageLength": 10,
                 "info":   false,
                 "searching": false,
             });
@@ -707,7 +706,8 @@
                     }
                 ],
                 'ordering' : false,
-                "paging":   false,
+                "paging":   true,
+                "pageLength": 10,
                 "info":   false,
                 "searching": false,
             });
@@ -740,7 +740,8 @@
                     }
                 ],
                 'ordering' : false,
-                "paging":   false,
+                "paging":   true,
+                "pageLength": 10,
                 "info":   false,
                 "searching": false,
             });

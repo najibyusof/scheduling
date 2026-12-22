@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; View Schedule</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-calendar',
+    'title' => 'View Schedule',
+    'subtitle' => 'View the generated timetable schedule for rooms, courses and classes.',
+    'chips' => ['Timetable Management' => 'fa fa-calendar-o'],
+])
 @endsection
 @section('content')
 <style type="text/css">
@@ -11,42 +14,199 @@
     }
 
     .dvstyle {
-        padding: 5px 5px 5px 5px;
+        padding: 4px;
         text-align: center;
         border-style: solid;
-        margin: 2px 2px 2px 2px;
+        margin: 1px;
+        font-size: 11.5px;
         font-weight: bold;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .timetable-legend {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px 18px;
+        margin: 0 0 16px;
+        padding: 10px 12px;
+        border: 1px solid #eef1f6;
+        border-radius: 10px;
+        background: #fafbfd;
+    }
+
+    .timetable-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #475467;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .timetable-legend-swatch {
+        display: inline-block;
+        width: 26px;
+        height: 16px;
+        border-radius: 3px;
+        flex: 0 0 auto;
+    }
+
+    .timetable-scroll {
+        --slot-width: 80px;
+        --day-width: 92px;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        border: 1px solid #e5eaf2;
+        border-radius: 10px;
+        background: #fff;
+    }
+
+    .timetable-scroll:focus {
+        outline: 2px solid #3a57e8;
+        outline-offset: 2px;
+    }
+
+    #divSchedular .timetable-grid {
+        width: calc(var(--day-width) + var(--slot-count) * var(--slot-width));
+        min-width: 100%;
+        margin: 0;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    #divSchedular .timetable-grid col.timetable-day-col {
+        width: var(--day-width);
+    }
+
+    #divSchedular .timetable-grid col.timetable-slot-col {
+        width: var(--slot-width);
+    }
+
+    #divSchedular .timetable-grid > thead > tr > th {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        padding: 8px 4px;
+        background: #f8f9fc;
+        color: #5a6480;
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    #divSchedular .timetable-grid > tbody > tr > th,
+    #divSchedular .timetable-grid > tbody > tr > td {
+        padding: 4px;
+        border: 1px solid #dfe5ef;
+        vertical-align: top;
+    }
+
+    #divSchedular .timetable-grid > thead > tr > th:first-child,
+    #divSchedular .timetable-grid > tbody > tr > th:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        width: var(--day-width);
+        min-width: var(--day-width);
+        background: #f8f9fc;
+        box-shadow: 2px 0 4px rgba(32, 45, 80, 0.06);
+    }
+
+    #divSchedular .timetable-grid > thead > tr > th:first-child {
+        z-index: 4;
+    }
+
+    #divSchedular .timetable-grid > tbody > tr > th:first-child {
+        padding-top: 12px;
+        color: #344054;
+        font-size: 12px;
+        font-weight: 700;
+        text-align: center;
+        vertical-align: top;
+    }
+
+    .timetable-scroll-hint {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin: 0 0 10px;
+        color: #7a8699;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .timetable-scroll-hint.is-visible {
+        display: flex;
+    }
+
+    @media (max-width: 767px) {
+        .timetable-scroll {
+            --slot-width: 68px;
+            --day-width: 74px;
+        }
+
+        .timetable-legend {
+            justify-content: flex-start;
+            gap: 6px 12px;
+            padding: 8px 10px;
+        }
+
+        .timetable-legend-item {
+            font-size: 11px;
+        }
+
+        .timetable-legend-swatch {
+            width: 20px;
+            height: 13px;
+        }
+
+        #divSchedular .timetable-grid > thead > tr > th,
+        #divSchedular .timetable-grid > tbody > tr > td {
+            padding: 5px;
+        }
+
+        #divSchedular .timetable-grid > tbody > tr > th:first-child {
+            font-size: 11px;
+        }
+
+        .dvstyle {
+            padding: 4px;
+            margin: 1px;
+            font-size: 11px;
+        }
     }
 </style>
 <div class="row">
-	<div class="col-md-12">
-		<div class="box box-primary">
-			<div class="box-body hope-scheduler-body">
-				<div class="row" id="divSchedular"><br><br>
+	<div class="col-md-12 hope-preset-page">
+		<div class="box box-primary hope-preset-card">
+			<div class="box-header hope-card-head">
+				<div>
+					<h3 class="box-title"><i class="fa fa-calendar"></i> Schedule preview</h3>
+					<p class="hope-card-subtitle">Generated timetable layout with room, course, activity, group and lecturer details.</p>
+				</div>
+				<span class="hope-preset-badge"><i class="fa fa-eye"></i> Schedule</span>
+			</div>
+			<div class="box-body hope-preset-body hope-scheduler-body">
+				<div class="row" id="divSchedular">
 					<div class="col-md-12">
-                        <div style="overflow:auto">
-                            <div class="row">
-                                <center>
-                                <table cellspacing="1" cellpadding="5" border="0">
-                                    <tr>
-                                        <td style="background-color:blue; width:50px;">&nbsp;</td>
-                                        <td style="padding: 5px 20px 5px 5px">Room Code</td>
-                                        <td style="background-color:brown; width:50px;">&nbsp;</td>
-                                        <td style="padding: 5px 20px 5px 5px">Course Name</td>
-                                        <td style="background-color:black; width:50px;">&nbsp;</td>
-                                        <td style="padding: 5px 20px 5px 5px">Class Activity</td>
-                                        <td style="background-color:darkgreen; width:50px;">&nbsp;</td>
-                                        <td style="padding: 5px 20px 5px 5px">Group Name</td>
-                                        <td style="background-color:indigo; width:50px;">&nbsp;</td>
-                                        <td style="padding: 5px 20px 5px 5px">Lecturer Name</td>
-                                    </tr>
-                                </table>
-                                </center>
-                            </div><br><br>
-                            <div class="row" id="mainResult">
-
-                            </div>
-                            
+                        <div class="timetable-legend" aria-label="Schedule legend">
+                            <span class="timetable-legend-item"><span class="timetable-legend-swatch" style="background-color:blue"></span>Room Code</span>
+                            <span class="timetable-legend-item"><span class="timetable-legend-swatch" style="background-color:brown"></span>Course Name</span>
+                            <span class="timetable-legend-item"><span class="timetable-legend-swatch" style="background-color:black"></span>Class Activity</span>
+                            <span class="timetable-legend-item"><span class="timetable-legend-swatch" style="background-color:darkgreen"></span>Group Name</span>
+                            <span class="timetable-legend-item"><span class="timetable-legend-swatch" style="background-color:indigo"></span>Lecturer Name</span>
+                        </div>
+                        <p class="timetable-scroll-hint" id="timetableScrollHint"><i class="fa fa-arrows-h"></i> Scroll sideways to see all times.</p>
+                        <div class="timetable-scroll" id="timetableScroll" tabindex="0" role="region" aria-label="Timetable schedule. Scroll sideways to see all times.">
+                            <div id="mainResult"></div>
                         </div>
 					</div>
 				</div>
@@ -93,11 +253,16 @@
         var x=0;        
         var c = 0;
         // console.log(arrdata);
-        result += '<table cellspacing="0" cellpadding="0" border="1" style="width:2000px; table-layout : fixed; margin-left: 15px">';
-        result += '<thead><tr">';
-        result += '<th style="text-align:center; width: 100px;">Day / Time</th>';
+        result += '<table class="timetable-grid" cellspacing="0" cellpadding="0" border="0" style="--slot-count:' + slots.length + '">';
+        result += '<colgroup><col class="timetable-day-col">';
         for (var j=0; j<slots.length; j++){
-            result += '<th style="text-align:center; width: 100px">' + (slots[j].start_time).substring(0,5) + '<br/>' + (slots[j].end_time).substring(0,5) + '</th>';
+            result += '<col class="timetable-slot-col">';
+        }
+        result += '</colgroup>';
+        result += '<thead><tr>';
+        result += '<th>Day / Time</th>';
+        for (var j=0; j<slots.length; j++){
+            result += '<th>' + (slots[j].start_time).substring(0,5) + '<br/>' + (slots[j].end_time).substring(0,5) + '</th>';
         }
         result += '</tr></thead><tbody>';
         var rowCount = 0;
@@ -174,7 +339,17 @@
             var arr = arrRow[r].split(',');
             document.getElementById(arr[0]).rowSpan = arr[1]; 
         }
+        updateTimetableScrollHint();
     }
+
+    function updateTimetableScrollHint(){
+        var scroller = document.getElementById('timetableScroll');
+        var hint = document.getElementById('timetableScrollHint');
+        if (!scroller || !hint) return;
+        hint.classList.toggle('is-visible', scroller.scrollWidth > scroller.clientWidth + 1);
+    }
+
+    window.addEventListener('resize', updateTimetableScrollHint);
 
     function checkDayNotProcess(dayID){
         var arrdata = arrdatas[0];

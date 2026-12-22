@@ -42,7 +42,8 @@
                 </div>
             </div>
 	        <div class="box-body">
-	        	<table id="result" class="table table-striped table-hover hope-preset-table">
+	          <div class="hope-preset-table-wrap">
+	        	<table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact">
 					<thead>
 				      <tr>
 				      	<th>Teaching & Learning Name</th>
@@ -51,44 +52,14 @@
 	    				<th>Class Activity</th>
 	    				<th>Slot Require</th>
                         @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-                            <th>Teaching & Learning Status</th>
+                            <th>Status</th>
                         @endif
 	    				<th>Action</th>
 				      </tr>
 				    </thead>
-				    <tbody>
-				    	@foreach($teachinglearning as $teachinglearning)
-	    				<tr>
-	    					<td>{{ $teachinglearning->name }}</td>
-                            <td>{{ $teachinglearning->description }}</td>
-	    					<td>{{ optional($teachinglearning)->slot_duration }}</td>
-	    					<td>{{ $teachinglearning->activity->name }}</td>
-                            <td>{{ $teachinglearning->slot_require }}</td>
-                            @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-                                <td>
-                                    <label class="hope-status-switch"><input type="checkbox" id="active_status" class="active-status" data-key="{{ encrypt($teachinglearning->id) }}" name="active_status" {{ $teachinglearning->isActive=="Y"? 'checked':'' }}><span>{{ strtoupper((string) $teachinglearning->isActive) === 'Y' ? 'Active' : 'Inactive' }}</span></label>
-                                </td>
-                            @endif
-						    <td>
-                                @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-                                    <a href="{{ route('teachinglearning.edit',encrypt($teachinglearning->id)) }}" class="btn btn-default">
-                                        <span class="btn-label">
-                                            <i class="fa fa-pencil"></i>
-                                        </span>Edit
-                                    </a>
-                                @endif
-                                @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model->sub_components))
-                                    <button class="btn btn-danger deleteTeachingLearning" data-id="{{ encrypt($teachinglearning->id) }}" type="button">
-                                        <span class="btn-label">
-                                            <i class="fa fa-trash"></i>
-                                        </span>Delete
-                                    </button>
-                                @endif
-						    </td>
-					    </tr>
-				    	@endforeach
-				    </tbody>
+				    
 				</table>
+	          </div>
 	        </div>
         </div>
 	 </div>
@@ -108,26 +79,31 @@
 				$("#hidStatus").val("-");
 			}
 
-            var table = $('#result').DataTable( {
-	            "aaSorting": [0, 'desc'],
-	            "paging":   true,
-	            "ordering": true,
-	            "info":     true,
-	            "searching" : true,
-	            "columnDefs": [
-	                { "orderable": false, "targets": [] }
-	            ],
-	            "pagingType": "simple_numbers",
-	            "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-	            "lengthChange": true ,
-	            "pageLength" : 10 ,
-	            "language": {
-	                "paginate": {
-	                    "next": ">",
-	                    "previous" : "<"
-	                }
-            	}
-        	});
+            var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'teachinglearning']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
+                }
+            });
 
 			$('#result').on('click', '.deleteTeachingLearning', function(event){
 				event.preventDefault();

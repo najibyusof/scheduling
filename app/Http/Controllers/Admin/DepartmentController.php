@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use App\Http\Controllers\Controller;
-use App\Model\Department;
+use App\Model\Zone;
+use App\Model\ZoneCampus;
 use App\Model\Campus;
-use Validator;
 use Carbon\Carbon;
 
 class DepartmentController extends Controller
@@ -18,31 +19,16 @@ class DepartmentController extends Controller
      */
     public function index(Request $request)
     {
-        $departments = Department::all();
-
         if ($request->isMethod('POST')) {
-            $departments = Department::when($request->campusname, function ($query) use ($request) {
-                return $query->whereHas('campus', function ($que) use ($request) {
-                    return $que->where('name', 'LIKE', "%" . $request->campusname . "%");
-                });
-            })->when($request->departmentcode, function ($query) use ($request) {
-                return $query->where('code', $request->departmentcode);
-            })->when($request->departmentname, function ($query) use ($request) {
-                return $query->where('name', $request->departmentname);
-            })->when($request->departmentdescription, function ($query) use ($request) {
-                return $query->where('description', $request->departmentdescription);
-            })->when($request->status, function ($query) use ($request) {
-                return $query->where('isActive', $request->status);
-            })->get();
             $formData['campusname'] = $request->campusname;
             $formData['departmentcode'] = $request->departmentcode;
             $formData['departmentname'] = $request->departmentname;
             $formData['departmentdescription'] = $request->departmentdescription;
             $formData['status'] = $request->status;
 
-            return view('department.viewDepartment',compact('departments','formData'));
+            return view('department.viewDepartment', compact('formData'));
         }
-        return view('department.viewDepartment', compact('departments'));
+        return view('department.viewDepartment');
     }
 
     /**
@@ -65,14 +51,18 @@ class DepartmentController extends Controller
     public function store(Request $request)
     {
         $validationRule = [
-            'campus' => 'required',
-            'code' => 'required|unique:campus,code',
+            'campus' => 'required|array|min:1',
+            'campus.*' => 'exists:campus,id',
+            'code' => 'required|unique:zone,code',
             'name' => 'required',
             'description' => 'required',
         ];
 
         $validationMessage = [
-            'campus.required' => 'Field campus is required',
+            'campus.required' => 'Select at least one campus',
+            'campus.array' => 'Invalid campus selection',
+            'campus.min' => 'Select at least one campus',
+            'campus.*.exists' => 'Selected campus does not exist',
             'code.required' => 'Field code is required',
             'code.unique' => 'Code already exist',
             'name.required' => 'Field name is required',
@@ -81,12 +71,20 @@ class DepartmentController extends Controller
 
         $this->validate($request, $validationRule, $validationMessage);
 
-        $department = new Department;
+        $department = new Zone;
         $department->code = $request->code;
         $department->name = $request->name;
         $department->description = $request->description;
-        $department->campus_id = $request->campus;
         $department->save();
+
+        $selectedCampusIds = array_values(array_unique(array_map('intval', (array) $request->campus)));
+        foreach ($selectedCampusIds as $campusId) {
+            $zoneCampus = new ZoneCampus;
+            $zoneCampus->zone_id = $department->id;
+            $zoneCampus->campus_id = $campusId;
+            $zoneCampus->save();
+        }
+
         session(['successStatus' => 'Successfully create department']);
         return response()->json(array('success' => true));
     }
@@ -110,7 +108,10 @@ class DepartmentController extends Controller
      */
     public function edit($id)
     {
-        $departments = Department::find(decrypt($id));
+        $departments = Zone::with('zonecampus')->find(decrypt($id));
+        if (!$departments) {
+            abort(404);
+        }
         $campuses = Campus::all();
         return view('department.editDepartment', compact('departments','campuses'));
     }
@@ -124,15 +125,20 @@ class DepartmentController extends Controller
      */
     public function update(Request $request, $id)
     {
+        $zoneId = decrypt($id);
         $validationRule = [
-            'campus' => 'required',
-            'code' => 'required|unique:campus,code',
+            'campus' => 'required|array|min:1',
+            'campus.*' => 'exists:campus,id',
+            'code' => 'required|unique:zone,code,'.$zoneId,
             'name' => 'required',
             'description' => 'required',
         ];
 
         $validationMessage = [
-            'campus.required' => 'Field campus is required',
+            'campus.required' => 'Select at least one campus',
+            'campus.array' => 'Invalid campus selection',
+            'campus.min' => 'Select at least one campus',
+            'campus.*.exists' => 'Selected campus does not exist',
             'code.required' => 'Field code is required',
             'code.unique' => 'Code already exist',
             'name.required' => 'Field name is required',
@@ -141,12 +147,32 @@ class DepartmentController extends Controller
 
         $this->validate($request, $validationRule, $validationMessage);
 
-        $department = Department::find(decrypt($id));
+        $department = Zone::find($zoneId);
+        if (!$department) {
+            abort(404);
+        }
         $department->code = $request->code;
         $department->name = $request->name;
         $department->description = $request->description;
-        $department->campus_id = $request->campus;
         $department->save();
+
+        $selectedCampusIds = array_values(array_unique(array_map('intval', (array) $request->campus)));
+        $existingCampusIds = ZoneCampus::where('zone_id', $department->id)
+            ->pluck('campus_id')
+            ->map(function ($campusId) { return (int) $campusId; })
+            ->all();
+
+        ZoneCampus::where('zone_id', $department->id)
+            ->whereNotIn('campus_id', $selectedCampusIds)
+            ->delete();
+
+        foreach (array_diff($selectedCampusIds, $existingCampusIds) as $campusId) {
+            $zoneCampus = new ZoneCampus;
+            $zoneCampus->zone_id = $department->id;
+            $zoneCampus->campus_id = $campusId;
+            $zoneCampus->save();
+        }
+
         session(['successStatus' => 'Successfully update department']);
         return response()->json(array('success' => true));
     }
@@ -154,13 +180,18 @@ class DepartmentController extends Controller
     /**
      * Remove the specified resource from storage.
      *
-     * @param  int  $id
+     * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
     public function destroy(Request $request)
     {
         try {
-            $department = Department::find(decrypt($request->id));
+            $zoneId = decrypt($request->id);
+            ZoneCampus::where('zone_id', $zoneId)->delete();
+            $department = Zone::find($zoneId);
+            if (!$department) {
+                abort(404);
+            }
             $department->delete();
             session(['successStatus' => 'Successfully remove department']);
             return response()->json(array('success' => true));
@@ -179,12 +210,14 @@ class DepartmentController extends Controller
      * Update the status resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
      * @return \Illuminate\Http\Response
      */
     public function updateStatus(Request $request)
     {
-        $department = Department::find(decrypt($request->id));
+        $department = Zone::find(decrypt($request->id));
+        if (!$department) {
+            abort(404);
+        }
 
         $department->isActive = $request->status;
 

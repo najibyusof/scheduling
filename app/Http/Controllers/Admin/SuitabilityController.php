@@ -16,9 +16,8 @@ class SuitabilityController extends Controller
      */
     public function index()
     {
-        $suitabilities = Suitability::all();
         $model = 'suitability';
-        return view('suitability.viewSuitability', compact('suitabilities','model'));
+        return view('suitability.viewSuitability', compact('model'));
     }
 
     /**

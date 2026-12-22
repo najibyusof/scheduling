@@ -93,7 +93,7 @@
         </div>
         <div class="box-body hope-preset-body">
             <div class="hope-preset-table-wrap">
-                <table id="result" class="table table-striped table-hover hope-preset-table"></table>
+                <table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact"></table>
             </div>
         </div>
     </div>
@@ -171,7 +171,11 @@
                 {
                     "data": "subject", "title":"Course",
                     "render":  function ( data, type, row, meta ) {
-                        return data.subject_code + " - " + data.subject_name;
+                        if (data) {
+                            return data.subject_code + " - " + data.subject_name;
+                        } else {
+                            return 'N/A';
+                        }
                     },
                 },
                 {   "data": "group_name", "title":"Student Groups Code" },
@@ -197,7 +201,7 @@
                 },
                 {   "data": "studymode.study_mode_name", "title":"Study Mode" },
                 {   "data": "capacity", "title":"Capacity" },
-                {   "data": "isActive", "title":"Group Status",
+                {   "data": "isActive", "title":"Status",
                     "render":  function ( data, type, row, meta ) {
                         var status = 'checked';
                         if (data=='N'){
@@ -214,10 +218,14 @@
                     "data": "id", "title": "Action", "orderable": false,
                     "render": function ( data, type, row, meta ) {
                         $row = '';
+                        if(row["update_permission"] == true || row["delete_permission"] == true)
+                            $row += '<div class="hope-row-actions">';
                         if(row["update_permission"] == true)
-                            $row += '<button type="button" class="btn btn-default btn-sm editGroup" data-id="' + row["encrypt_id"] + '"><i class="fa fa-pencil"></i> Edit</button>' + "&nbsp;";
+                            $row += '<button type="button" class="btn btn-default btn-sm editGroup" data-id="' + row["encrypt_id"] + '"><i class="fa fa-pencil"></i> Edit</button>';
                         if(row["delete_permission"] == true)
-                            $row += '<button type="button" class="btn btn-danger btn-sm deleteGroup"  data-id="'+ row["encrypt_id"] + '"><i class="fa fa-trash"></i> Delete</button>' + "&nbsp;";
+                            $row += '<button type="button" class="btn btn-danger btn-sm deleteGroup"  data-id="'+ row["encrypt_id"] + '"><i class="fa fa-trash"></i> Delete</button>';
+                        if(row["update_permission"] == true || row["delete_permission"] == true)
+                            $row += '</div>';
                         return $row;
                     }, "width": "100px",
                 }
@@ -234,7 +242,7 @@
             window.location.href = "/admin/group/edit/" + id;
         });
 
-        $('#result').on('click', '.deleteGroup', function(event){
+        $('body').on('click', '.deleteGroup', function(event){
 
             event.preventDefault();
 
@@ -261,8 +269,9 @@
                         success: function(response) {
                             window.location.href = '{{ route('group.view') }}';
                         },
-                        error: function(response) {
-                            toastr.error('Data not deleted. Please contact administrator for further assistance.', 'Error!');
+                        error: function(jqXhr, json, errorThrown) {
+                            var errors = jqXhr.responseJSON;
+                            toastr.error((errors && errors.message) ? errors.message : 'Data not deleted.', 'Failure!');
                         }
                     });
                 }

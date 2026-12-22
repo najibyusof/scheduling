@@ -240,7 +240,8 @@
                     }
                 ],
                 'ordering' : false,
-                "paging":   false,
+                "paging":   true,
+                "pageLength": 10,
                 "info":   false,
             });
         });

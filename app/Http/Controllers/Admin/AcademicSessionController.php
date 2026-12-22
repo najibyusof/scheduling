@@ -18,7 +18,6 @@ class AcademicSessionController extends Controller
     public function view(Request $request)
     {
         $academicsessions = AcademicSession::all();
-        $lecturerweeks = LecturerWeek::select('academic_session_id')->groupBy('academic_session_id')->get();
         $groups = AcademicSessionGroup::all();
         $model = Models::where('sub_components','academicsession')->first();
         if ($request->isMethod('POST')) {
@@ -39,9 +38,9 @@ class AcademicSessionController extends Controller
             $formData['description']=$request->description;
             $formData['group']=$request->group;
             $formData['status']=$request->status;
-        	return view('academicsession.viewAcademicSession',compact('academicsessions','groups','lecturerweeks','model','formData'));
+        	return view('academicsession.viewAcademicSession',compact('academicsessions','groups','model','formData'));
         }
-    	return view('academicsession.viewAcademicSession',compact('academicsessions','groups','lecturerweeks','model'));
+    	return view('academicsession.viewAcademicSession',compact('academicsessions','groups','model'));
     }
 
     public function create()
@@ -50,6 +49,25 @@ class AcademicSessionController extends Controller
         $groups = AcademicSessionGroup::select('id','academic_session_group_name','academic_session_group_desc')->where('isActive','=','Y')->get();
         $model = 'academicsession';
     	return view('academicsession.createAcademicSession',compact('academicsessions','groups','model'));
+    }
+
+    private function dateRangeError($request)
+    {
+        $start = $request->filled('start_date') ? Carbon::createFromFormat('d/m/Y', $request->start_date)->startOfDay() : null;
+        $end = $request->filled('end_date') ? Carbon::createFromFormat('d/m/Y', $request->end_date)->startOfDay() : null;
+        if ($start && $end && $end->lt($start)) {
+            return 'End date cannot be less than start date.';
+        }
+        for ($i = 1; $i <= 14; $i++) {
+            $weekStartValue = isset($request->start_date_week[$i]) ? $request->start_date_week[$i] : null;
+            $weekEndValue = isset($request->end_date_week[$i]) ? $request->end_date_week[$i] : null;
+            $weekStart = $weekStartValue ? Carbon::createFromFormat('d/m/Y', $weekStartValue)->startOfDay() : null;
+            $weekEnd = $weekEndValue ? Carbon::createFromFormat('d/m/Y', $weekEndValue)->startOfDay() : null;
+            if ($weekStart && $weekEnd && $weekEnd->lt($weekStart)) {
+                return 'End date cannot be less than start date for Week '.$i.'.';
+            }
+        }
+        return null;
     }
 
     public function store(Request $request)
@@ -79,6 +97,15 @@ class AcademicSessionController extends Controller
 
         }
         else {
+            $dateRangeError = $this->dateRangeError($request);
+            if ($dateRangeError) {
+                return response()->json(array(
+                    'success' => false,
+                    'message' => 'Error',
+                    'errors' => [$dateRangeError],
+                ), 422);
+            }
+
             try {
 
                 $duplicateChecker = AcademicSession::where("academic_session_code", $request->code)
@@ -172,6 +199,15 @@ class AcademicSessionController extends Controller
             );
 
         } else {
+            $dateRangeError = $this->dateRangeError($request);
+            if ($dateRangeError) {
+                return response()->json(array(
+                    'success' => false,
+                    'message' => 'Error',
+                    'errors' => [$dateRangeError],
+                ), 422);
+            }
+
             try {
 
                 $academicsession = AcademicSession::find(decrypt($id));

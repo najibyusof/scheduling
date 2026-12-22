@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Seeder;
 use App\Model\Zone;
+use App\Model\ZoneCampus;
 use Carbon\Carbon;
 
 class FacultyTableSeeder extends Seeder
@@ -26,6 +27,12 @@ class FacultyTableSeeder extends Seeder
                 ]
             );
 
+            ZoneCampus::create(
+                [
+                    'zone_id'=>$obj->id,
+                    'campus_id'=>2
+                ]
+            );
         }
     }
 }

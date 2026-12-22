@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Timetable Report</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-calendar-check-o',
+    'title' => 'Timetable Report',
+    'subtitle' => 'View and export class timetables by campus, faculty, program and session.',
+    'chips' => ['Report Management' => 'fa fa-tasks'],
+])
 @endsection
 @section('customCssImport')
     <link href="https://cdn.jsdelivr.net/npm/select2@4.0.12/dist/css/select2.min.css" rel="stylesheet" />
@@ -28,12 +31,12 @@
 	@else
 		<input type="hidden" id="hidStatus" value="-">
 	@endif
-	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
+	<div class="col-md-12 hope-preset-page">
+		<div class="box hope-preset-card">
+			<div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;Timetable Report
+                    	<i class="fa fa-filter"></i> Timetable report filters
                     </h3>
                 </div>
             </div>
@@ -165,11 +168,14 @@
             </form>
 		</div>
 
-		<h4 style="margin-bottom: 15px;" id="dvH4">
-            <i class="fa fa-calendar" style="margin-right: 10px; margin-left: 10px;"></i>Timetable Report
-            <span class="pull-right">
+		<div class="hope-preset-section-head" id="dvH4" style="align-items:flex-start;">
+			<div>
+				<h4><i class="fa fa-calendar"></i> Timetable Report</h4>
+				<p class="hope-card-subtitle">Select the view and export the timetable report.</p>
+			</div>
+			<div class="hope-preset-actions" style="flex-wrap:wrap; justify-content:flex-end;">
 			<a id="resultView" type="button" role="button">Result View</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a id="listView" type="button" role="button">Listing View</a>&nbsp;&nbsp;&nbsp;
-            <div id="resultListButton" class="pull-left">
+            <div id="resultListButton" class="hope-preset-actions">
                 <form class="inline" id="excelForm" name="excelForm" method="post" action={{ route('report.viewlistExcel') }}>
                     {{csrf_field()}}
                     <input type="hidden" name="excelacademicsession" id="excelacademicsession" value="">
@@ -204,7 +210,7 @@
                 </form>
             </div>
 
-            <div id="resultViewButton" class="pull-left">
+            <div id="resultViewButton" class="hope-preset-actions">
                 <form class="inline" id="excelForm" name="excelForm" method="post" action={{ route('report.viewresultExcel') }}>
                     {{csrf_field()}}
                     <input type="hidden" name="resultviewexcelacademicsession" id="resultviewexcelacademicsession" value="">
@@ -240,10 +246,16 @@
                     <button type="submit" id="pdf" class="btn btn-primary btn-sm">Export to PDF <i class="fa fa-file-pdf-o"></i></button>
                 </form>
             </div>
-            </span>
-        </h4>
-		<div class="box" id="dvResult">
-			<div class="box-body">
+			</div>
+		</div>
+		<div class="box hope-preset-card" id="dvResult">
+			<div class="box-header hope-card-head">
+				<div>
+					<h3 class="box-title"><i class="fa fa-table"></i> Timetable report result</h3>
+					<p class="hope-card-subtitle">Review the timetable result and use the export buttons to download it.</p>
+				</div>
+			</div>
+			<div class="box-body hope-preset-body">
 				<div id="viewResult">
                     <div class="row">
 						<div class="col-md-3">
@@ -261,8 +273,8 @@
 					</div>
                     <div class="row">
                     	<div class="col-md-12">
-                    		<div class="box box-primary">
-                    			<div class="box-body bg-success">
+                    		<div class="box box-primary hope-preset-card">
+                    			<div class="box-body hope-preset-body bg-success">
                     				<div class="row" id="divSchedular"><br><br>
                     					<div class="col-md-12">
                                             <div style="overflow:auto">
@@ -314,7 +326,7 @@
 							<label id="objSubject"></label>
 						</div>
 					</div>
-					<table id="result" class="table table-striped">
+					<table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact">
 						<thead>
 							<tr>
 								<th>Day</th>

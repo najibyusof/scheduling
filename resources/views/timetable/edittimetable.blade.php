@@ -1,10 +1,17 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Timetable</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-pencil-square-o',
+    'title' => 'Edit Timetable',
+    'subtitle' => 'Update timetable details, generation criteria, spaces and constraints.',
+    'chips' => [
+        'Timetable Management' => 'fa fa-calendar-o',
+        'Edit existing timetable' => 'fa fa-pencil',
+    ],
+])
 @endsection
 @section('content')
+@include('timetable.partials.editTimetableStyles')
 @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
 <div class="row">
     @if( session('successStatus') )
@@ -13,11 +20,22 @@
     @else
         <input type="hidden" id="hidStatus" value="-">
     @endif       
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page te-page">
+        @include('timetable.partials.editTimetableOverview')
+        <div class="box box-primary hope-preset-card te-section" id="te-basics">
+            <div class="box-header hope-card-head">
+                <div class="te-section-head">
+                    <span class="te-section-icon"><i class="fa fa-calendar"></i></span>
+                    <div>
+                        <h3 class="te-section-title">Timetable profile</h3>
+                        <p class="te-section-subtitle">Name, description, academic placement and active dates.</p>
+                    </div>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-pencil"></i> Edit timetable</span>
+            </div>
         	<form role="form" id="editTimetableForm">
         	@csrf
-            <div class="box-body">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-6 form-group">
                         <label>Timetable Name</label><span class="text-red">*</span>
@@ -31,11 +49,15 @@
             </div>
         </div>
         
-        <div class="box box-warning">
-            <div class="box-body">
-                <h4 style="background-color:#f7f7f7; font-size: 18px; padding: 7px 10px; margin-top: 0;">
-                    TIMETABLE DETAILS
-                </h4>
+        <div class="box box-warning hope-preset-card te-section" id="te-details">
+            <div class="box-body hope-preset-body">
+                <div class="te-section-head te-section-head-inline">
+                    <span class="te-section-icon"><i class="fa fa-graduation-cap"></i></span>
+                    <div>
+                        <h3 class="te-section-title">Academic placement</h3>
+                        <p class="te-section-subtitle">Choose the session, campus and faculty, then confirm the active date range.</p>
+                    </div>
+                </div>
                 <div class="row">
                     <div class="col-sm-6 form-group">
                         <label>Academic Session</label><span class="text-red">*</span>
@@ -78,78 +100,121 @@
             </div>
         </div>
 
-        <div class="box box-success">
-            <div class="box-body">
-                <h4 style="background-color:#f7f7f7; font-size: 18px; padding: 7px 10px; margin-top: 0;">
-                    TIMETABLE GENERATION CRITERIA
-                </h4>
-                <div class="row">
-                    <div class="col-sm-12 form-group">
-                        <ul>
-                            <li>
-                                <input type="checkbox" id="chkSpace" name="chkSpace" {{$slotedCount>0? 'disabled':''}} style="margin-right: 10px; cursor: pointer;" {{$timetables->slotspace==1? 'checked':''}}>
-                                <label>Slot To Space</label>
-                            </li>
-                            <li>
-                                <input type="checkbox" id="chkRandomDay" name="chkRandomDay" {{$slotedCount>0? 'disabled':''}} style="margin-right: 10px; cursor: pointer;" {{$timetables->randomday==1? 'checked':''}}>
-                                <label>Random Day Slotting</label>
-                            </li>
-                            <li>
-                                <input type="checkbox" id="chkRandomTime" name="chkRandomTime" {{$slotedCount>0? 'disabled':''}} style="margin-right: 10px; cursor: pointer;" {{$timetables->randomtime==1? 'checked':''}}>
-                                <label>Random Time Slotting</label>
-                            </li>
-                            <li>
-                                <input type="checkbox" id="chkRandomSpace" name="chkRandomSpace" {{$slotedCount>0? 'disabled':''}} style="margin-right: 10px; cursor: pointer;" {{$timetables->randomspace==1? 'checked':''}}>
-                                <label>Random Space Slotting</label>
-                            </li>
-                        </ul>
+        <div class="box box-success hope-preset-card te-section" id="te-criteria">
+            <div class="box-body hope-preset-body">
+                <div class="te-section-head te-section-head-inline">
+                    <span class="te-section-icon"><i class="fa fa-sliders"></i></span>
+                    <div>
+                        <h3 class="te-section-title">Generation criteria</h3>
+                        <p class="te-section-subtitle">Tune how the scheduler rotates days, times and rooms. Locked once classes are scheduled.</p>
                     </div>
+                </div>
+                <div class="te-criteria-grid">
+                    <label class="te-toggle-card">
+                        <input type="checkbox" id="chkSpace" name="chkSpace" {{$slotedCount>0? 'disabled':''}} {{$timetables->slotspace==1? 'checked':''}}>
+                        <span class="te-switch"></span>
+                        <span class="te-toggle-copy"><strong>Slot to space</strong><small>Place each class into a room that fits its slot and capacity.</small></span>
+                    </label>
+                    <label class="te-toggle-card">
+                        <input type="checkbox" id="chkRandomDay" name="chkRandomDay" {{$slotedCount>0? 'disabled':''}} {{$timetables->randomday==1? 'checked':''}}>
+                        <span class="te-switch"></span>
+                        <span class="te-toggle-copy"><strong>Random day slotting</strong><small>Shuffle candidate days for more varied weekly layouts.</small></span>
+                    </label>
+                    <label class="te-toggle-card">
+                        <input type="checkbox" id="chkRandomTime" name="chkRandomTime" {{$slotedCount>0? 'disabled':''}} {{$timetables->randomtime==1? 'checked':''}}>
+                        <span class="te-switch"></span>
+                        <span class="te-toggle-copy"><strong>Random time slotting</strong><small>Shuffle time slots instead of rotating them in order.</small></span>
+                    </label>
+                    <label class="te-toggle-card">
+                        <input type="checkbox" id="chkRandomSpace" name="chkRandomSpace" {{$slotedCount>0? 'disabled':''}} {{$timetables->randomspace==1? 'checked':''}}>
+                        <span class="te-switch"></span>
+                        <span class="te-toggle-copy"><strong>Random space slotting</strong><small>Shuffle eligible rooms when assigning preferred spaces.</small></span>
+                    </label>
                 </div>
             </div>
         </div>
 
-        <div class="box box-info">
-            <div class="box-body">
-                <h4 style="background-color:#f7f7f7; font-size: 18px; padding: 7px 10px; margin-top: 0;">
-                    TIMETABLE SPACE
-                </h4>
-                <div class="row">
-                    <div class="col-md-12" id="dvSpace" style="overflow:scroll; height:300px;">
-                        {!! $spaces !!}
+        <div class="box box-info hope-preset-card te-section" id="te-spaces">
+            <div class="box-body hope-preset-body">
+                <div class="te-section-head te-section-head-inline">
+                    <span class="te-section-icon"><i class="fa fa-building-o"></i></span>
+                    <div>
+                        <h3 class="te-section-title">Timetable spaces</h3>
+                        <p class="te-section-subtitle">Choose the rooms the scheduler may use. Search, filter, or select rooms by building and level.</p>
                     </div>
+                </div>
+                <div class="te-space-toolbar">
+                    <div class="te-search-box">
+                        <i class="fa fa-search"></i>
+                        <input type="text" id="teSpaceSearch" placeholder="Search building, level or room..." autocomplete="off">
+                    </div>
+                    <button type="button" class="te-chip-btn" id="teSelectAllSpaces"><i class="fa fa-check-square-o"></i> Select all</button>
+                    <button type="button" class="te-chip-btn" id="teClearAllSpaces"><i class="fa fa-square-o"></i> Clear all</button>
+                    <span class="te-space-counts"><strong id="teRoomSelectedCount">{{ $teRoomSelected ?? 0 }}</strong>/<span id="teRoomTotalCount">{{ $teRoomTotal ?? 0 }}</span> rooms selected</span>
+                </div>
+                <div class="te-space-tree" id="dvSpace">
+                    {!! $spaces !!}
                 </div>
             </div>
         </div>
 
-        <div class="box box-danger">
-            <div class="box-body">
-                <h4 style="background-color:#f7f7f7; font-size: 18px; padding: 7px 10px; margin-top: 0;">
-                    CONSTRAINT DETAILS
-                    <span class="pull-right">
-                        <div style="font-size: 13px !important;">
-                            <input type="checkbox" id="chkUnslot" name="chkUnslot" style="margin-right: 10px; cursor: pointer;">View Unsloted Course
+        <div class="box box-danger hope-preset-card te-section" id="te-constraints">
+            <div class="box-body hope-preset-body">
+                <div class="te-section-head te-section-head-inline te-constraints-head">
+                    <div class="te-head-left">
+                        <span class="te-section-icon"><i class="fa fa-tasks"></i></span>
+                        <div>
+                            <h3 class="te-section-title">Course constraints</h3>
+                            <p class="te-section-subtitle">Fine-tune each class with preferred space, time window, days, priority and hard rules. Changes save instantly.</p>
                         </div>
-                    </span>
-                </h4>
-                <h4 style="font-size: 14px; padding: 7px 10px; margin-top: 0; font-weight: bold; color: navy;"><span class="pull-right" id="spanRecord">&nbsp;</span></h4>
-                <div class="col-xs-12 text-center" style="margin-bottom:5px" id="divFetch">
-                    <button type="button" class="btn btn-default btn-lrg ajax" title="Redirecting" style= "font-size: 150%; color: white; background-color: green">
-                        <i class="fa fa-spin fa-refresh" style="margin-right: 5px"></i>&nbsp; Fetching data in progress, please wait  ...
-                    </button>
-                </div><br> 
-                <div class="row" id="divConstraint"></div>
+                    </div>
+                    <label class="te-inline-switch">
+                        <input type="checkbox" id="chkUnslot" name="chkUnslot">
+                        <span class="te-switch sm"></span>
+                        <span>Show unslotted only</span>
+                    </label>
+                </div>
+                <div class="te-course-toolbar">
+                    <div class="te-search-box">
+                        <i class="fa fa-search"></i>
+                        <input type="text" id="teCourseSearch" placeholder="Search course, class, lecturer..." autocomplete="off">
+                    </div>
+                    <div class="te-filter-group" role="group" aria-label="Filter courses">
+                        <button type="button" class="te-filter-btn active" data-filter="all">All <span class="te-filter-count" data-count="all">0</span></button>
+                        <button type="button" class="te-filter-btn" data-filter="pending">Pending <span class="te-filter-count" data-count="pending">0</span></button>
+                        <button type="button" class="te-filter-btn" data-filter="scheduled">Scheduled <span class="te-filter-count" data-count="scheduled">0</span></button>
+                        <button type="button" class="te-filter-btn" data-filter="unslotted">Unslotted <span class="te-filter-count" data-count="unslotted">0</span></button>
+                    </div>
+                    <span class="te-visible-count" id="spanRecord">&nbsp;</span>
+                </div>
+                <div class="te-loading" id="divFetch">
+                    <span class="te-spinner"></span>
+                    <span>Updating course list...</span>
+                </div>
+                <div id="divConstraint"></div>
+                <div class="te-empty-state te-hidden" id="teNoResults">
+                    <i class="fa fa-search"></i>
+                    <strong>No classes match your filters</strong>
+                    <span>Try a different search or reset the filter.</span>
+                </div>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-md-12 form-group">
-                <div class="pull-right">
-                    <button type="submit" class="btn btn-primary btn-lg fa fa-plus addGroup"><font style="font-family: arial">&nbsp; <b>Add</b></font></button>
-                    @if ($slotedCount==0)
-                    <button type="submit" class="btn btn-primary btn-lg fa fa-save editTimetable"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                    @endif
-                    <a href="{{ route('timetable.edit',encrypt($timetables->timetables_id)) }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                    <a href="{{ route('timetable.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+        <div class="row te-action-row">
+            <div class="col-md-12 form-group te-action-col">
+                <div class="te-action-bar">
+                    <div class="te-action-note">
+                        <i class="fa fa-lightbulb-o"></i>
+                        <span>@if($slotedCount > 0) Core fields are locked. Adjust constraints or unslot classes, then generate from the timetable list. @else Review the profile and criteria, then save or add missing classes. @endif</span>
+                    </div>
+                    <div class="te-action-buttons">
+                        <button type="submit" class="btn te-btn-soft addGroup"><i class="fa fa-plus"></i> Add missing classes</button>
+                        @if ($slotedCount==0)
+                            <button type="submit" class="btn te-btn-primary editTimetable"><i class="fa fa-save"></i> Save changes</button>
+                        @endif
+                        <a href="{{ route('timetable.edit',encrypt($timetables->timetables_id)) }}" class="btn te-btn-outline"><i class="fa fa-refresh"></i> Reset</a>
+                        <a href="{{ route('timetable.view') }}" class="btn te-btn-outline"><i class="fa fa-close"></i> Cancel</a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -157,20 +222,17 @@
     </div>
 </div>
 
-<div id="addMdl" class="modal fade" role="dialog">
+<div id="addMdl" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title" id="addMdlHeader">Search Space</h4>
-            </div>
+            @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-search', 'titleId' => 'addMdlHeader', 'title' => 'Search Space', 'subtitle' => 'Choose a preferred room for this course.'])
             <div class="modal-body" id="addMdl_body">
 
             </div>
             <div class="modal-footer">
-                <div class="col-xs-12 text-center" style="margin-bottom:3px" id="divUpdateSpace">
-                    <button type="button" class="btn btn-default btn-lrg ajax" title="Redirecting" style= "font-size: 150%; color: white; background-color: green">
+                <div class="col-xs-12 text-center hope-modal-inline-loader" id="divUpdateSpace">
+                    <button type="button" class="btn btn-default btn-lrg ajax hope-modal-loader-btn" title="Redirecting">
                         <i class="fa fa-spin fa-refresh" style="margin-right: 5px"></i>&nbsp; Updating prefer space in progress, please wait  ...
                     </button>
                 </div>
@@ -182,14 +244,11 @@
     </div>
 </div>
 
-<div id="addMdl1" class="modal fade" role="dialog">
+<div id="addMdl1" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title" id="addMdlHeader">Combine Course</h4>
-            </div>
+            @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-object-group', 'titleId' => 'addMdlHeader', 'title' => 'Combine Course', 'subtitle' => 'Choose courses to combine with this class.'])
             <div class="modal-body" id="addMdl_body1">
 
             </div>
@@ -202,14 +261,11 @@
     </div>
 </div>
 
-<div id="addMdl2" class="modal fade" role="dialog">
+<div id="addMdl2" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title" id="addMdlHeader">Prefer Template</h4>
-            </div>
+            @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-calendar', 'titleId' => 'addMdlHeader', 'title' => 'Prefer Template', 'subtitle' => 'Select a preferred timetable template.'])
             <div class="modal-body" id="addMdl_body2">
 
             </div>
@@ -221,14 +277,14 @@
 
     </div>
 </div>
-<div id="processMdl" class="modal fade" role="dialog">
+<div id="processMdl" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
             <div class="modal-body">
                 <div class="row">
-                    <div class="col-xs-12 text-center" id="divLoader">
-                        <button type="button" class="btn btn-default btn-lrg ajax" style= "font-size: 150%; color: white; background-color: green">
+                    <div class="col-xs-12 text-center hope-modal-loader" id="divLoader">
+                        <button type="button" class="btn btn-default btn-lrg ajax hope-modal-loader-btn">
                             <i class="fa fa-spin fa-refresh" style="font-size: 36px"></i><br>&nbsp; Please wait, this process will take some <br>time to complete ...
                         </button>
                     </div>
@@ -310,13 +366,29 @@
         }
 
         function properDateDisplay(pDate){
-            if (pDate==null) {
+            if (pDate==null || pDate==='') {
                 return "";
             }
 
-            var arr = pDate.split(' ');
-            var arr1 = arr[0].split('-');
-            return arr1[2] + '/' + arr1[1] + '/' + arr1[0];
+            var value = String(pDate);
+            var plain = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (plain) {
+                return plain[3] + '/' + plain[2] + '/' + plain[1];
+            }
+
+            var parsed = new Date(value);
+            if (!isNaN(parsed.getTime())) {
+                var day = ('0' + parsed.getDate()).slice(-2);
+                var month = ('0' + (parsed.getMonth() + 1)).slice(-2);
+                return day + '/' + month + '/' + parsed.getFullYear();
+            }
+
+            var leading = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (leading) {
+                return leading[3] + '/' + leading[2] + '/' + leading[1];
+            }
+
+            return value;
         }
 
 
@@ -444,7 +516,8 @@
             if (stime!=null){
                 ptime = stime;
             }
-            var op = '<select class="form-control input-sm pstart" data-id="' + id + '" ' + disable + '>';
+            var op = '<div class="te-time-range"><div class="te-mini-field"><span class="te-mini-label">Earliest</span>';
+            op += '<select class="form-control input-sm pstart" data-id="' + id + '" ' + disable + '>';
             op += '<option>-</option>';
             for (var i=0; i<slot.length; i++){
                 chk = '';
@@ -453,13 +526,15 @@
                 }
                 op += '<option value="' + slot[i].start_time + '" '+ chk +'>' + slot[i].start_time + '</option>';
             }
+            op += '</select></div>';
 
             ptime = '';
             if (etime!=null){
                 ptime = etime;
             }
 
-            op += '</select> to <select class="form-control input-sm pend" data-id="' + id + '" ' + disable + '>';
+            op += '<span class="te-time-sep"><i class="fa fa-long-arrow-right"></i></span><div class="te-mini-field"><span class="te-mini-label">Latest</span>';
+            op += '<select class="form-control input-sm pend" data-id="' + id + '" ' + disable + '>';
             op += '<option>-</option>';
             for (var i=0; i<slot.length; i++){
                 chk = '';
@@ -468,16 +543,16 @@
                 }
                 op += '<option value="' + slot[i].start_time + '" '+ chk +'>' + slot[i].start_time + '</option>';
             }
-            op += '</select>';
+            op += '</select></div></div>';
             return op;
         }
 
         function populateDay(id,sday,disable){
-            var arr='';
+            var arr = [];
             if (sday!=null){
                 arr = sday.split(',');
             }
-            var op = '<ul>';
+            var op = '<div class="te-day-grid">';
             var chk = '';
             for (var i=0; i<cday.length; i++){
                 chk = '';
@@ -486,122 +561,141 @@
                         chk = 'checked';
                     }
                 }
-                op += '<li style="white-space: nowrap;"><input style="cursor:pointer" type="checkbox" ' + disable + ' name="lstDay' + id + '" onclick="setDay(' + id + ')" value="' + cday[i].id + '"  ' + chk + '>&nbsp;&nbsp;' + cday[i].name + '</li>';
+                op += '<label class="te-day-chip"><input type="checkbox" ' + disable + ' name="lstDay' + id + '" onclick="setDay(' + id + ')" value="' + cday[i].id + '" ' + chk + '><span>' + cday[i].name + '</span></label>';
             }
-            op += '</ul>';
+            op += '</div>';
             return op;
         }
 
         function populateConstraint(id,a,b,disable){
-            var op = '<ul style="padding:0px">';
+            var op = '<div class="te-rule-list">';
             var chk1 = '';
             var chk2 = '';
             if (a=="Y") { chk1 = 'checked'; }
             if (b=="Y") { chk2 = 'checked'; }
-            op += '<li style="white-space: nowrap;"><input type="checkbox" name="blockslot[]" ' + disable + ' ' + chk1 + ' data-id="' + id + '" class="blockslot">&nbsp;&nbsp;Blocked Slot</li>';
-            op += '<li style="white-space: nowrap;"><input type="checkbox" name="sameday[]" ' + disable + ' ' + chk2 + ' data-id="' + id + '" class="sameday">&nbsp;&nbsp;Same Day</li>';
-            op += '</ul>';
+            op += '<label class="te-rule-switch"><input type="checkbox" name="blockslot[]" ' + disable + ' ' + chk1 + ' data-id="' + id + '" class="blockslot"><span class="te-switch sm"></span><span>Blocked slot</span></label>';
+            op += '<label class="te-rule-switch"><input type="checkbox" name="sameday[]" ' + disable + ' ' + chk2 + ' data-id="' + id + '" class="sameday"><span class="te-switch sm"></span><span>Same day</span></label>';
+            op += '</div>';
             return op;
         }
 
         function populateSubject(data, slot){
-            if (parseInt(slot)===1){
-                console.log("populateSubject: "+data);
-            }
-            console.log(groups);
-            console.log(arrGroup);
-            
-            //var groups = arrGroup;
-            //var data = data.data;
-            var recordCount = 0;
-            var status = '';
-            var btn = '';
-            var disable = '';
-            var viewAll = '';
-            var reason = '';
-            var lecturerName = '';
-            var op = '<div class="col-md-12"><table class="table table-striped">';
-            op += '<thead><tr>';
-            op += '<th>Course Details</th>';
-            op += '<th>Space</th><th class="text-center">Time Slot</th>';
-            op += '<th class="text-center">Day</th><th>Hard Constraint</th>';
-            //op += '<th>Allow Clash</th><th class="text-center">Status</th>';
-            op += '<th class="text-center">Status</th>';
-            op += '<th class="text-right">Action</th></thead><tbody>';
-
+            var onlyUnslotted = parseInt(slot) === 1;
+            var cards = '';
             for (var i=0; i<data.length; i++){
-                viewAll = 'style="border-style: solid; border-width: 2px;"';                
+                var status = 'pending';
+                var statusLabel = 'Pending';
+                var badgeClass = 'te-badge-pending';
+                var disable = '';
+                var actions = '';
+                var courseId = data[i].id;
                 if (parseInt(data[i].status)===0){
-                    status='Not Process';
-                    btn = '<td class="text-right"><button type="button" class="btn btn-sm btn-danger removeCourse" data-id="' + data[i].id + '" style="margin-bottom: 5px">Remove</button><br/><button type="button" class="btn btn-sm btn-info syncSubject"  data-id="' + data[i].id + '" style="margin-bottom: 5px" title="Set same configuration for all ' + data[i].subject_name + ' class ">Copy Setting by Course</button><br/><button type="button" class="btn btn-sm btn-primary syncGroup" data-id="' + data[i].id + '" style="margin-bottom: 5px" title="Set same configuration for this same student group">Copy Setting by Group</button></td>';
-                    disable = '';
-                    recordCount++;
-                }else{
-                    if (parseInt(slot)===1){
-                        viewAll = 'style="border-style: solid; border-width: 2px;display:none"';
-                    } else {
-                        recordCount++;
+                    if (data[i].reason!=null){
+                        status = 'unslotted';
+                        statusLabel = 'Unslotted';
+                        badgeClass = 'te-badge-unslotted';
                     }
-
-                    status='Sloted';
-                    btn = '<td class="text-right"><button type="button" class="btn btn-sm btn-warning unslotCourse" data-id="' + data[i].id + '">Unslot Class</button></td>';
+                    actions = '<button type="button" class="btn btn-sm te-btn te-btn-ghost syncSubject" data-id="' + courseId + '" title="Copy this configuration to all ' + data[i].subject_name + ' classes"><i class="fa fa-copy"></i> Copy by course</button>'
+                        + '<button type="button" class="btn btn-sm te-btn te-btn-ghost syncGroup" data-id="' + courseId + '" title="Copy this configuration to the same student group"><i class="fa fa-copy"></i> Copy by group</button>'
+                        + '<button type="button" class="btn btn-sm te-btn te-btn-danger removeCourse" data-id="' + courseId + '"><i class="fa fa-trash-o"></i> Remove</button>';
+                } else {
+                    status = 'scheduled';
+                    statusLabel = 'Scheduled';
+                    badgeClass = 'te-badge-scheduled';
                     disable = 'disabled';
+                    actions = '<button type="button" class="btn btn-sm te-btn te-btn-warning unslotCourse" data-id="' + courseId + '"><i class="fa fa-undo"></i> Unslot class</button>';
                 }
-                reason = '';
+                var reasonHtml = '';
                 if (data[i].reason!=null){
-                    status='Unsloted';
-                    reason = '<span style="color:red"><b>' + data[i].reason + '</b></span>';
+                    reasonHtml = '<div class="te-reason"><i class="fa fa-exclamation-triangle"></i><span>' + data[i].reason + '</span></div>';
                 }
-
-                op += '<tr ' + viewAll + '>';
-                op += '<td><b>Course :</b><br/>' + data[i].subject_code + ' - ' + data[i].subject_name + '<br/><b>Type</b> :<br/>' + data[i].name + '<br/>';
-                op += '<b>Class Name</b> :<br/>' + data[i].classes_name + '<br/><b>Capacity</b> :<br/>' + data[i].group_capacity + '<br/><b>Group Name</b> :<br/>';
-                
+                var groupHtml = '';
+                var groupFound = false;
                 for (var j = 0; j < groups.length; j++) {
                     if(groups[j].class_id == data[i].class_id){
                         for (var k = 0; k < arrGroup.length; k++) {
                             if(arrGroup[k].id==groups[j].group_id){
-                                op+=arrGroup[k].group_name+'</br>';
+                                groupHtml += '<span class="te-meta-tag">' + arrGroup[k].group_name + '</span>';
+                                groupFound = true;
                             }
                         }
                     }
                 }
-                lecturerName = '<font style="color:red"><b>Not Assigned</b></font>';
+                if (!groupFound){
+                    groupHtml = '<span class="te-muted">No student group</span>';
+                }
+                var lecturerName = '';
                 for (var t = 0; t < lecturer.length; t++) {
                     if (data[i].lecturer_id==lecturer[t].users_id){
                         lecturerName = lecturer[t].name;
                     }
                 }
-                op +=  '<b>Lecturer</b> :<br/>' + lecturerName + '</td>';
-                op += '<td>';
-                if (data[i].status==0){
-                    op += '<button type="button" class="btn bg-maroon addSpace" data-id="' + data[i].id + '" style="margin-top: : 10px; margin-bottom: 10px;">Space</button><br/>';
-                }
-                op += populateRoom(data[i].prefer_room) + '</td>';
-                op += '<td class="text-center">' + populateSlot(data[i].id,data[i].prefer_start_time,data[i].prefer_end_time,disable) + '</td>';
-                op += '<td>' + populateDay(data[i].id,data[i].prefer_day,disable) + '</td>';
-                op += '<td>' + populateConstraint(data[i].id,data[i].block_slot,data[i].same_day,disable);
-                op += populatePriority(data[i].id,data[i].priority) + '</td>';
-                // op += '<td>';
-                // if (data[i].status==0){
-                //     op += '<button type="button" class="btn bg-green addClashSubject" data-id="' + data[i].id + '" style="margin-top: : 10px; margin-bottom: 10px;">Class</button><br/>';
-                // }
-                // op += '</td>';
-                op += '<td class="text-center">' + status + '<br/>' + reason + '</td>';
-                op += btn;
-                op += '</tr>';
+                var lecturerHtml = lecturerName
+                    ? '<span class="te-meta-tag"><i class="fa fa-user-o"></i> ' + lecturerName + '</span>'
+                    : '<span class="te-meta-tag te-unassigned"><i class="fa fa-user-o"></i> Not assigned</span>';
+                var spaceBtn = parseInt(data[i].status)===0
+                    ? '<button type="button" class="btn btn-sm te-btn te-btn-space addSpace" data-id="' + courseId + '"><i class="fa fa-building"></i> Choose space</button>'
+                    : '';
+                var statusHint = status === 'scheduled' ? 'Class is currently scheduled.' : (status === 'unslotted' ? 'Needs attention before generation.' : 'Ready for generation.');
+                cards += '<article class="te-course-card" data-status="' + status + '" data-slotted="' + (parseInt(data[i].status)===0 ? '0' : '1') + '">';
+                cards += '<div class="te-course-top"><div class="te-course-identity"><span class="te-course-code">' + data[i].subject_code + '</span><div><h4 class="te-course-name">' + data[i].subject_name + '</h4><div class="te-course-meta"><span class="te-meta-tag"><i class="fa fa-tag"></i> ' + data[i].name + '</span><span class="te-meta-tag"><i class="fa fa-users"></i> ' + data[i].classes_name + '</span><span class="te-meta-tag"><i class="fa fa-user-plus"></i> Capacity ' + data[i].group_capacity + '</span>' + groupHtml + lecturerHtml + '</div></div></div><span class="te-badge ' + badgeClass + '"><i class="fa fa-circle"></i> ' + statusLabel + '</span></div>';
+                cards += reasonHtml;
+                cards += '<div class="te-course-grid">';
+                cards += '<section class="te-course-panel"><div class="te-panel-label"><i class="fa fa-building-o"></i> Preferred space</div>' + spaceBtn + populateRoom(data[i].prefer_room) + '</section>';
+                cards += '<section class="te-course-panel"><div class="te-panel-label"><i class="fa fa-clock-o"></i> Time window</div>' + populateSlot(courseId, data[i].prefer_start_time, data[i].prefer_end_time, disable) + '</section>';
+                cards += '<section class="te-course-panel"><div class="te-panel-label"><i class="fa fa-calendar-o"></i> Preferred days</div>' + populateDay(courseId, data[i].prefer_day, disable) + '</section>';
+                cards += '<section class="te-course-panel"><div class="te-panel-label"><i class="fa fa-sliders"></i> Rules &amp; priority</div>' + populateConstraint(courseId, data[i].block_slot, data[i].same_day, disable) + populatePriority(courseId, data[i].priority) + '</section>';
+                cards += '</div>';
+                cards += '<div class="te-course-foot"><span class="te-muted">' + statusHint + '</span><div class="te-course-actions">' + actions + '</div></div>';
+                cards += '</article>';
             }
-
-            op += '</tbody></table></div>';
-            $('#divConstraint').html(op);
-            $('#spanRecord').html("Information for " + recordCount + " record(s).");
+            if (!cards){
+                cards = '<div class="te-empty-state"><i class="fa fa-calendar-o"></i><strong>No classes in this timetable yet</strong><span>Add missing classes to start building the timetable.</span></div>';
+            }
+            $('#divConstraint').html('<div class="te-course-list">' + cards + '</div>');
+            window.teOnlyUnslotted = onlyUnslotted;
+            applyCourseFilters();
             $("#divFetch").hide();
+        }
+
+        function applyCourseFilters(){
+            var search = ($('#teCourseSearch').val() || '').toLowerCase().trim();
+            var $active = $('.te-filter-btn.active');
+            var active = $active.length ? $active.data('filter') : 'all';
+            var cards = $('.te-course-card');
+            var counts = { all: cards.length, pending: 0, scheduled: 0, unslotted: 0 };
+            cards.each(function(){
+                var s = $(this).data('status');
+                if (counts[s] !== undefined) counts[s]++;
+            });
+            var visible = 0;
+            cards.each(function(){
+                var $card = $(this);
+                var status = String($card.data('status'));
+                var slotted = String($card.data('slotted')) === '1';
+                var show = true;
+                if (window.teOnlyUnslotted && slotted) show = false;
+                if (active !== 'all' && status !== active) show = false;
+                if (search && $card.text().toLowerCase().indexOf(search) === -1) show = false;
+                $card.toggleClass('te-hidden', !show);
+                if (show) visible++;
+            });
+            $('.te-filter-count').each(function(){
+                var key = $(this).data('count');
+                $(this).text(counts[key] || 0);
+            });
+            if (cards.length > 0){
+                $('#spanRecord').text('Showing ' + visible + ' of ' + cards.length + ' classes');
+            } else {
+                $('#spanRecord').text('No classes');
+            }
+            $('#teNoResults').toggleClass('te-hidden', !(cards.length > 0 && visible === 0));
         }
 
         function populatePriority(id,priority){
             var chk;
-            op = '<b>Priority :</b><br/>'
-            op += '<select id="priority" name="priority" class="form-control input-sm spriority"  data-id="' + id + '">';
+            var op = '<div class="te-priority"><label class="te-mini-label" for="priority_' + id + '">Priority</label>';
+            op += '<select id="priority_' + id + '" name="priority" class="form-control input-sm spriority" data-id="' + id + '">';
             for (var p=1;p<21;p++){
                 chk = '';
                 if (p==priority){
@@ -609,29 +703,29 @@
                 }
                 op += '<option value="' + p + '" ' + chk + '>' + p + '</option>';
             }
-            op += '</select>';
+            op += '</select></div>';
 
             return op;
         }
 
         function populateRoom(room){
-            op = '';
-            if (room==null){
-                return op;
+            var op = '';
+            if (room==null || room===''){
+                return '<span class="te-muted">No preferred room</span>';
             }
             var arr = room.split(",");
-
-            op = '<ul style="padding:0px">';
+            var items = '';
             for (var x=0;x<arr.length;x++){
                 for (var y=0;y<arrRoom.length;y++){
                     if (parseInt(arrRoom[y].id)==parseInt(arr[x])){
-                        op += '<li style="white-space: nowrap;">' + arrRoom[y].name + '</li>';
+                        items += '<li><i class="fa fa-building-o"></i> ' + arrRoom[y].name + '</li>';
                     }
                 }
             }
-            op += '</ul>';
-
-            return op;
+            if (!items){
+                return '<span class="te-muted">No preferred room</span>';
+            }
+            return '<ul class="te-room-list">' + items + '</ul>';
         }
 
         function checkSubject(){
@@ -685,14 +779,7 @@
             }
 
             $(document).on('click','#chkUnslot', function(){
-                $("#divFetch").show();
-                setTimeout(function(){
-                    if($('#chkUnslot').prop('checked')){
-                        populateSubject(arrCourse,1);
-                    } else {
-                        populateSubject(arrCourse,0);
-                    }
-                }, 3000);
+                populateSubject(arrCourse, $('#chkUnslot').prop('checked') ? 1 : 0);
             });
 
             $(document).on('click','.syncSubject', function(){
@@ -1100,6 +1187,8 @@
                 var id = $(this).data("id");
                 $.get('/admin/timetable/addSpaceModal/' + encodeURI(id),function (data) {
                     $('#addMdl_body').html(data);
+                    $('#submitMdl').prop('disabled', false);
+                    $('#divUpdateSpace').hide();
                     $('#addMdl').modal('show');
                 });
             });
@@ -1148,7 +1237,13 @@
                             },
                             error: function(jqXhr, json, errorThrown)
                             {
+                                $('#submitMdl').prop("disabled", false);
+                                $("#divUpdateSpace").hide();
                                 var errors = jqXhr.responseJSON;
+                                if (!errors || !errors.errors) {
+                                    toastr.error('Failed to save preferred room. Please try again.', 'Error!');
+                                    return;
+                                }
                                 $.each(errors['errors'], function (index, value)
                                 {
                                     setTimeout(function() {
@@ -1295,6 +1390,70 @@
                 }).catch(function(){
                     toastr.error('Data not updated.', 'Canceled!');
                 });
+            });
+        });
+
+        $(document).ready(function(){
+            $('.te-subnav-link').on('click', function(e){
+                e.preventDefault();
+                var target = $(this).data('target');
+                var $section = $('#' + target);
+                $('.te-subnav-link').removeClass('active');
+                $(this).addClass('active');
+                if ($section.length){
+                    $('html, body').animate({ scrollTop: $section.offset().top - 110 }, 350);
+                }
+            });
+            var $sections = $('.te-section');
+            function teUpdateSubnav(){
+                var pos = $(window).scrollTop() + 140;
+                var current = $sections.first().attr('id');
+                $sections.each(function(){
+                    if ($(this).offset().top <= pos) current = $(this).attr('id');
+                });
+                $('.te-subnav-link').removeClass('active');
+                $('.te-subnav-link[data-target="' + current + '"]').addClass('active');
+            }
+            $(window).on('scroll', teUpdateSubnav);
+
+            function teUpdateSpaceCount(){
+                var all = $('#dvSpace input[name="lstSpace"]');
+                var selected = all.filter(':checked').length;
+                $('#teRoomSelectedCount').text(selected);
+                $('#teRoomTotalCount').text(all.length);
+            }
+            function teFilterSpaces(){
+                var q = ($('#teSpaceSearch').val() || '').toLowerCase().trim();
+                $('#dvSpace li').each(function(){
+                    var $li = $(this);
+                    if (!q){ $li.removeClass('te-space-hidden'); return; }
+                    var ownText = $li.clone().children('ul').remove().end().text().toLowerCase();
+                    var ownMatch = ownText.indexOf(q) !== -1;
+                    var childMatch = $li.find('li').filter(function(){
+                        var t = $(this).clone().children('ul').remove().end().text().toLowerCase();
+                        return t.indexOf(q) !== -1;
+                    }).length > 0;
+                    $li.toggleClass('te-space-hidden', !(ownMatch || childMatch));
+                });
+            }
+            $('#teSpaceSearch').on('input', teFilterSpaces);
+            $('#dvSpace').on('change', 'input[name="lstSpace"]', teUpdateSpaceCount);
+            $('#dvSpace').on('click', 'button', function(){ setTimeout(teUpdateSpaceCount, 0); });
+            $('#teSelectAllSpaces').on('click', function(){
+                $('#dvSpace input[name="lstSpace"]:not(:disabled)').prop('checked', true);
+                teUpdateSpaceCount();
+            });
+            $('#teClearAllSpaces').on('click', function(){
+                $('#dvSpace input[name="lstSpace"]:not(:disabled)').prop('checked', false);
+                teUpdateSpaceCount();
+            });
+            teUpdateSpaceCount();
+
+            $('#teCourseSearch').on('input', applyCourseFilters);
+            $('.te-filter-btn').on('click', function(){
+                $('.te-filter-btn').removeClass('active');
+                $(this).addClass('active');
+                applyCourseFilters();
             });
         });
     </script>

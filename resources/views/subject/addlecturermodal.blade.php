@@ -20,8 +20,8 @@
                                         <input type="text" id="lecturerFrom" class="form-control" style="margin-bottom: 5px;" placeholder="Search Lecturer To Be Selected">
                                     </div>
                                     <div class="col-sm-12">
-                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-right col-sm-6 addtolecturer"></button>
-                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-double-right col-sm-6 addalltolecturer"></button>
+                                        <button type="button" class="btn btn-primary btn-lg col-sm-6 addtolecturer"><i class="fa fa-angle-right"></i></button>
+                                        <button type="button" class="btn btn-primary btn-lg col-sm-6 addalltolecturer"><i class="fa fa-angle-double-right"></i></button>
                                     </div>
                                     <div class="col-sm-12">
                                         <select id="cmbLecturer1" class="form-control" style="height:200px" multiple="multiple">
@@ -40,8 +40,8 @@
                                         <input type="text" id="lecturerTo" class="form-control" style="margin-bottom: 5px;" placeholder="Search Lecturer To Be Removed">
                                     </div>
                                     <div class="col-sm-12">
-                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-double-left col-sm-6 removeallfromlecturer"></button>
-                                        <button type="button" class="btn btn-primary btn-lg fa fa-angle-left col-sm-6 removefromlecturer"></button>
+                                        <button type="button" class="btn btn-primary btn-lg col-sm-6 removeallfromlecturer"><i class="fa fa-angle-double-left"></i></button>
+                                        <button type="button" class="btn btn-primary btn-lg col-sm-6 removefromlecturer"><i class="fa fa-angle-left"></i></button>
                                     </div>
                                     <div class="col-sm-12">
                                         <select id="cmbLecturer2" class="form-control" style="height:200px" multiple="multiple" required>

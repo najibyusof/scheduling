@@ -23,7 +23,8 @@ class BuildingTableSeeder extends Seeder
                     'code'=>$arr1[0],
                     'name'=>$arr1[1],
                     'description'=>$arr1[2],
-                    'zone_id'=>$arr1[3]
+                    'zone_id'=>$arr1[3],
+                    'campus_id'=>2
                 ]
             );
         }

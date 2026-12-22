@@ -33,7 +33,7 @@
         	</select>
     	</div>
     	<div class="col-md-12">
-    		<div style="border-style: solid; border-width: 1px; padding: 10px; border-color: #333;">
+    		<div class="hope-modal-tree-box">
     		<label>Classroom</label><br/>
 			{!! $tree !!}
 			</div>

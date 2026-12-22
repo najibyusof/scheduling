@@ -38,29 +38,7 @@
                         <th>Action</th>
                       </tr>
                     </thead>
-                    <tbody>
-                        @foreach($constrainttypes as $constrainttype)
-                        <tr>
-                            <td>{{ $constrainttype->constraint_type_name }}</td>
-                            <td>{{ $constrainttype->constraint_type_description }}</td>
-                            <td>
-                                <input type="checkbox" id="active_status" data-key="{{ encrypt($constrainttype->id) }}" name="active_status" {{ $constrainttype->isActive=="Y"? 'checked':'' }} style="cursor:pointer"> Active
-                            </td>
-                            <td>
-                                <a href="{{ route('constrainttype.edit',encrypt($constrainttype->id)) }}" class="btn btn-default">
-                                    <span class="btn-label">
-                                        <i class="ti-pencil"></i>
-                                    </span>Edit
-                                </a>
-                                <button class="btn btn-danger deleteConstraintType" data-id="{{ encrypt($constrainttype->id) }}" type="button">
-                                    <span class="btn-label">
-                                        <i class="ti-trash"></i>
-                                    </span>Delete
-                                </button>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
+                    
                 </table>
             </div>
         </div>
@@ -81,29 +59,33 @@
                 $("#hidStatus").val("-");
             }
 
-            var table = $('#result').DataTable( {
-                "aaSorting": [0, 'desc'],
-                "paging":   true,
+            var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
                 "ordering": true,
-                "info":     true,
-                "searching" : true,
-                "columnDefs": [
-                    { "orderable": false, "targets": [3] }
-                ],
-                "pagingType": "simple_numbers",
-                "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-                "lengthChange": true ,
-                "pageLength" : 10 ,
-                "dom": '<"top"<"pull-left"i>p>rt<"bottom"<"pull-left"l>p>',
-                "language": {
-                    "paginate": {
-                        "next": ">",
-                        "previous" : "<"
-                    }
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'constrainttype']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
                 }
             });
 
-            $('.deleteConstraintType').click(function(event){
+            $('body').on('click', '.deleteConstraintType', function(event){
 
                 event.preventDefault();
 

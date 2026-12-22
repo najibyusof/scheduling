@@ -23,6 +23,29 @@
     <link rel="stylesheet" href="{{ asset('adminLTE/plugins/datepicker/datepicker3.css') }}">
     <link rel="stylesheet" href="{{ asset('adminLTE/plugins/timepicker/bootstrap-timepicker.min.css') }}">
     <link rel="stylesheet" href="{{ asset('adminLTE/plugins/fullcalendar/fullcalendar.css') }}">
+    <style type="text/css">
+        table.dataTable th.dt-actions-column,
+        table.dataTable td.dt-actions-column,
+        .dataTables_wrapper th.dt-actions-column,
+        .dataTables_wrapper td.dt-actions-column {
+            text-align: right !important;
+            white-space: nowrap;
+        }
+        .dt-icon-action {
+            padding-left: 8px;
+            padding-right: 8px;
+        }
+        .dt-icon-action i {
+            margin: 0;
+            line-height: 1.4;
+        }
+        body.premium-ui.hope-ui .hope-user-actions .hope-user-action.dt-icon-action {
+            padding-left: 9px;
+            padding-right: 9px;
+            width: auto;
+            min-width: 0;
+        }
+    </style>
     @yield('customCssImport')
 
     <!-- Application styles and scripts (Vite) -->
@@ -116,5 +139,186 @@
         });
     </script>
     @yield('scripts')
+
+    <script type="text/javascript">
+        (function ($) {
+            'use strict';
+
+            function normalizeText(value) {
+                return $.trim((value || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' '));
+            }
+
+            function getActionKind(el) {
+                if (!el || !el.tagName) {
+                    return null;
+                }
+                var tag = el.tagName.toLowerCase();
+                if (tag !== 'button' && tag !== 'a') {
+                    return null;
+                }
+                var existing = el.getAttribute('data-dt-action');
+                if (existing === 'edit' || existing === 'delete') {
+                    return existing;
+                }
+                var lower = normalizeText(el.textContent || el.innerText || '').toLowerCase();
+                if (lower === 'edit') {
+                    return 'edit';
+                }
+                if (lower === 'delete') {
+                    return 'delete';
+                }
+                return null;
+            }
+
+            function cellHasAction(cell) {
+                var controls = cell.querySelectorAll('button, a');
+                for (var i = 0; i < controls.length; i++) {
+                    if (getActionKind(controls[i])) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            function findActionColumn(table) {
+                var rows = [];
+                var bodyRows = table.querySelectorAll('tbody > tr');
+                for (var r = 0; r < bodyRows.length; r++) {
+                    var tr = bodyRows[r];
+                    if (tr.classList.contains('child') || tr.querySelector('.dataTables_empty')) {
+                        continue;
+                    }
+                    rows.push(tr);
+                }
+                if (!rows.length) {
+                    return -1;
+                }
+
+                var counts = {};
+                for (var i = 0; i < rows.length; i++) {
+                    var cells = rows[i].children;
+                    for (var c = 0; c < cells.length; c++) {
+                        if (cells[c].tagName !== 'TD') {
+                            continue;
+                        }
+                        if (cellHasAction(cells[c])) {
+                            counts[c] = (counts[c] || 0) + 1;
+                        }
+                    }
+                }
+
+                var bestIndex = -1;
+                var bestCount = 0;
+                for (var key in counts) {
+                    if (!counts.hasOwnProperty(key)) {
+                        continue;
+                    }
+                    var idx = parseInt(key, 10);
+                    if (counts[key] > bestCount || (counts[key] === bestCount && idx > bestIndex)) {
+                        bestCount = counts[key];
+                        bestIndex = idx;
+                    }
+                }
+                if (bestIndex >= 0) {
+                    return bestIndex;
+                }
+
+                // When no edit/delete buttons are visible, use the Action header only
+                // if the body cells contain no unrelated text.
+                var headerCells = table.querySelectorAll('thead tr:last-child th');
+                for (var h = 0; h < headerCells.length; h++) {
+                    if (!/^actions?$/i.test(normalizeText(headerCells[h].textContent))) {
+                        continue;
+                    }
+                    var hasTextContent = false;
+                    for (var r2 = 0; r2 < rows.length; r2++) {
+                        var cell = rows[r2].children[h];
+                        if (cell && normalizeText(cell.textContent) !== '' && !cellHasAction(cell)) {
+                            hasTextContent = true;
+                            break;
+                        }
+                    }
+                    if (!hasTextContent) {
+                        return h;
+                    }
+                }
+                return -1;
+            }
+
+            function applyIconAction(el, kind) {
+                if (el.getAttribute('data-dt-action') === kind && el.classList.contains('dt-icon-action')) {
+                    return;
+                }
+                var text = normalizeText(el.textContent || el.innerText || '');
+                var label = /^(edit|delete)$/i.test(text) ? text : (kind === 'edit' ? 'Edit' : 'Delete');
+                label = label.charAt(0).toUpperCase() + label.slice(1).toLowerCase();
+                if (!el.getAttribute('title')) {
+                    el.setAttribute('title', label);
+                }
+                el.setAttribute('aria-label', el.getAttribute('title') || label);
+                el.setAttribute('data-dt-action', kind);
+                el.classList.add('dt-icon-action');
+                var icon = kind === 'edit' ? 'fa-pencil' : 'fa-trash';
+                el.innerHTML = '<i class="fa ' + icon + '" aria-hidden="true"></i>';
+            }
+
+            function enhanceTable(table) {
+                if (!table || !table.tagName) {
+                    return;
+                }
+                var actionIndex = findActionColumn(table);
+                if (actionIndex < 0) {
+                    return;
+                }
+
+                var headerCells = table.querySelectorAll('thead tr:last-child th');
+                for (var h = 0; h < headerCells.length; h++) {
+                    headerCells[h].classList.toggle('dt-actions-column', h === actionIndex);
+                }
+                var rows = table.querySelectorAll('tbody > tr');
+                for (var r = 0; r < rows.length; r++) {
+                    var tr = rows[r];
+                    if (tr.classList.contains('child')) {
+                        continue;
+                    }
+                    var cells = tr.children;
+                    for (var c = 0; c < cells.length; c++) {
+                        var cell = cells[c];
+                        if (cell.tagName !== 'TD') {
+                            continue;
+                        }
+                        var isAction = c === actionIndex;
+                        cell.classList.toggle('dt-actions-column', isAction);
+                        if (!isAction) {
+                            continue;
+                        }
+                        var controls = cell.querySelectorAll('button, a');
+                        for (var i = 0; i < controls.length; i++) {
+                            var kind = getActionKind(controls[i]);
+                            if (kind) {
+                                applyIconAction(controls[i], kind);
+                            }
+                        }
+                    }
+                }
+            }
+
+            function enhanceAll() {
+                var tables = document.querySelectorAll('table.dataTable, .dataTables_wrapper table');
+                for (var i = 0; i < tables.length; i++) {
+                    enhanceTable(tables[i]);
+                }
+            }
+
+            $(document).ready(function () {
+                enhanceAll();
+                setTimeout(enhanceAll, 0);
+            });
+
+            $(document).on('init.dt draw.dt', 'table.dataTable', function () {
+                enhanceTable(this);
+            });
+        })(jQuery);
+    </script>
 </body>
 </html>

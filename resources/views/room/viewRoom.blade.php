@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Room</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-door-open',
+    'title' => 'Room',
+    'subtitle' => 'Manage rooms, availability and suitability.',
+    'chips' => ['Space Management' => 'fa fa-building'],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model))
@@ -13,16 +16,16 @@
 	@else
 		<input type="hidden" id="hidStatus" value="-">
 	@endif
-	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
+	<div class="col-md-12 hope-preset-page">
+		<div class="box hope-preset-card">
+			<div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;List of Room
+                    	<i class="fa fa-list"></i> Room directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                	<div id="button" class="pull-right">
+                	<div id="button" class="hope-preset-actions">
                 		@if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
 	                    	<a href="{{ route('room.create') }}" class="btn btn-primary pull-right btn-edt-add">
 	                    		<span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
@@ -92,6 +95,15 @@
                             <input type="text" class="form-control" id="name" name="name" value="{{ isset($formData)?$formData['name']:null }}" placeholder="Enter Room Name">
                         </div>
                         <div class="col-md-3">
+                            <label>Room Type</label>
+                            <select class="form-control" id="room_type" name="room_type">
+                                <option value="">Select Room Type</option>
+                                @foreach($room_types as $room_type)
+                                    <option value="{{ $room_type->id }}">{{ $room_type->room_type_name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3">
                             <label>Room Status</label>
                             <select class="form-control" name="status" id="status">
                                 <option value="" selected>Select Status</option>
@@ -117,10 +129,12 @@
                 </div>
             </form>
             @if(isset($formData))
-            <div id="searchBox" class="box-body collapse in">
+            <div id="searchBox" class="box-body hope-preset-body collapse in">
             @else
-            <div id="searchBox" class="box-body collapse">
-                <table id="result" class="table table-striped" width="99%"></table>
+            <div id="searchBox" class="box-body hope-preset-body collapse">
+              <div class="hope-preset-table-wrap">
+                <table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact" width="99%"></table>
+              </div>
             </div>
             @endif
 		</div>
@@ -171,8 +185,9 @@
                         var building = $("#building").val();
                         var level = $("#level").val();
                         var name = $("#name").val();
-						var code = $("#code").val();
+						                        var code = $("#code").val();
                         var status = $("#status").val();
+                        var room_type = $("#room_type").val();
 
                         d.campus = campus;
                         d.faculty = faculty;
@@ -181,6 +196,7 @@
                         d.name = name;
                         d.code = code;
 						d.status = status;
+                        d.room_type = room_type;
 
 					},
 					"dataSrc": "data",
@@ -248,7 +264,14 @@
                         "defaultContent":"-"
                     },
                     {
-						"data": "isActive", "title":"Room Status",
+                        "data": "room_type_id",
+                        "title":"Room Type",
+                        "render": function ( data, type, row, meta ){
+                            return (row['room_type'] && row['room_type']['room_type_name']) ? row['room_type']['room_type_name'] : '-';
+                        }
+                    },
+                    {
+						"data": "isActive", "title":"Status",
 						"render": function ( data, type, row, meta ) {
                             console.log(data);
                             if (data=='N'){
@@ -256,7 +279,7 @@
                             }else{
                                 var status = 'checked';
                             }
-                            return '<input type="checkbox" id="availability" data-key="' + row["encrypt_id"] + '" name="availability" style="cursor:pointer" ' + status + '> Active';
+                            return '<label class="hope-status-switch"><input type="checkbox" class="active-status" id="availability" data-key="' + row["encrypt_id"] + '" name="availability" ' + status + '><span>' + (data == 'N' ? 'Inactive' : 'Active') + '</span></label>';
 						}
 					},
 					{
@@ -264,8 +287,9 @@
 						"title": "Action",
 						"render": function ( data, type, row, meta ) {
                             return '@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model)) <button type="button" class="btn btn-default btn-sm editRoom" data-id="' + row["encrypt_id"] + '"> &nbsp; Edit</button> @endif' + "&nbsp"
+							+ '<button type="button" class="btn btn-info btn-sm roomCalendarBtn" data-id="' + row["encrypt_id"] + '"><i class="fa fa-calendar"></i> Calendar</button>' + "&nbsp"
 							+ '@if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model))<button type="button" class="btn btn-danger btn-sm deleteRoom"  data-id="' + row["encrypt_id"] + '">&nbsp; Delete</button> @endif' + "&nbsp" ;
-						}, "width": "100px",
+						}, "width": "240px",
 					}
 				]
 			});
@@ -273,6 +297,11 @@
             $('body').on('click','.editRoom',function (event) {
                 var id = $(this).data("id");
                 window.location.href = "/admin/room/edit/" + id;
+            });
+
+            $('body').on('click','.roomCalendarBtn',function (event) {
+                var id = $(this).data("id");
+                window.location.href = "/admin/room/calendar/" + id;
             });
 
             $('body').on('change','.changeCampus',function (event) {

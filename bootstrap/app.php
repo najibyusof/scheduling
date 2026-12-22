@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
             'json.response' => \App\Http\Middleware\ForceJsonResponse::class,
+            'integration' => \App\Http\Middleware\EnsureIntegrationEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

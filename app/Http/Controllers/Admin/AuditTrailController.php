@@ -45,7 +45,7 @@ class AuditTrailController extends Controller
         }
 
         $total = $db->count();
-        $data = $db->offset($request->start)->limit($request->length)->orderby($columnName,$columnSortOrder)->get();
+        $data = $db->offset($this->datatableStart($request))->limit($this->datatableLength($request))->orderby($columnName,$columnSortOrder)->get();
         return response()->json([
             'data' => $data,
             'recordsTotal' =>  $total,

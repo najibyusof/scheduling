@@ -10,8 +10,7 @@ class ApprovalRoleController extends Controller
 {
     public function view()
     {
-    	$approvalroles = ApprovalRole::all();
-    	return view('approvalrole.view_approval_role',compact('approvalroles'));
+    	return view('approvalrole.view_approval_role');
     }
 
     public function create()

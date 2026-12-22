@@ -20,18 +20,8 @@ class ZoneController extends Controller
      */
     public function index()
     {
-        if(Auth::user()->rolesession->id == 1 || Auth::user()->rolesession->id == 2){
-            $zones = Zone::orderBy('code')->get();
-        } else {
-            $userrole = UserRole::where('users_id', Auth::user()->users_id)->where('campus_id',Auth::user()->campussession->id)->where('role_id',Auth::user()->rolesession->id)->first();
-            if($userrole->department_id){
-                $zones = Zone::where('id',$userrole->department_id)->orderBy('code')->get();
-            }else{
-                $zones = Zone::orderBy('code')->get();
-            }
-        }
         $model = Models::where('sub_components','zone')->first();
-        return view('zone.viewZone', compact('zones','model'));
+        return view('zone.viewZone', compact('model'));
     }
 
     /**

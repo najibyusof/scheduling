@@ -1,96 +1,109 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Create Academic Session</span>
-    </h1>
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-plus-circle"></i> Create Academic Session</span></h1>
+    <p class="hope-page-subtitle">Add an academic session with its group, dates and lecturer weeks.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-calendar"></i>Academic Calendar</span>
+        <span><i class="fa fa-asterisk"></i>Required fields marked *</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
 <div class="row">
-    <div class="col-md-12">
-        <div class="box box-primary">
-        <form role="form" id="createAcademicSessionForm">
-            @csrf
-            <div class="box-body">
-                <div class="row">
-                    <div class="col-sm-6 form-group">
-                        <label>Academic Session Code</label><span class="text-red">*</span>
-                        <input type="text" id="code" name="code" required="true" class="form-control" required/>
-                    </div>
-                    <div class="col-sm-6 form-group">
-                        <label>Academic Session Name</label><span class="text-red">*</span>
-                        <input type="text" id="name" name="name" required="true" class="form-control" required/>
-                    </div>
-                    <div class="col-md-6 form-group">
-                        <label>Academic Session Group</label>
-                        <select class="form-control" name="group">
-                            <option value="" selected>Select Status</option>
-                            @foreach($groups as $group)
-                            <option value="{{ $group->id }}">{{ $group->academic_session_group_name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-sm-6 form-group">
-                        <label>Academic Session Start Date</label>
-                        <input class="form-control datepicker" type="text" name="start_date" required/>
-                    </div>
-                    <div class="col-sm-6 form-group">
-                        <label>Academic Session Description</label><span class="text-red">*</span>
-                        <textarea class="form-control" type="text" name="description" required=""></textarea>
-                    </div>
-                    <div class="col-sm-6 form-group">
-                        <label>Academic Session End Date</label>
-                        <input class="form-control datepicker" type="text" name="end_date" required/>
+    <div class="col-md-12 hope-preset-page hope-preset-form-page">
+        <div class="box hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-calendar"></i> Academic session details</h3>
+                    <p class="hope-card-subtitle">Enter the session code, name, group, dates and description.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-plus"></i> New session</span>
+            </div>
+            <form role="form" id="createAcademicSessionForm">
+                @csrf
+                <div class="box-body hope-preset-body">
+                    <div class="row">
+                        <div class="col-sm-6 form-group">
+                            <label>Academic Session Code</label><span class="text-red">*</span>
+                            <input type="text" id="code" name="code" required="true" class="form-control" required/>
+                        </div>
+                        <div class="col-sm-6 form-group">
+                            <label>Academic Session Name</label><span class="text-red">*</span>
+                            <input type="text" id="name" name="name" required="true" class="form-control" required/>
+                        </div>
+                        <div class="col-sm-6 form-group">
+                            <label>Academic Session Group</label>
+                            <select class="form-control" name="group">
+                                <option value="" selected>Select Group</option>
+                                @foreach($groups as $group)
+                                <option value="{{ $group->id }}">{{ $group->academic_session_group_name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-sm-6 form-group">
+                            <label>Academic Session Start Date</label><span class="text-red">*</span>
+                            <input class="form-control datepicker" type="text" name="start_date" required/>
+                        </div>
+                        <div class="col-sm-6 form-group">
+                            <label>Academic Session Description</label><span class="text-red">*</span>
+                            <textarea class="form-control" type="text" name="description" required></textarea>
+                        </div>
+                        <div class="col-sm-6 form-group">
+                            <label>Academic Session End Date</label><span class="text-red">*</span>
+                            <input class="form-control datepicker" type="text" name="end_date" required/>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-building-o" style="margin-right: 10px; margin-left: 10px;"></i>Academic Session Lecturer Week
-        </h4>
-        <div class="box box-warning">
-            <div class="box-body">
-                <div class="row">
-                   <div class="col-sm-12">
-                        <table id="result" class="table table-striped">
-                            <thead>
-                                <tr>
-                                    <th>Lecturer Week Name</th>
-                                    <th>Start Date</th>
-                                    <th>End Date</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @for($i=1;$i<=14;$i++)
-                                <tr>
-                                    <td>Week {{ $i }}</td><input type="hidden" name="week_{{ $i }}" value="Week {{ $i }}">
-                                    <td><input class="form-control datepicker" type="text" name="start_date_week[{{ $i }}]"/></td>
-                                    <td><input class="form-control datepicker" type="text" name="end_date_week[{{ $i }}]"/></td>
-                                </tr>
-                                @endfor
-                            </tbody>
-                        </table>
+                <div class="box-body hope-preset-body">
+                    <div class="hope-preset-section">
+                        <div class="hope-preset-section-head">
+                            <div>
+                                <h4><i class="fa fa-building-o"></i> Academic session lecturer week</h4>
+                                <p>Set the start and end date for each of the 14 lecturer weeks.</p>
+                            </div>
+                        </div>
+                        <div class="hope-preset-table-wrap">
+                            <table id="result" class="table table-striped table-hover hope-preset-table">
+                                <thead>
+                                    <tr>
+                                        <th>Lecturer Week Name</th>
+                                        <th>Start Date</th>
+                                        <th>End Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for($i=1;$i<=14;$i++)
+                                    <tr>
+                                        <td>Week {{ $i }}<input type="hidden" name="week_{{ $i }}" value="Week {{ $i }}"></td>
+                                        <td><input class="form-control datepicker" type="text" name="start_date_week[{{ $i }}]"/></td>
+                                        <td><input class="form-control datepicker" type="text" name="end_date_week[{{ $i }}]"/></td>
+                                    </tr>
+                                    @endfor
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 form-group">
+                            <div class="hope-preset-form-footer">
+                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createAcademicSession"> Save</button>
+                                <a href="{{ route('academicsession.create') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                                <a href="{{ route('academicsession.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-md-12 form-group">
-                <div class="pull-right">
-                    <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createAcademicSession"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                    <a href="{{ route('academicsession.create') }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                    <a href="{{ route('academicsession.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
-                </div>
-            </div>
-        </div>
-        </form>
+            </form>
         </div>
     </div>
 </div>
 @endif
 @endsection
 @section('scripts')
+@include('partials.dateRangeValidation')
 
     <script type="text/javascript">
         $(document).ready(function() {
@@ -99,9 +112,63 @@
               format: 'dd/mm/yyyy'
             });
 
+            function academicDatePairs(){
+                var pairs = [[$('input[name="start_date"]').first(), $('input[name="end_date"]').first()]];
+                for (var i = 1; i <= 14; i++) {
+                    pairs.push([
+                        $('input[name="start_date_week[' + i + ']"]').first(),
+                        $('input[name="end_date_week[' + i + ']"]').first()
+                    ]);
+                }
+                return pairs;
+            }
+
+            function academicDateRangeInvalid(){
+                var pairs = academicDatePairs();
+                for (var i = 0; i < pairs.length; i++) {
+                    if (pairs[i][0].length && pairs[i][1].length && hopeIsEndBeforeStart(pairs[i][0].val(), pairs[i][1].val())) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            $('.datepicker').on('changeDate change', function(){
+                var $input = $(this);
+                var name = $input.attr('name') || '';
+                var $start = null;
+                var $end = null;
+                if (name === 'start_date') {
+                    $start = $input;
+                    $end = $('input[name="end_date"]').first();
+                } else if (name === 'end_date') {
+                    $end = $input;
+                    $start = $('input[name="start_date"]').first();
+                } else {
+                    var m = name.match(/^start_date_week\[(\d+)\]$/);
+                    if (m) {
+                        $start = $input;
+                        $end = $('input[name="end_date_week[' + m[1] + ']"]').first();
+                    }
+                    m = name.match(/^end_date_week\[(\d+)\]$/);
+                    if (m) {
+                        $end = $input;
+                        $start = $('input[name="start_date_week[' + m[1] + ']"]').first();
+                    }
+                }
+                if ($start && $end && $start.length && $end.length && hopeIsEndBeforeStart($start.val(), $end.val())) {
+                    hopeWarnEndBeforeStart($end, true);
+                }
+            });
+
             $('.createAcademicSession').click(function(event){
 
                 event.preventDefault();
+
+                if (academicDateRangeInvalid()) {
+                    toastr.error('End date cannot be less than start date.', 'Failure!');
+                    return;
+                }
 
                 var fd = new FormData($("#createAcademicSessionForm")[0]);
 

@@ -82,7 +82,7 @@ class ProgramController extends Controller
 
 
         $total = $programs->count();
-        $data = $programs->offset($request->start)->limit($request->length)->get();
+        $data = $programs->offset($this->datatableStart($request))->limit($this->datatableLength($request))->get();
 
         return response()->json([
             'data' => $data ,
@@ -233,6 +233,13 @@ class ProgramController extends Controller
     }
 
     public function synschronizeData(){
+        if (!integrationEnabled('integration_data_sync_enabled')){
+            return response()->json([
+                'datacount' => 0,
+                'success' => false,
+                'message' => 'Data synchronization is disabled.'
+            ], 422);
+        }
         try {
             $prog = Program::select('program_code')->get();
             $progstagings = ProgramStaging::whereNotIn('program_code',$prog->pluck('program_code'))->get();

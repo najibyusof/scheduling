@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Room Suitability</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-check-square-o',
+    'title' => 'Room Suitability',
+    'subtitle' => 'Manage room suitability types for classes.',
+    'chips' => ['Space Management' => 'fa fa-building'],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model))
@@ -13,16 +16,16 @@
     @else
         <input type="hidden" id="hidStatus" value="-">
     @endif
-    <div class="col-md-12">
-        <div class="box">
-            <div class="box-header row">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box hope-preset-card">
+            <div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                        <div class="fa fa-reorder"></div>&nbsp;List of Room Suitability
+                        <i class="fa fa-list"></i> Room suitability directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                    <div id="button" class="pull-right">
+                    <div id="button" class="hope-preset-actions">
                         @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
                             <a href="{{ route('suitability.create') }}" class="btn btn-primary pull-right btn-edt-add">
                                 <span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
@@ -31,8 +34,9 @@
                     </div>
                 </div>
             </div>
-            <div class="box-body">
-                <table id="result" class="table table-striped">
+            <div class="box-body hope-preset-body">
+              <div class="hope-preset-table-wrap">
+                <table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact">
                     <thead>
                       <tr>
                         <th>Room Suitability Name</th>
@@ -43,38 +47,9 @@
                         <th>Action</th>
                       </tr>
                     </thead>
-                    <tbody>
-                    @foreach($suitabilities as $suitability)
-                        <tr>
-                            <td>{{ $suitability->name }}</td>
-                            <td>{{ $suitability->description }}</td>
-                            @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
-                                <td>
-                                    <input type="checkbox" id="active_status" data-key="{{ encrypt($suitability->id) }}" name="active_status" {{ $suitability->isActive=="Y"? 'checked':'' }} style="cursor:pointer"> Active
-                                </td>
-                            @endif
-                            <td>
-                                @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
-                                    <a href="{{ route('suitability.edit',encrypt($suitability->id)) }}" class="btn btn-default btn-fill">
-                                        <span class="btn-label">
-                                            <i class="ti-pencil"></i>
-                                            Edit
-                                        </span>
-                                    </a>
-                                @endif
-                                @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model))
-                                    <button class="btn btn-danger btn-fill deleteSuitability" data-id="{{ encrypt($suitability->id) }}" type="button">
-                                        <span class="btn-label">
-                                            <i class="ti-trash"></i>
-                                            Delete
-                                        </span>
-                                    </button>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                    </tbody>
+                    
                 </table>
+              </div>
             </div>
         </div>
     </div>
@@ -95,28 +70,33 @@
                 $("#hidStatus").val("-");
             }
 
-            var table = $('#result').DataTable( {
-                "aaSorting": [0, 'desc'],
-                "paging":   true,
+            var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
                 "ordering": true,
-                "info":     true,
-                "searching" : true,
-                "columnDefs": [
-                    { "orderable": false, "targets": [] }
-                ],
-                "pagingType": "simple_numbers",
-                "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-                "lengthChange": true ,
-                "pageLength" : 10 ,
-                "language": {
-                    "paginate": {
-                        "next": ">",
-                        "previous" : "<"
-                    }
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'suitability']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
                 }
             });
 
-            $('.deleteSuitability').click(function(event){
+            $('body').on('click', '.deleteSuitability', function(event){
 
                 event.preventDefault();
 

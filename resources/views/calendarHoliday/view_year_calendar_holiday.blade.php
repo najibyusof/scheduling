@@ -1,57 +1,52 @@
 @extends('layouts.master')
 @section('contentHeader')
-<h1>
-    <span><p class="fa fa-chevron-circle-right"></p> &nbsp; Calendar Holiday</span>
-</h1>
+@php
+    $totalYears = $years->count();
+@endphp
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-calendar-check-o"></i> Calendar Holiday</span></h1>
+    <p class="hope-page-subtitle">Choose a year to view or manage its calendar holidays.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-list"></i>{{ number_format($totalYears) }} {{ $totalYears === 1 ? 'year' : 'years' }}</span>
+        <span><i class="fa fa-calendar"></i>Year calendar holidays</span>
+        <span><i class="fa fa-copy"></i>Duplicate between years</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model))
-<div class="row">
+<div class="hope-preset-page">
     @if( session('successStatus') )
-    <input type="hidden" id="hidStatus" value="{{ session('successStatus') }}">
-    {{ session()->forget('successStatus') }}
+        <input type="hidden" id="hidStatus" value="{{ session('successStatus') }}">
+        {{ session()->forget('successStatus') }}
     @else
-    <input type="hidden" id="hidStatus" value="-">
+        <input type="hidden" id="hidStatus" value="-">
     @endif
-    <div class="col-md-12">
-        <div class="box">
-            <div class="box-header row">
-                <div class="col-md-6">
-                    <h3 class="box-title">
-                        <div class="fa fa-reorder"></div>&nbsp;List of Year Calendar Holiday
-                    </h3>
-                </div>
-                <div class="col-md-6">
-                    <div id="button" class="pull-right">
-                        <a href="{{ route('calendarholiday.duplicate') }}" class="btn btn-primary pull-right btn-edt-add">
-                            <span><i class="fa fa-plus" style="margin-right: 5px;"></i>Duplicate</span>
-                        </a>
-                    </div>
+    <div class="box hope-preset-card">
+        <div class="box-header row hope-card-head">
+            <div class="col-md-6">
+                <h3 class="box-title"><i class="fa fa-list"></i> List of year calendar holiday</h3>
+                <p class="hope-card-subtitle">Open a year to view its calendar holidays.</p>
+            </div>
+            <div class="col-md-6">
+                <div class="hope-head-actions hope-preset-actions">
+                    <a href="{{ route('calendarholiday.duplicate') }}" class="btn btn-primary btn-edt-add">
+                        <i class="fa fa-copy"></i> Duplicate
+                    </a>
+                    <div id="button" class="hope-export-actions"></div>
                 </div>
             </div>
-            <div class="box-body">
-                <table id="result" class="table table-striped">
+        </div>
+        <div class="box-body hope-preset-body">
+            <div class="hope-preset-table-wrap">
+                <table id="result" class="table table-striped table-hover hope-preset-table">
                     <thead>
                         <tr>
                             <th>Year</th>
                             <th>Action</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach($years as $year)
-                        <tr>
-                            <td>{{ $year->year}}</td>
-                            <td>
-                                <a href="{{ route('calendarholiday.detail',encrypt($year->id)) }}" class="btn btn-default btn-fill">
-                                    <span class="btn-label">
-                                        <i class="ti-pencil"></i>
-                                        View
-                                    </span>
-                                </a>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
+                    
                 </table>
             </div>
         </div>
@@ -72,28 +67,33 @@ $(document).ready(function() {
         $("#hidStatus").val("-");
     }
 
-    var table = $('#result').DataTable( {
-        "aaSorting": [0, 'asc'],
-        "paging":   true,
-        "ordering": true,
-        "info":     true,
-        "searching" : true,
-        "pagingType": "simple_numbers",
-        "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-        "columnDefs": [
-            { "orderable": false, "targets": [1] }
-        ],
-        "lengthChange": true ,
-        "pageLength" : 10 ,
-        "language": {
-            "paginate": {
-                "next": ">",
-                "previous" : "<"
-            }
-        }
-    });
+    var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'calendarholidaty']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
+                }
+            });
 
-    $('.deleteCalendarHoliday').click(function(event){
+    $('body').on('click', '.deleteCalendarHoliday', function(event){
 
         event.preventDefault();
 

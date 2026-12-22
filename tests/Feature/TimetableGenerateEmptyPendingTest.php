@@ -48,7 +48,22 @@ class TimetableGenerateEmptyPendingTest extends TestCase
         Schema::create('timetable_courses', function ($table) {
             $table->bigIncrements('id');
             $table->string('timetable_id', 15);
+            $table->unsignedBigInteger('subject_id')->nullable();
+            $table->unsignedBigInteger('group_id')->nullable();
             $table->integer('status')->default(0);
+            $table->string('reason')->nullable();
+        });
+
+        Schema::create('subject', function ($table) {
+            $table->bigIncrements('id');
+            $table->string('subject_code')->nullable();
+            $table->string('subject_name')->nullable();
+        });
+
+        Schema::create('classes', function ($table) {
+            $table->bigIncrements('id');
+            $table->string('classes_name')->nullable();
+            $table->string('classes_code')->nullable();
         });
 
         DB::table('timetables')->insert([
@@ -67,6 +82,8 @@ class TimetableGenerateEmptyPendingTest extends TestCase
     protected function tearDown(): void
     {
         Schema::dropIfExists('timetable_courses');
+        Schema::dropIfExists('classes');
+        Schema::dropIfExists('subject');
         Schema::dropIfExists('timetable_process_statuses');
         Schema::dropIfExists('timetable_spaces');
         Schema::dropIfExists('room');
@@ -87,6 +104,15 @@ class TimetableGenerateEmptyPendingTest extends TestCase
         $response->assertExactJson([
             'success' => true,
             'remark' => 'Successfully generate timetable',
+            'summary' => [
+                'total' => 1,
+                'processed' => 0,
+                'successful' => 1,
+                'unsuccessful' => 0,
+                'already_scheduled' => true,
+                'reasons' => [],
+                'unscheduled' => [],
+            ],
         ]);
         $response->assertSessionHas('successStatus', 'Successfully generate timetable');
     }
@@ -109,6 +135,15 @@ class TimetableGenerateEmptyPendingTest extends TestCase
             'type' => 'done',
             'success' => true,
             'remark' => 'Successfully generate timetable',
+            'summary' => [
+                'total' => 1,
+                'processed' => 0,
+                'successful' => 1,
+                'unsuccessful' => 0,
+                'already_scheduled' => true,
+                'reasons' => [],
+                'unscheduled' => [],
+            ],
         ], json_decode($lines[0], true));
     }
 }

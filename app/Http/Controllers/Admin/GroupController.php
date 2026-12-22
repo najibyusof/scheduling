@@ -100,29 +100,23 @@ class GroupController extends Controller
         );
         $columnsIndex = $request->input('order.0.column');
         $column = $columns[$columnsIndex];
-        $groups->when($columnsIndex == 0, function($query) use ($column,$columnSortOrder){
-            return $query->whereHas('subject', function ($que) use ($column,$columnSortOrder) {
-                return $que->orderBy($column,$columnSortOrder);
-            });
-        })->when($columnsIndex == 2, function($query) use ($column,$columnSortOrder){
-            return $query->whereHas('campus', function ($que) use ($column,$columnSortOrder) {
-                return $que->orderBy($column,$columnSortOrder);
-            });
-        })->when($columnsIndex == 3, function($query) use ($column,$columnSortOrder){
-            return $query->whereHas('faculty', function ($que) use ($column,$columnSortOrder) {
-                return $que->orderBy($column,$columnSortOrder);
-            });
-        })->when($columnsIndex == 4, function ($query) use ($column,$columnSortOrder) {
-            return $query->whereHas('studymode', function ($que) use ($column,$columnSortOrder) {
-                return $que->orderBy($column,$columnSortOrder);
-            });
-        })->when($columnsIndex == 1 || $columnsIndex == 5 || $columnsIndex == 6 , function ($query) use ($column,$columnSortOrder) {
-            return $query->orderBy($column,$columnSortOrder);
-        });
+        $sortDir = strtolower((string) $columnSortOrder) === 'desc' ? 'desc' : 'asc';
+        $relatedTables = [
+            0 => ['subject', 'subject_code', 'subject_id'],
+            2 => ['campus', 'code', 'campus_id'],
+            3 => ['zone', 'code', 'faculty_id'],
+            4 => ['study_modes', 'study_mode_name', 'study_mode_id'],
+        ];
+        if (isset($relatedTables[$columnsIndex])) {
+            [$table, $sortColumn, $foreignKey] = $relatedTables[$columnsIndex];
+            $groups->orderByRaw('(SELECT '.$sortColumn.' FROM '.$table.' WHERE '.$table.'.id = `group`.'.$foreignKey.') '.$sortDir);
+        } elseif ($columnsIndex == 1 || $columnsIndex == 5 || $columnsIndex == 6) {
+            $groups->orderBy($column, $sortDir);
+        }
 
 
         $total = $groups->count();
-        $data = $groups->offset($request->start)->limit($request->length)->get();
+        $data = $groups->offset($this->datatableStart($request))->limit($this->datatableLength($request))->get();
 
         return response()->json([
             'data' => $data ,

@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Zone</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-map-o',
+    'title' => 'Zone',
+    'subtitle' => 'Manage zones and their buildings.',
+    'chips' => ['Space Management' => 'fa fa-building'],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model))
@@ -13,16 +16,16 @@
 	@else
 		<input type="hidden" id="hidStatus" value="-">
 	@endif
-	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
+	<div class="col-md-12 hope-preset-page">
+		<div class="box hope-preset-card">
+			<div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;List of Zone
+                    	<i class="fa fa-list"></i> Zone directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                	<div id="button" class="pull-right">
+                	<div id="button" class="hope-preset-actions">
                 		@if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
                 			<a href="{{ route('buildingzone.create') }}" class="btn btn-primary pull-right btn-edt-add">
                 				<span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
@@ -99,8 +102,10 @@
             @if(isset($formData))
             <div id="searchBox" class="box-body collapse in">
             @else
-            <div id="searchBox" class="box-body collapse">
-                <table id="result" class="table table-striped" width="99%"></table>
+            <div id="searchBox" class="box-body hope-preset-body collapse">
+              <div class="hope-preset-table-wrap">
+                <table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact" width="99%"></table>
+              </div>
             </div>
             @endif
             <!-- <div class="box-body">
@@ -111,7 +116,7 @@
         				<th>Zone Name</th>
         				<th>Zone Description</th>
         				@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
-        					<th>Zone Status</th>
+        					<th>Status</th>
         				@endif
         				<th>Action</th>
         			  </tr>
@@ -216,13 +221,13 @@
                     {   "data": "name", "title":"Zone Name" },
                     {   "data": "description", "title":"Zone Description" },
                     {
-						"data": "isActive", "title":"Zone Status",
+						"data": "isActive", "title":"Status",
 						"render": function ( data, type, row, meta ) {
                             var status = 'checked';
                             if (data=='N'){
                                 status='';
                             }
-                            return '<input type="checkbox" id="active_status" data-key="' + row["encrypt_id"] + '" name="active_status" style="cursor:pointer" ' + status + '> Active';
+                            return '<label class="hope-status-switch"><input type="checkbox" class="active-status" id="active_status" data-key="' + row["encrypt_id"] + '" name="active_status" ' + status + '><span>' + (data == 'N' ? 'Inactive' : 'Active') + '</span></label>';
 						}
 					},
 					{

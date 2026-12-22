@@ -1,17 +1,30 @@
 @extends('layouts.master')
 @section('contentHeader')
-<h1>
-    <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Create Room Type</span>
-</h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-plus-circle',
+    'title' => 'Create Room Type',
+    'subtitle' => 'Add a new room type and optional description.',
+    'chips' => [
+        'Space Management' => 'fa fa-building',
+        'Required fields marked *' => 'fa fa-asterisk',
+    ],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
 <div class="row">
-    <div class="col-md-12">
-        <div class="box">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-th-large"></i> Room type details</h3>
+                    <p class="hope-card-subtitle">Enter the room type name and description.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-plus"></i> New room type</span>
+            </div>
             <form role="form" id="createRoomTypeForm">
                 @csrf
-                <div class="box-body">
+                <div class="box-body hope-preset-body">
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group">
@@ -26,10 +39,10 @@
                     </div>
                     <div class="row">
                         <div class="col-md-12 form-group">
-                            <div class="pull-right">
-                                <button type="submit" data-action="exit" class="btn btn-primary btn-lg fa fa-save createRoomType"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                                <a href="{{ route('roomtype.create') }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                                <a href="{{ route('roomtype.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                            <div class="hope-preset-form-footer">
+                                <button type="submit" data-action="exit" class="btn btn-primary btn-lg fa fa-save createRoomType"> Save</button>
+                                <a href="{{ route('roomtype.create') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                                <a href="{{ route('roomtype.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                             </div>
                         </div>
                     </div>

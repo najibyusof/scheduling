@@ -20,8 +20,7 @@ class StudyPlanController extends Controller
      */
     public function index()
     {
-        $studyplans = StudyPlan::all();
-        return view('studyplan.viewstudyplan',compact('studyplans'));
+        return view('studyplan.viewstudyplan');
     }
 
     /**
@@ -217,12 +216,7 @@ class StudyPlanController extends Controller
             $total = StudyPlanDetails::count();
             $filtered = $data->count();
 
-            $data = $data->when($request->input('length'), function ($query) use ($request) {
-                return $query->limit($request->get('length'));
-            })->
-            when($request->input('start'), function ($query) use ($request) {
-                return $query->offset($request->get('start'));
-            })->get();
+            $data = $data->limit($this->datatableLength($request))->offset($this->datatableStart($request))->get();
 
             return response()->json([
                 'data' => $data ,

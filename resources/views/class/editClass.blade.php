@@ -1,8 +1,14 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Class</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-pencil-square-o',
+    'title' => 'Edit Class',
+    'subtitle' => 'Update the class details, groups, rooms and lecturers.',
+    'chips' => [
+        'Timetable Management' => 'fa fa-calendar-o',
+        'Edit existing class' => 'fa fa-pencil',
+    ],
+])
 @endsection
 @section('customCssImport')
     <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.6-rc.0/css/select2.min.css" rel="stylesheet" />
@@ -17,11 +23,18 @@
     @else
     <input type="hidden" id="hidStatus" value="-">
     @endif
-    <div class="col-md-12">
+    <div class="col-md-12 hope-preset-page">
         <form role="form" id="editClassForm">
-            <div class="box box-primary">
+            <div class="box box-primary hope-preset-card">
+                <div class="box-header hope-card-head">
+                    <div>
+                        <h3 class="box-title"><i class="fa fa-users"></i> Class details</h3>
+                        <p class="hope-card-subtitle">Update the information shown in the class directory.</p>
+                    </div>
+                    <span class="hope-preset-badge"><i class="fa fa-pencil"></i> Edit class</span>
+                </div>
                 @csrf
-                <div class="box-body">
+                <div class="box-body hope-preset-body">
                     <div class="row">
                         <div class="col-sm-6 form-group">
                             <label>Course</label><span class="text-red">*</span>
@@ -126,51 +139,50 @@
                             </select>
                         </div>
                         <div class="col-sm-6 form-group">
-                            <label>Class Status</label><br>
-                            <input type="checkbox" id="active_status" data-key="{{ encrypt($classes->id) }}" name="active_status" {{ $classes->isActive=="Y"? 'checked':'' }} style="cursor:pointer"> Active
+                            <label>Class Status</label>
+                            <label class="hope-status-switch"><input type="checkbox" id="active_status" class="active-status" data-key="{{ encrypt($classes->id) }}" name="active_status" {{ $classes->isActive=="Y"? 'checked':'' }}><span>{{ $classes->isActive=="Y" ? 'Active' : 'Inactive' }}</span></label>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <h4 style="margin-bottom: 15px;">
-                <i class="fa fa-user" style="margin-right: 10px; margin-left: 10px;"></i>List of Lecturers
-                <span class="pull-right">
-                    <button type="button" class="btn btn-primary btn-sm addLecturer"><i class="fa fa-plus" style="margin-right: 10px;"></i>Add Lecturer</button>
-                </span>
-            </h4>
+            <div class="hope-preset-section-head">
+                <div>
+                    <h4><i class="fa fa-user"></i> List of Lecturers</h4>
+                    <p>Manage lecturers for this class.</p>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm addLecturer"><i class="fa fa-plus"></i> Add Lecturer</button>
+            </div>
 
-            <div class="box box-primary">
-                <div class="box-body">
+            <div class="box box-primary hope-preset-card">
+                <div class="box-body hope-preset-body">
                     <div class="row">
                         <div class="col-sm-12">
-                            <table id="lecturerlist" class="table table-striped"></table>
+                            <table id="lecturerlist" class="table table-striped table-hover hope-preset-table"></table>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="row">
-                <div class="col-md-12 form-group">
-                    <div class="pull-right">
-                        <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save editClass"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                        <a href="{{ route('class.edit',encrypt($classes->id)) }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                        <a href="{{ route('class.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
-                    </div>
-                </div>
+            <div class="hope-preset-form-footer">
+                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save editClass"> Save</button>
+                <a href="{{ route('class.edit',encrypt($classes->id)) }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                <a href="{{ route('class.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
             </div>
         </form>
 
-            <h4 style="margin-bottom: 15px;">
-                <i class="fa fa-minus-circle" style="margin-right: 10px; margin-left: 10px;"></i>
-                Constraint Information <span style="color:red; font-size:12px; font-weight:bold">** (This setting will automatically save upon changed.)</span>
-            </h4>
+            <div class="hope-preset-section-head">
+                <div>
+                    <h4><i class="fa fa-minus-circle"></i> Constraint Information</h4>
+                    <p>This setting saves automatically when changed.</p>
+                </div>
+            </div>
 
-            <div class="box box-primary">
-                <div class="box-body">
+            <div class="box box-primary hope-preset-card">
+                <div class="box-body hope-preset-body">
                     <div class="row" id="divConstraint">
                         <div class="col-md-12">
-                            <table class="table table-striped">
+                            <table class="table table-striped table-hover hope-preset-table">
                                 <tr>
                                     <th>Space</th>
                                     <th class="text-center">Time Slot</th>
@@ -258,14 +270,11 @@
 @endif
 @endsection
 
-<div id="addMdl" class="modal fade" role="dialog">
+<div id="addMdl" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title" id="addMdlHeader">Add Lecturer</h4>
-            </div>
+            @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-user-plus', 'titleId' => 'addMdlHeader', 'title' => 'Add Lecturer', 'subtitle' => 'Assign a lecturer and weekly load for this class.'])
             <div class="modal-body" id="addMdl_body">
 
             </div>
@@ -278,14 +287,11 @@
     </div>
 </div>
 
-<div id="addMdl2" class="modal fade" role="dialog">
+<div id="addMdl2" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title" id="addMdlHeader">Search Space</h4>
-            </div>
+            @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-search', 'titleId' => 'addMdlHeader', 'title' => 'Search Space', 'subtitle' => 'Choose a preferred room for this class.'])
             <div class="modal-body" id="addMdl_body2">
 
             </div>
@@ -438,7 +444,8 @@
                 }
             ],
             'ordering' : false,
-            "paging":   false,
+            "paging":   true,
+            "pageLength": 10,
             "info":   false,
             "searching": false,
         });
@@ -482,7 +489,7 @@
         //         evt.preventDefault();
         // });
 
-        $('#lecturerlist').on('click', '.deleteLecturer', function(event){
+        $('body').on('click', '.deleteLecturer', function(event){
             event.preventDefault();
             var id = $(this).data("id");
 

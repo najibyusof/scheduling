@@ -421,6 +421,7 @@ Route::middleware(['auth', 'module.permission'])->group(function () {
     Route::post('admin/room/store','Admin\RoomController@store')->name('room.store');
     Route::get('admin/room/view','Admin\RoomController@index')->name('room.view');
     Route::get('admin/room/edit/{id}','Admin\RoomController@edit')->name('room.edit');
+    Route::get('admin/room/calendar/{id}','Admin\RoomController@calendar')->name('room.calendar');
     Route::post('admin/room/update/{id}','Admin\RoomController@update')->name('room.update');
     Route::post('admin/room/delete','Admin\RoomController@destroy')->name('room.delete');
     Route::post('admin/room/updateStatus','Admin\RoomController@updateStatus')->name('room.updatestatus');
@@ -532,7 +533,6 @@ Route::middleware(['auth', 'module.permission'])->group(function () {
     Route::post('admin/timetable/update/{id}','Admin\TimetableController@update')->name('timetable.update');
     Route::post('admin/timetable/updateGroup/{id}','Admin\TimetableController@updateGroup')->name('timetable.updategroup');
     Route::post('admin/timetable/generate','Admin\TimetableController@generate')->name('timetable.generate');
-    Route::post('admin/timetable/getProcessStatus','Admin\TimetableController@getProcessStatus')->name('timetable.getProcessStatus');
     Route::get('admin/timetable/storeSubject','Admin\TimetableController@storeSubject')->name('timetable.storeSubject');
     Route::get('admin/timetable/getTimetableCourse','Admin\TimetableController@getTimetableCourse')->name('timetable.getTimetableCourse');
     Route::post('admin/timetable/deleteCourse','Admin\TimetableController@deleteCourse')->name('timetable.deleteCourse');
@@ -641,6 +641,16 @@ Route::middleware(['auth', 'module.permission'])->group(function () {
     Route::any('admin/report/viewListExcel', 'Admin\ReportController@viewListExcel')->name('report.viewlistExcel');
     Route::any('admin/report/exportKSPDF', 'Admin\ReportController@exportKSPDF')->name('report.exportKSPDF');
     Route::any('admin/report/exportKSExcel', 'Admin\ReportController@exportKSExcel')->name('report.exportKSExcel');
+    Route::get('admin/roomutilisation/view','Admin\ReportController@viewRoomUtilisation')->name('report.viewRoomUtilisation');
+    Route::post('admin/report/listRoomUtilisation','Admin\ReportController@listRoomUtilisation')->name('report.listRoomUtilisation');
+    Route::any('admin/report/exportRoomUtilisationExcel','Admin\ReportController@exportRoomUtilisationExcel')->name('report.exportRoomUtilisationExcel');
+    Route::any('admin/report/exportRoomUtilisationPDF','Admin\ReportController@exportRoomUtilisationPDF')->name('report.exportRoomUtilisationPDF');
+    Route::get('admin/conflictreport/view','Admin\ReportController@viewConflictReport')->name('report.viewConflictReport');
+    Route::post('admin/report/listConflictReport','Admin\ReportController@listConflictReport')->name('report.listConflictReport');
+    Route::get('admin/lecturerworkload/view','Admin\ReportController@viewLecturerWorkload')->name('report.viewLecturerWorkload');
+    Route::post('admin/report/listLecturerWorkload','Admin\ReportController@listLecturerWorkload')->name('report.listLecturerWorkload');
+    Route::any('admin/report/exportLecturerWorkloadExcel','Admin\ReportController@exportLecturerWorkloadExcel')->name('report.exportLecturerWorkloadExcel');
+    Route::any('admin/report/exportLecturerWorkloadPDF','Admin\ReportController@exportLecturerWorkloadPDF')->name('report.exportLecturerWorkloadPDF');
 
     //Combine Room
     Route::get('admin/combineroom/view','Admin\CombineRoomController@index')->name('combineroom.view');
@@ -655,6 +665,13 @@ Route::middleware(['auth', 'module.permission'])->group(function () {
     //Audit Trail
     Route::get('admin/audittrail/view','Admin\AuditTrailController@index')->name('audittrail.view');
     Route::post('admin/audittrail/list','Admin\AuditTrailController@listAuditTrail')->name('audittrail.list');
+
+    //Server-side DataTables
+    Route::post('admin/datatable/{module}','Admin\DatatableController@data')->name('datatable.data');
+
+    //Configuration (admin only)
+    Route::get('admin/configuration/view','Admin\ConfigurationController@index')->name('configuration.view');
+    Route::post('admin/configuration/update','Admin\ConfigurationController@update')->name('configuration.update');
 });
 
 Route::get('logout', '\App\Http\Controllers\Auth\LoginController@logout')->name('logout');

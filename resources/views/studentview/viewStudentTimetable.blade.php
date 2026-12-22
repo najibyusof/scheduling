@@ -217,7 +217,7 @@ $(document).ready(function(){
         "pagingType": "simple_numbers",
         "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
         "lengthChange": false ,
-        "pageLength" : 6,
+        "pageLength" : 10,
         "ajax":{
 
             "url": "{{ route('studentview.listtimetable') }}",

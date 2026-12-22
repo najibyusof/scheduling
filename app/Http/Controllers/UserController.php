@@ -843,12 +843,7 @@ class UserController extends Controller
             $total = UserRole::count();
             $filtered = $data->count();
 
-            $data = $data->when($request->input('length'), function ($query) use ($request) {
-                return $query->limit($request->get('length'));
-            })->
-            when($request->input('start'), function ($query) use ($request) {
-                return $query->offset($request->get('start'));
-            })->get();
+            $data = $data->limit($this->datatableLength($request))->offset($this->datatableStart($request))->get();
 
             return response()->json([
                 'data' => $data ,
@@ -1011,7 +1006,7 @@ class UserController extends Controller
         $users = $this->applyDirectoryFilters($users, $request);
 
         $total = $users->count();
-        $data = $users->offset($request->start)->limit($request->length)->orderby($columnName,$columnSortOrder)->get();
+        $data = $users->offset($this->datatableStart($request))->limit($this->datatableLength($request))->orderby($columnName,$columnSortOrder)->get();
 
         return response()->json([
             'data' => $data ,
@@ -1071,6 +1066,13 @@ class UserController extends Controller
     }
 
     public function syncUserData(){
+        if (!integrationEnabled('integration_data_sync_enabled')){
+            return response()->json([
+                'datacount' => 0,
+                'success' => false,
+                'message' => 'Data synchronization is disabled.'
+            ], 422);
+        }
         //ini_set('max_execution_time', 1800);
         try{
             $users = User::select('username')->get();

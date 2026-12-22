@@ -16,8 +16,7 @@ class ConstraintTypeController extends Controller
      */
     public function index()
     {
-        $constrainttypes = ConstraintType::all();
-        return view('constrainttype.viewConstraintType',compact('constrainttypes'));
+        return view('constrainttype.viewConstraintType');
     }
 
     /**

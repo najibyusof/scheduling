@@ -57,17 +57,11 @@
                         <textarea class="form-control" type="text" name="description" required="" style="display:none">{{$subject->subject_description}}</textarea>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-minus-circle" style="margin-right: 10px; margin-left: 10px;"></i>Constraint
-        </h4>
-
-        <div class="box hope-preset-card">
-            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12 form-group">
+                        <h4 style="margin-bottom: 15px;">
+                            <i class="fa fa-minus-circle" style="margin-right: 10px; margin-left: 10px;"></i>Constraint
+                        </h4>
                         <ul>
                             <li>
                                 <input type="checkbox" name="overrecess" style="margin-right: 10px; cursor: pointer;" {{ $subject->over_recess_hour=='Y'? 'checked':'' }}>
@@ -84,20 +78,14 @@
                         </ul>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-minus-circle" style="margin-right: 10px; margin-left: 10px;"></i>Teaching & Learning Activity
-            <span class="pull-right">
-                <button type="button" class="btn btn-primary btn-sm addActivity"><i class="fa fa-plus" style="margin-right: 10px;"></i>Add Activity</button>
-            </span>
-        </h4>
-
-        <div class="box hope-preset-card">
-            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12 form-group">
+                        <h4 style="margin-bottom: 15px;">
+                            <i class="fa fa-minus-circle" style="margin-right: 10px; margin-left: 10px;"></i>Teaching & Learning Activity
+                            <span class="pull-right">
+                                <button type="button" class="btn btn-primary btn-sm addActivity"><i class="fa fa-plus" style="margin-right: 10px;"></i>Add Activity</button>
+                            </span>
+                        </h4>
                         <table id="result" class="table table-striped">
                             <tr>
                                 <th>Schedule Type</th>
@@ -141,21 +129,15 @@
                         </table>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <h4 style="margin-bottom: 15px">
-            <i class="fa fa-user-plus" style="margin-right: 10px; margin-left: 10px;"></i>List of Lecturer
-            <span class="pull-right">
-                <button type="button" class="btn btn-primary btn-sm addLecturer"><i class="fa fa-plus" style="margin-right: 10px;"></i>Add Lecturer</button>
-            </span>
-        </h4>
-
-        <div class="box hope-preset-card">
-            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12">
-                        <form id="lecturerlist" action="index.html" method="post">
+                        <h4 style="margin-bottom: 15px">
+                            <i class="fa fa-user-plus" style="margin-right: 10px; margin-left: 10px;"></i>List of Lecturer
+                            <span class="pull-right">
+                                <button type="button" class="btn btn-primary btn-sm addLecturer"><i class="fa fa-plus" style="margin-right: 10px;"></i>Add Lecturer</button>
+                            </span>
+                        </h4>
+                        <div id="lecturerlist">
                             <table id="result1" class="table table-striped" style="width:100%">
                                 <thead>
                                     <tr>
@@ -176,28 +158,26 @@
                                     </tr>
                                 </tbody>
                             </table>
-                        </form>
+                        </div>
                     </div>
                 </div>
-            <div class="row">
-                <div class="col-sm-12">
-                    <button type="button" name="deleteLecturer" class="deleteLecturer btn btn-danger btn-sm del-modal pull-right">Delete</button>
+                <div class="row">
+                    <div class="col-sm-12">
+                        <button type="button" name="deleteLecturer" class="deleteLecturer btn btn-danger btn-sm del-modal pull-right">Delete</button>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12 form-group">
+                        <div class="hope-preset-form-footer">
+                            <button type="submit" class="btn btn-primary btn-lg fa fa-save editSubject"> Save</button>
+                            <a href="{{ route('subject.edit',encrypt($subject->id)) }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                            <a href="{{ route('subject.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
+                        </div>
+                    </div>
                 </div>
             </div>
-            </div>
+            </form>
         </div>
-
-        <div class="row">
-            <div class="col-md-12 form-group">
-                <div class="hope-preset-form-footer">
-                    <button type="submit" class="btn btn-primary btn-lg fa fa-save editSubject"> Save</button>
-                    <a href="{{ route('subject.edit',encrypt($subject->id)) }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
-                    <a href="{{ route('subject.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
-                </div>
-            </div>
-        </div>
-
-        </form>
     </div>
 </div>
 
@@ -452,6 +432,7 @@
 
             var table1 = $('#result1').DataTable( {
 				"processing": true,
+				"serverSide": true,
 				"responsive" : true,
 				'ordering' : true,
 				"paging":   true,
@@ -499,10 +480,10 @@
                 ],
             });
 
-            $('.deleteLecturer').click(function(event){
+            $('body').on('click', '.deleteLecturer', function(event){
                 var sublecturer = [];
                 event.preventDefault();
-                var dataFrm = new FormData($('#lecturerlist')[0]);
+                var dataFrm = new FormData($('#editSubjectForm')[0]);
                 $('#result1 tbody tr td input:checkbox:checked').each(function(){
                     sublecturer.push($(this).val());
                 });

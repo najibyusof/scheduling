@@ -1,8 +1,14 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Room Type</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-pencil-square-o',
+    'title' => 'Edit Room Type',
+    'subtitle' => 'Update the name or description for this room type.',
+    'chips' => [
+        'Space Management' => 'fa fa-building',
+        'Edit existing room type' => 'fa fa-pencil',
+    ],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
@@ -14,11 +20,18 @@
     @else
         <input type="hidden" id="hidStatus" value="-">
     @endif
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box box-primary hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-th-large"></i> Room type details</h3>
+                    <p class="hope-card-subtitle">Update the information shown in the room type directory.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-pencil"></i> Edit room type</span>
+            </div>
             <form role="form" id="editRoomTypeForm">
                 @csrf
-                <div class="box-body">
+                <div class="box-body hope-preset-body">
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group">
@@ -33,10 +46,10 @@
                     </div>
                     <div class="row">
                         <div class="col-md-12 form-group">
-                            <div class="pull-right">
-                                <button type="submit" data-action="exit" class="btn btn-primary btn-lg fa fa-save editRoomType"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                                <a href="{{ route('roomtype.edit',encrypt($room_type->id)) }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                                <a href="{{ route('roomtype.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                            <div class="hope-preset-form-footer">
+                                <button type="submit" data-action="exit" class="btn btn-primary btn-lg fa fa-save editRoomType"> Save</button>
+                                <a href="{{ route('roomtype.edit',encrypt($room_type->id)) }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                                <a href="{{ route('roomtype.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                             </div>
                         </div>
                     </div>

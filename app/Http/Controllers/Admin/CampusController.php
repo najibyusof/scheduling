@@ -21,13 +21,8 @@ class CampusController extends Controller
      */
     public function index()
     {
-        if(Auth::user()->rolesession->id == 1 || Auth::user()->rolesession->id == 2){
-            $campuses = Campus::orderBy('code')->get();
-        } else {
-            $campuses = Campus::where('id',Auth::user()->campussession->id)->orderBy('code')->get();
-        }
         $model = Models::where('sub_components','campus')->first();
-        return view('campus.viewCampus', compact('campuses','model'));
+        return view('campus.viewCampus', compact('model'));
     }
 
     /**

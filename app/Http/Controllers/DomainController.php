@@ -12,8 +12,7 @@ class DomainController extends Controller
     //
     public function index()
     {
-        $domains = Domain::all();
-        return view('domain.viewDomain',compact('domains'));
+        return view('domain.viewDomain');
     }
 
     /**

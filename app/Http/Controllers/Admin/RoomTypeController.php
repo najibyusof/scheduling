@@ -11,9 +11,9 @@ use Auth;
 class RoomTypeController extends Controller
 {
 	public function view() {
-		$room_types = RoomType::all();
 		$model = 'roomtype';
-		return view('roomtype.viewRoomType',compact('room_types','model'));
+		$room_types = RoomType::select('id', 'room_type_name')->orderBy('room_type_name')->get();
+		return view('roomtype.viewRoomType',compact('model','room_types'));
 	}
 
 	public function create() {

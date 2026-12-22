@@ -15,7 +15,6 @@
 !bootstrap/cache/.gitignore
 
 # Build and compiled assets
-/public/build
 /public/hot
 /public/fonts-manifest.dev.json
 /public/mix-manifest.json

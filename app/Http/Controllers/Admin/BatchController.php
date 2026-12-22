@@ -16,8 +16,7 @@ class BatchController extends Controller
      */
     public function index()
     {
-        $batches = Batch::all();
-        return view('batch.viewbatch',compact('batches'));
+        return view('batch.viewbatch');
     }
 
     /**

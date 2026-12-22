@@ -116,6 +116,13 @@ class ValidationTypeTableSeeder extends Seeder
 	        	'description'=>'Checking whether slot are back to back within the same zone for lecturer',
 	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
                 	'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+        	],
+			[
+	        	'id'=>15,
+	        	'name'=>'isbacktobackstudentgroupnotsamezone',
+	        	'description'=>'Checking whether slot are back to back within the same zone for student group',
+	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
+                	'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
         	]
         ]);
     }

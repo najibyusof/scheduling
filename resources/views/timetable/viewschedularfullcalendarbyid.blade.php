@@ -38,7 +38,7 @@
 
 		function displayCalendar(arrEvent){
 			$('#calendar').fullCalendar({
-				defaultView: 'agendaWeek',
+				defaultView: window.innerWidth <= 767 ? 'agendaDay' : 'agendaWeek',
 				header: {
 				left: 'month,agendaWeek,agendaDay custom1',
 				center: 'title',

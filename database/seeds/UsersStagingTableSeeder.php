@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Seeder;
 use App\User;
+use App\Model\UserRole;
 use App\Model\UserStaging;
 use App\Model\Campus;
 
@@ -14,25 +15,70 @@ class UsersStagingTableSeeder extends Seeder
      */
     public function run()
     {
-        $temp1 = User::select('username');
-        foreach (UserStaging::whereNotIn('username',$temp1->pluck('username'))->get() as $userstaging){
-            $userID = generateId('US','users','users_id');
-            if ($userstaging->campus_code!=null && $userstaging->campus_code!='-'){
-                $campus = Campus::where('code',$userstaging->campus_code)->get();
-                if (sizeof($campus)>0){
-                    $user = User::create([
-                        'users_id' => $userID,
-                        'name' => $userstaging->name,
-                        'username' => $userstaging->username,
-                        'email' => $userstaging->username.'@uitm.edu.my',
-                        'pwd' => bcrypt('password'),
-                        'role_id'=>5,
-                        'current_role'=>5,
-                        'campus_id'=>$campus[0]->id,
-                        'current_campus'=>$campus[0]->id
-                    ]);
-                }
-            }
-        };
+        $campusCode = Campus::value('code');
+
+        $stagingUsers = [
+            [
+                'name' => 'Staging Lecturer One',
+                'username' => 'stglecturer1',
+                'email' => 'stglecturer1@scheduling.test',
+                'shortname' => 'STG1',
+                'grade' => 'DM52',
+                'role' => 'Lecturer',
+                'campus_code' => $campusCode,
+            ],
+            [
+                'name' => 'Staging Lecturer Two',
+                'username' => 'stglecturer2',
+                'email' => 'stglecturer2@scheduling.test',
+                'shortname' => 'STG2',
+                'grade' => 'DM53',
+                'role' => 'Lecturer',
+                'campus_code' => $campusCode,
+            ],
+        ];
+
+        foreach ($stagingUsers as $stagingUser) {
+            UserStaging::updateOrCreate(
+                ['username' => $stagingUser['username']],
+                $stagingUser
+            );
+        }
+
+        $lecturerRoleId = 5;
+        if (!DB::table('roles')->where('id', $lecturerRoleId)->exists()) {
+            return;
+        }
+
+        $existingUsernames = User::pluck('username');
+        $stagings = UserStaging::whereNotIn('username', $existingUsernames)->get();
+
+        foreach ($stagings as $staging) {
+            $campus = Campus::where('code', $staging->campus_code)->first();
+            $campusId = $campus ? $campus->id : null;
+            $userId = generateId('US', 'users', 'users_id');
+
+            $user = new User;
+            $user->users_id = $userId;
+            $user->name = $staging->name;
+            $user->username = $staging->username;
+            $user->email = $staging->email;
+            $user->shortname = $staging->shortname;
+            $user->grade = $staging->grade;
+            $user->pwd = bcrypt('password');
+            $user->role_id = $lecturerRoleId;
+            $user->current_role = $lecturerRoleId;
+            $user->campus_id = $campusId;
+            $user->current_campus = $campusId;
+            $user->save();
+
+            UserRole::create([
+                'users_id' => $userId,
+                'role_id' => $lecturerRoleId,
+                'campus_id' => $campusId,
+            ]);
+
+            $user->assignRole($lecturerRoleId);
+        }
     }
 }

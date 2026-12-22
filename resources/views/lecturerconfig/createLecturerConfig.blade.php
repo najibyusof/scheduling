@@ -1,8 +1,14 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Create Lecturer Configuration</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-plus-circle',
+    'title' => 'Create Lecturer Configuration',
+    'subtitle' => 'Set teaching limits, track, rooms, subjects and block slots for a lecturer.',
+    'chips' => [
+        'Timetable Management' => 'fa fa-calendar-o',
+        'Required fields marked *' => 'fa fa-asterisk',
+    ],
+])
 @endsection
 @section('customCssImport')
     <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.6-rc.0/css/select2.min.css" rel="stylesheet" />
@@ -10,11 +16,18 @@
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
 <div class="row">
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box box-primary hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-sliders"></i> Lecturer configuration details</h3>
+                    <p class="hope-card-subtitle">Choose the lecturer and set the teaching hour limits and class activities.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-plus"></i> New configuration</span>
+            </div>
             <form role="form" id="createLecturerConfigForm">
             @csrf
-            <div class="box-body">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-6 form-group">
                         <label>Lecturer Name</label><span class="text-red">*</span>
@@ -58,29 +71,28 @@
             </div>
         </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-clock-o" style="margin-right: 10px; margin-left: 10px;"></i>Lecturer Track
-        </h4>
+        <div class="hope-preset-section-head">
+            <div><h4><i class="fa fa-clock-o"></i> Lecturer Track</h4><p>Available tracks for the selected lecturer grade.</p></div>
+        </div>
 
-        <div class="box box-success">
-            <div class="box-body">
+        <div class="box box-success hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row" id="chkTracks">
                 </div>
             </div>
         </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-clock-o" style="margin-right: 10px; margin-left: 10px;"></i>Block Slot Time
-            <span class="pull-right">
-                <button type="button" class="btn btn-primary btn-sm addBlockSlot"><i class="fa fa-plus" style="margin-right: 10px;"></i>Add Block Slot</button>
-            </span>
-        </h4>
+        <div class="hope-preset-section-head">
+            <div><h4><i class="fa fa-clock-o"></i> Block Slot Time</h4><p>Add blocked times for this lecturer.</p></div>
+            <button type="button" class="btn btn-primary btn-sm addBlockSlot"><i class="fa fa-plus"></i> Add Block Slot</button>
+        </div>
 
-        <div class="box box-success">
-            <div class="box-body">
+        <div class="box box-success hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12">
-                        <table id="result" class="table table-striped">
+                      <div class="hope-preset-table-wrap">
+                        <table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact">
                             <thead>
                                 <tr>
                                     <th>Day</th>
@@ -108,28 +120,21 @@
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-md-12 form-group">
-                <div class="pull-right">
-                    <button type="submit" class="btn btn-primary btn-lg fa fa-save createLecturerConfig"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                    <a href="{{ route('lecturerconfig.create') }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                    <a href="{{ route('lecturerconfig.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
-                </div>
-            </div>
+        <div class="hope-preset-form-footer">
+            <button type="submit" class="btn btn-primary btn-lg fa fa-save createLecturerConfig"> Save</button>
+            <a href="{{ route('lecturerconfig.create') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+            <a href="{{ route('lecturerconfig.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
         </div>
         </form>
     </div>
 </div>
 
 <!-- Modal -->
-<div id="addMdl" class="modal fade" role="dialog">
+<div id="addMdl" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title" id="addMdlHeader">Choose Room</h4>
-            </div>
+            @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-building-o', 'titleId' => 'addMdlHeader', 'title' => 'Choose Room', 'subtitle' => 'Add a preferred room and give a reason for the request.'])
             <div class="modal-body" id="addMdl_body">
 
             </div>
@@ -141,14 +146,11 @@
     </div>
 </div>
 
-<div id="addMdl2" class="modal fade" role="dialog">
+<div id="addMdl2" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title" id="addMdlHeader1">Choose Course</h4>
-            </div>
+            @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-clock-o', 'titleId' => 'addMdlHeader1', 'title' => 'Choose Block Slot Time', 'subtitle' => 'Block a day or time range for this lecturer.'])
             <div class="modal-body" id="addMdl_body2">
 
             </div>
@@ -226,7 +228,7 @@
                 }
             });
 
-            $('#result tbody').on( 'click', '#DeleteButton', function () {
+            $('body').on('click', '#result #DeleteButton', function () {
                 table
                     .row( $(this).parents('tr') )
                     .remove()

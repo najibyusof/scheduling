@@ -13,12 +13,15 @@ class EnsureRolePermission
      * (the `sub_components` value is used as the permission suffix).
      */
     private const CONTROLLERS = [
+        'AbsentReasonController' => 'absentreason',
         'AcademicCalendarController' => 'academiccalendar',
         'AcademicSessionController' => 'academicsession',
         'AcademicSessionGroupController' => 'academicsessiongroup',
         'ActivityCalendarController' => 'activitycalendar',
         'ActivityTypeController' => 'activitytype',
+        'ApprovalRoleController' => 'approvalrole',
         'AuditTrailController' => 'audittrail',
+        'BatchController' => 'batch',
         'BuildingController' => 'building',
         'BuildingZoneController' => 'buildingzone',
         'CalendarHolidayController' => 'calendarholiday',
@@ -26,9 +29,15 @@ class EnsureRolePermission
         'ClassActivityController' => 'classactivity',
         'ClassController' => 'class',
         'CombineRoomController' => 'combineroom',
+        'ConstraintController' => 'constraint',
+        'ConstraintTypeController' => 'constrainttype',
         'CourseController' => 'subject',
         'DepartmentController' => 'zone',
+        'DomainController' => 'domain',
+        'EducatorController' => 'educator',
         'EventOwnerController' => 'eventowner',
+        'ExamSlotController' => 'examslot',
+        'ExaminationController' => 'examinationschedule',
         'GroupController' => 'group',
         'HolidayController' => 'holiday',
         'LecturerConfigController' => 'lecturerconfig',
@@ -122,9 +131,17 @@ class EnsureRolePermission
                 $permission = $this->actionPrefix($method, $routeName) . '-systemroles';
             }
         } elseif ($controller === 'ReportController') {
-            $module = (stripos($method, 'ks') !== false || stripos($routeName, 'ksreport') !== false)
-                ? 'ksreport'
-                : 'timetablereport';
+            if (stripos($method, 'lecturerworkload') !== false || stripos($routeName, 'lecturerworkload') !== false) {
+                $module = 'lecturerworkload';
+            } elseif (stripos($method, 'conflictreport') !== false || stripos($routeName, 'conflictreport') !== false) {
+                $module = 'conflictreport';
+            } elseif (stripos($method, 'roomutilisation') !== false || stripos($routeName, 'roomutilisation') !== false) {
+                $module = 'roomutilisation';
+            } elseif (stripos($method, 'ks') !== false || stripos($routeName, 'ksreport') !== false) {
+                $module = 'ksreport';
+            } else {
+                $module = 'timetablereport';
+            }
             $permission = $this->actionPrefix($method, $routeName) . '-' . $module;
         } else {
             $module = self::CONTROLLERS[$controller] ?? null;

@@ -1,81 +1,62 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Academic Session Group</span>
-    </h1>
+@php
+    $totalGroups = $academicsessiongroups->count();
+    $activeGroups = $academicsessiongroups->filter(function ($item) { return strtoupper((string) $item->isActive) === 'Y'; })->count();
+@endphp
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-users"></i> Academic Session Group</span></h1>
+    <p class="hope-page-subtitle">Manage academic session groups that organise sessions into study levels.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-list"></i>{{ number_format($totalGroups) }} {{ $totalGroups === 1 ? 'group' : 'groups' }}</span>
+        <span><i class="fa fa-check-circle"></i>{{ number_format($activeGroups) }} active</span>
+        <span><i class="fa fa-ban"></i>{{ number_format($totalGroups - $activeGroups) }} inactive</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model->sub_components))
-<div class="row">
-	@if( session('successStatus') )
-		<input type="hidden" id="hidStatus" value="{{ session('successStatus') }}">
-		{{ session()->forget('successStatus') }}
-	@else
-		<input type="hidden" id="hidStatus" value="-">
-	@endif
-	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
-                <div class="col-md-6">
-                    <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;List of Academic Session Group
-                    </h3>
+<div class="hope-preset-page">
+    @if( session('successStatus') )
+        <input type="hidden" id="hidStatus" value="{{ session('successStatus') }}">
+        {{ session()->forget('successStatus') }}
+    @else
+        <input type="hidden" id="hidStatus" value="-">
+    @endif
+    <div class="box hope-preset-card">
+        <div class="box-header row hope-card-head">
+            <div class="col-md-6">
+                <h3 class="box-title"><i class="fa fa-list"></i> Academic session group directory</h3>
+                <p class="hope-card-subtitle">View session groups, update status and edit or delete a group.</p>
+            </div>
+            <div class="col-md-6">
+                <div class="hope-head-actions hope-preset-actions">
+                    @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
+                    <a href="{{ route('academicsessiongroup.create') }}" class="btn btn-primary btn-edt-add">
+                        <i class="fa fa-plus"></i> Add group
+                    </a>
+                    @endif
+                    <div id="button" class="hope-export-actions"></div>
                 </div>
-                <div class="col-md-6">
-                	<div id="button" class="pull-right">
-                        @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
-	                    <a href="{{ route('academicsessiongroup.create') }}" class="btn btn-primary pull-right btn-edt-add">
-	                    	<span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
-                        </a>
+            </div>
+        </div>
+        <div class="box-body hope-preset-body">
+            <div class="hope-preset-table-wrap">
+                <table id="result" class="table table-striped table-hover hope-preset-table">
+                    <thead>
+                      <tr>
+                        <th>Academic Session Group Name</th>
+                        @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
+                            <th>Status</th>
                         @endif
-                	</div>
-                </div>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    
+                </table>
             </div>
-            <div class="box-body">
-            	<table id="result" class="table table-striped">
-        			<thead>
-        			  <tr>
-        				<th>Academic Session Group Name</th>
-        				@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-        					<th>Academic Session Group Status</th>
-        				@endif
-        				<th>Action</th>
-        			  </tr>
-        			</thead>
-        			<tbody>
-        			@foreach($academicsessiongroups as $academicsessiongroup)
-        				<tr>
-        					<td>{{ $academicsessiongroup->academic_session_group_name }}</td>
-        					@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-        						<td>
-        							<input type="checkbox" id="active_status" data-key="{{ encrypt($academicsessiongroup->id) }}" name="active_status" {{ $academicsessiongroup->isActive=="Y"? 'checked':'' }} style="cursor:pointer"> Active
-        						</td>
-        					@endif
-        					<td>
-                                @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-        						<a href="{{ route('academicsessiongroup.edit',encrypt($academicsessiongroup->id)) }}" class="btn btn-default btn-fill">
-        							<span class="btn-label">
-        								<i class="ti-pencil"></i>
-        								Edit
-        							</span>
-                                </a>
-                                @endif
-                                @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model->sub_components))
-        						<button class="btn btn-danger btn-fill deleteAcademicSessionGroup" data-id="{{ encrypt($academicsessiongroup->id) }}" type="button">
-        							<span class="btn-label">
-        								<i class="ti-trash"></i>
-        								Delete
-        							</span>
-                                </button>
-                                @endif
-        					</td>
-        				</tr>
-        			@endforeach
-        			</tbody>
-        		</table>
-            </div>
-		</div>
-	</div>
+        </div>
+    </div>
 </div>
 @endif
 @endsection
@@ -92,26 +73,31 @@
 				$("#hidStatus").val("-");
 			}
 
-			var table = $('#result').DataTable( {
-	            "aaSorting": [0, 'desc'],
-	            "paging":   true,
-	            "ordering": true,
-	            "info":     true,
-	            "searching" : true,
-	            "columnDefs": [
-	                { "orderable": false, "targets": [] }
-	            ],
-	            "pagingType": "simple_numbers",
-	            "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-	            "lengthChange": true ,
-	            "pageLength" : 10 ,
-	            "language": {
-	                "paginate": {
-	                    "next": ">",
-	                    "previous" : "<"
-	                }
-            	}
-        	});
+			var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'academicsessiongroup']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
+                }
+            });
 
 			$('body').on('click','.deleteAcademicSessionGroup', function(event){
 
@@ -273,4 +259,3 @@
 	</style>
 
 @endsection
-

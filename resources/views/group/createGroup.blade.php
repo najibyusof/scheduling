@@ -84,18 +84,11 @@
                             </select>
                         </div>
                     </div>
-                </div>
-            </form>
-        </div>
-
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-building" style="margin-right: 10px; margin-left: 10px;"></i>List of Programs
-        </h4>
-
-        <div class="box hope-preset-card">
-            <div class="box-body hope-preset-body">
-                <div class="row">
+                    <div class="row">
                     <div class="col-sm-12 form-group">
+                        <h4 style="margin-bottom: 15px;">
+                            <i class="fa fa-building" style="margin-right: 10px; margin-left: 10px;"></i>List of Programs
+                        </h4>
                         <div class="row">
                             <div class="col-sm-6 form-group">
                                 <div class="row">
@@ -134,18 +127,16 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-md-12 form-group">
+                        <div class="hope-preset-form-footer">
+                            <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createGroup"> Save</button>
+                            <a href="{{ route('group.create') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                            <a href="{{ route('group.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-
-        <div class="row">
-            <div class="col-md-12 form-group">
-                <div class="hope-preset-form-footer">
-                    <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createGroup"> Save</button>
-                    <a href="{{ route('group.create') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
-                    <a href="{{ route('group.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
-                </div>
-            </div>
+            </form>
         </div>
     </div>
 </div>

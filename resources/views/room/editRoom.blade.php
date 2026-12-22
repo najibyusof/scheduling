@@ -1,8 +1,14 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Room</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-pencil-square-o',
+    'title' => 'Edit Room',
+    'subtitle' => 'Update room details, availability, suitability and timetable.',
+    'chips' => [
+        'Space Management' => 'fa fa-building',
+        'Edit existing room' => 'fa fa-pencil',
+    ],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
@@ -13,11 +19,18 @@
     @else
         <input type="hidden" id="hidStatus" value="-">
     @endif
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box box-primary hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-door-open"></i> Room details</h3>
+                    <p class="hope-card-subtitle">Update the room information, availability, suitability and timetable.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-pencil"></i> Edit room</span>
+            </div>
             <form role="form" id="editRoomForm">
             @csrf
-            <div class="box-body">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-6 form-group">
                         <label>Campus</label><span class="text-red">*</span>
@@ -85,12 +98,12 @@
             </div>
         </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-building-o" style="margin-right: 10px; margin-left: 10px;"></i>Room Availability
-        </h4>
+        <div class="hope-preset-section-head">
+            <div><h4><i class="fa fa-building-o"></i> Room Availability</h4><p>Set whether the room is available and add date details if needed.</p></div>
+        </div>
 
-        <div class="box box-warning">
-            <div class="box-body">
+        <div class="box box-warning hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-md-6 form-group">
                         <label>Room Availability</label>
@@ -116,18 +129,17 @@
             </div>
         </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-building-o" style="margin-right: 10px; margin-left: 10px;"></i>List of Room Suitability
-            <span class="pull-right">
-                <button type="button" class="btn btn-primary btn-sm addSuitability"><i class="fa fa-plus" style="margin-right: 10px;"></i>Add Suitability</button>
-            </span>
-        </h4>
+        <div class="hope-preset-section-head">
+            <div><h4><i class="fa fa-building-o"></i> List of Room Suitability</h4><p>Manage suitability types and capacities for this room.</p></div>
+            <button type="button" class="btn btn-primary btn-sm addSuitability"><i class="fa fa-plus"></i> Add Suitability</button>
+        </div>
 
-        <div class="box box-warning">
-            <div class="box-body">
+        <div class="box box-warning hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12">
-                        <table id="result" class="table table-striped">
+                      <div class="hope-preset-table-wrap">
+                        <table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact">
                             <thead>
                                 <tr>
                                     <th>Suitability</th>
@@ -143,6 +155,7 @@
                                 </tr>
                             </tbody>
                         </table>
+                      </div>
                     </div>
                 </div>
             </div>
@@ -150,20 +163,20 @@
 
         <div class="row">
             <div class="col-md-12 form-group">
-                <div class="pull-right">
-                    <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save editRoom"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                    <a href="{{ route('room.edit',encrypt($room->id)) }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                    <a href="{{ route('room.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                <div class="hope-preset-form-footer">
+                    <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save editRoom"> Save</button>
+                    <a href="{{ route('room.edit',encrypt($room->id)) }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                    <a href="{{ route('room.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                 </div>
             </div>
         </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-calendar" style="margin-right: 10px; margin-left: 10px;"></i>Room Timetable
-        </h4>
+        <div class="hope-preset-section-head">
+            <div><h4><i class="fa fa-calendar"></i> Room Timetable</h4><p>View scheduled timetable and examination bookings for this room.</p></div>
+        </div>
 
-        <div class="box box-warning">
-            <div class="box-body">
+        <div class="box box-warning hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-12">
                         <div id='calendar'></div>
@@ -175,14 +188,11 @@
     </div>
 </div>
 
-<div id="addMdl" class="modal fade" role="dialog">
+<div id="addMdl" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title" id="addMdlHeader">Search Suitability</h4>
-            </div>
+            @include('adminLTE.partial.hopeModalHeader', ['icon' => 'fa fa-list-alt', 'titleId' => 'addMdlHeader', 'title' => 'Search Suitability', 'subtitle' => 'Choose a suitability type and capacity for this room.'])
             <div class="modal-body" id="addMdl_body">
 
             </div>
@@ -199,6 +209,7 @@
 @endif
 @endsection
 @section('scripts')
+@include('partials.dateRangeValidation')
     <script src="{{ asset('adminLTE/plugins/fullcalendar/lib/moment.min.js') }}"></script>
     <script src="{{ asset('adminLTE/plugins/fullcalendar/fullcalendar.js') }}"></script>
 
@@ -207,6 +218,7 @@
 
         $('#calendar').fullCalendar({
             defaultView: 'agendaWeek',
+            defaultDate: '{{ $defaultDate }}',
             header: {
               left: 'month,agendaWeek,agendaDay custom1',
               center: 'title',
@@ -229,6 +241,14 @@
         $('.datepicker1').datepicker({
             autoclose: true,
             format: 'dd/mm/yyyy'
+        });
+
+        var $dateStart = $('#start_date');
+        var $dateEnd = $('#end_date');
+        $dateStart.add($dateEnd).on('changeDate change', function(){
+            if (hopeIsEndBeforeStart($dateStart.val(), $dateEnd.val())) {
+                hopeWarnEndBeforeStart($dateEnd, true);
+            }
         });
 
 
@@ -354,6 +374,11 @@
 
                 event.preventDefault();
 
+                if (hopeIsEndBeforeStart($dateStart.val(), $dateEnd.val())) {
+                    toastr.error('End date cannot be less than start date.', 'Failure!');
+                    return;
+                }
+
                 var fd = new FormData($("#editRoomForm")[0]);
 
                 swal({
@@ -423,7 +448,8 @@
                     }
                 ],
                 'ordering' : false,
-                "paging":   false,
+                "paging":   true,
+                "pageLength": 10,
                 "info":   false,
                 "searching": false,
             });

@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Campus</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-building',
+    'title' => 'Campus',
+    'subtitle' => 'Manage campuses, their codes, states and descriptions.',
+    'chips' => ['Space Management' => 'fa fa-building'],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model->sub_components))
@@ -13,16 +16,16 @@
 	@else
 		<input type="hidden" id="hidStatus" value="-">
 	@endif
-	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
+	<div class="col-md-12 hope-preset-page">
+		<div class="box hope-preset-card">
+			<div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;List of Campus
+                    	<i class="fa fa-list"></i> Campus directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                	<div id="button" class="pull-right">
+                	<div id="button" class="hope-preset-actions">
                         @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
 	                    <a href="{{ route('campus.create') }}" class="btn btn-primary pull-right btn-edt-add">
 	                    	<span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
@@ -31,8 +34,9 @@
                 	</div>
                 </div>
             </div>
-            <div class="box-body">
-            	<table id="result" class="table table-striped">
+            <div class="box-body hope-preset-body">
+              <div class="hope-preset-table-wrap">
+            	<table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact">
         			<thead>
         			  <tr>
         			  	<th>Campus State</th>
@@ -40,45 +44,14 @@
         				<th>Campus Name</th>
         				<th>Campus Description</th>
         				@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-        					<th>Campus Status</th>
+        					<th>Status</th>
         				@endif
         				<th>Action</th>
         			  </tr>
         			</thead>
-        			<tbody>
-        			@foreach($campuses as $campus)
-        				<tr>
-        					<td>{{ optional($campus->state)->state_name }}</td>
-        					<td>{{ $campus->code }}</td>
-	    					<td>{{ $campus->name }}</td>
-	    					<td>{{ $campus->description }}</td>
-	    					@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-        						<td>
-        							<input type="checkbox" id="active_status" data-key="{{ encrypt($campus->id) }}" name="active_status" {{ $campus->isActive=="Y"? 'checked':'' }} style="cursor:pointer"> Active
-        						</td>
-        					@endif
-        					<td>
-                                @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model->sub_components))
-        						<a href="{{ route('campus.edit',encrypt($campus->id)) }}" class="btn btn-default btn-fill">
-        							<span class="btn-label">
-        								<i class="ti-pencil"></i>
-        								Edit
-        							</span>
-                                </a>
-                                @endif
-                                @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model->sub_components))
-        						<button class="btn btn-danger btn-fill deleteCampus" data-id="{{ encrypt($campus->id) }}" type="button">
-        							<span class="btn-label">
-        								<i class="ti-trash"></i>
-        								Delete
-        							</span>
-                                </button>
-                                @endif
-        					</td>
-        				</tr>
-        			@endforeach
-        			</tbody>
+        			
         		</table>
+              </div>
             </div>
 		</div>
 	</div>
@@ -98,26 +71,31 @@
 				$("#hidStatus").val("-");
 			}
 
-			var table = $('#result').DataTable( {
-	            "aaSorting": [0, 'desc'],
-	            "paging":   true,
-	            "ordering": true,
-	            "info":     true,
-	            "searching" : true,
-	            "columnDefs": [
-	                { "orderable": false, "targets": [] }
-	            ],
-	            "pagingType": "simple_numbers",
-	            "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-	            "lengthChange": true ,
-	            "pageLength" : 10 ,
-	            "language": {
-	                "paginate": {
-	                    "next": ">",
-	                    "previous" : "<"
-	                }
-            	}
-        	});
+			var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'campus']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
+                }
+            });
 
 			$('body').on('click','.deleteCampus', function(event){
 

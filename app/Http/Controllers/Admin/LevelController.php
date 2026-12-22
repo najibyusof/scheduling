@@ -21,13 +21,8 @@ class LevelController extends Controller
      */
     public function index()
     {
-        $level = Level::whereHas('building',function ($query) {;
-            $query->whereHas('campus',function ($query) {
-                $query->where('id',Auth::user()->campussession->id);
-            });
-        })->get();
         $model = 'level';
-        return view('level.viewLevel', compact('level','model'));
+        return view('level.viewLevel', compact('model'));
     }
 
     /**

@@ -1,17 +1,30 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Create Zone</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-plus-circle',
+    'title' => 'Create Zone',
+    'subtitle' => 'Add a new zone and select the campuses linked to it.',
+    'chips' => [
+        'Space Management' => 'fa fa-building',
+        'Required fields marked *' => 'fa fa-asterisk',
+    ],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
 <div class="row">
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box box-primary hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-map-signs"></i> Zone details</h3>
+                    <p class="hope-card-subtitle">Enter the zone code, name and description.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-plus"></i> New zone</span>
+            </div>
         <form role="form" id="createZoneForm">
             @csrf
-            <div class="box-body">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-6 form-group">
                         <label>Zone Code</label><span class="text-red">*</span>
@@ -29,14 +42,12 @@
             </div>            
         </div>
 
-        <h4>
-            <span>
-                <p class="fa fa-building"></p>&nbsp;Campus
-            </span>
-        </h4>
+        <div class="hope-preset-section-head">
+            <div><h4><i class="fa fa-building"></i> Campus</h4><p>Select the campuses that belong to this zone.</p></div>
+        </div>
 
-        <div class="box box-primary">
-            <div class="box-body">
+        <div class="box box-primary hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     @foreach ($campuses as $campus)
                         <div class="col-md-4">
@@ -49,10 +60,10 @@
 
         <div class="row">
             <div class="col-md-12 form-group">
-                <div class="pull-right">
-                    <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createZone"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                    <a href="{{ route('zone.create') }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                    <a href="{{ route('zone.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                <div class="hope-preset-form-footer">
+                    <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save createZone"> Save</button>
+                    <a href="{{ route('zone.create') }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                    <a href="{{ route('zone.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                 </div>
             </div>
         </div>

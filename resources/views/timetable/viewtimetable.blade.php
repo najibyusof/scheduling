@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-<h1>
-    <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Generate Timetable</span>
-</h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-calendar',
+    'title' => 'Generate Timetable',
+    'subtitle' => 'Generate, edit and publish timetables by campus, faculty and academic session.',
+    'chips' => ['Timetable Management' => 'fa fa-calendar-o'],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model->sub_components))
@@ -13,16 +16,22 @@
     @else
     <input type="hidden" id="hidStatus" value="-">
     @endif
-    <div class="col-md-12">
-        <div class="box">
-            <div class="box-header row">
+    @if( session('errorStatus') )
+    <input type="hidden" id="hidErrorStatus" value="{{ session('errorStatus') }}">
+    {{ session()->forget('errorStatus') }}
+    @else
+    <input type="hidden" id="hidErrorStatus" value="-">
+    @endif
+    <div class="col-md-12 hope-preset-page">
+        <div class="box hope-preset-card">
+            <div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                        <div class="fa fa-reorder"></div>&nbsp;List of Timetable 
+                        <i class="fa fa-list"></i> Timetable directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                    <div id="button" class="pull-right">
+                    <div id="button" class="hope-preset-actions">
                         @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
                         <a href="{{ route('timetable.create') }}" class="btn btn-primary pull-right btn-edt-add">
                             <span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
@@ -116,23 +125,60 @@
                         </button>
                     </div>
                     <div class="col-xs-12 text-center" id="divTotalProcess"></div>
-                    <table id="result" class="table table-striped"></table>
+                    <div class="hope-preset-table-wrap"><table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact"></table></div>
                 </div>
                 @endif
             </div>
         </div>
     </div>
 </div>
-<div id="addMdl" class="modal fade" role="dialog">
+<div id="addMdl" class="modal fade hope-modal" role="dialog">
     <div class="modal-dialog">
         <!-- Modal content-->
         <div class="modal-content">
             <div class="modal-body" id="addMdl_body">
                 <div class="row">
-                    <div class="col-xs-12 text-center" id="divLoader">
-                        <button type="button" class="btn btn-default btn-lrg ajax" style= "font-size: 150%; color: white; background-color: green">
+                    <div class="col-xs-12 text-center hope-modal-loader" id="divLoader">
+                        <button type="button" class="btn btn-default btn-lrg ajax hope-modal-loader-btn">
                             <i class="fa fa-spin fa-refresh" style="font-size: 36px"></i><br>&nbsp; Processing timetable generation. <br>Please wait, this process will take some <br>time to complete ...
                         </button>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-xs-12 text-center" id="generateProgressWrap" style="display: none; padding: 0 25px 20px 25px;">
+                        <div class="progress" style="height: 22px; margin-bottom: 8px; background-color: #e9ecef; border-radius: 4px; overflow: hidden;">
+                            <div id="generateProgressBar" class="progress-bar progress-bar-striped active" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width: 0%; line-height: 22px; background-color: #742b88; color: #fff; font-weight: 600; transition: width 0.2s ease;">0%</div>
+                        </div>
+                        <div id="generateProgressText" style="color: #555; font-size: 14px;">Preparing timetable generation...</div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-xs-12" id="generateSummaryWrap" style="display: none; padding: 0 25px 25px 25px; text-align: left;">
+                        <h4 style="margin-top: 0; font-weight: 600;">Timetable generation summary</h4>
+                        <p id="generateSummaryMessage" style="margin-bottom: 12px;"></p>
+                        <div id="generateSummaryAlreadyScheduled" class="alert alert-info" style="display: none; margin-bottom: 12px;">All classes were already scheduled. No pending classes needed processing.</div>
+                        <table class="table table-bordered" style="margin-bottom: 12px;">
+                            <tbody>
+                                <tr id="generateSummaryProcessedRow"><th style="width: 55%;">Data processed</th><td id="generateSummaryProcessed">0</td></tr>
+                                <tr><th>Total classes</th><td id="generateSummaryTotal">0</td></tr>
+                                <tr><th id="generateSummarySuccessfulLabel">Successful slots</th><td id="generateSummarySuccessful">0</td></tr>
+                                <tr><th>Unsuccessful slots</th><td id="generateSummaryUnsuccessful">0</td></tr>
+                                <tr><th>Time taken</th><td id="generateSummaryDuration">-</td></tr>
+                            </tbody>
+                        </table>
+                        <div id="generateSummaryReasonsWrap" style="display: none; margin-bottom: 12px;">
+                            <strong>Unscheduled reasons</strong>
+                            <ul id="generateSummaryReasons" style="margin: 6px 0 0 18px; padding: 0;"></ul>
+                        </div>
+                        <div id="generateSummaryUnscheduledWrap" style="display: none; margin-bottom: 12px;">
+                            <strong>Unscheduled classes</strong>
+                            <ul id="generateSummaryUnscheduled" style="margin: 6px 0 0 18px; padding: 0;"></ul>
+                        </div>
+                        <div class="text-center">
+                            <button type="button" class="btn btn-primary" id="generateSummaryContinueBtn">View timetable</button>
+                            <button type="button" class="btn btn-warning" id="generateSummaryRetryBtn" style="display: none;">Retry unscheduled</button>
+                            <button type="button" class="btn btn-default" id="generateSummaryCloseBtn" style="display: none;">Close</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -259,8 +305,204 @@ function editTimetable(id){
     $("#divRedirect").show();
     window.location.href = '/admin/timetable/edit/' + id;
 }
-function generateTimeSlot($id){
-    var id = $id;
+var generateStartedAt = null;
+
+function formatGenerateDuration(seconds){
+    if (seconds === null || seconds === undefined || !isFinite(seconds) || seconds < 0) {
+        return '-';
+    }
+    if (seconds < 60) {
+        return seconds.toFixed(1) + ' s';
+    }
+    var minutes = Math.floor(seconds / 60);
+    var remaining = Math.round(seconds % 60);
+    return minutes + ' min ' + remaining + ' s';
+}
+
+function resetGenerateProgress(){
+    $('#addMdl .hope-modal-loader').hide();
+    $('#generateProgressBar').css('width', '0%').attr('aria-valuenow', 0).text('0%');
+    $('#generateProgressText').text('Preparing timetable generation...');
+    $('#generateSummaryWrap').hide();
+    $('#generateProgressWrap').show();
+}
+
+function updateGenerateProgress(processed, total){
+    processed = parseInt(processed, 10) || 0;
+    total = parseInt(total, 10) || 0;
+    var percent = total > 0 ? Math.min(100, Math.round((processed / total) * 100)) : 0;
+    $('#generateProgressBar').css('width', percent + '%').attr('aria-valuenow', percent).text(percent + '%');
+    if (total > 0) {
+        var shown = Math.min(processed, total);
+        $('#generateProgressText').text('Processing course ' + shown + ' of ' + total + ' (' + percent + '%)');
+    }
+}
+
+function closeGenerateDialog(){
+    $('#generateProgressWrap').hide();
+    $('#generateSummaryWrap').hide();
+    $('#addMdl').modal('hide');
+    $(".dropdown-toggle").attr('disabled', false);
+}
+
+function showGenerateSummary(response, durationSeconds){
+    response = response || {success: false, remark: 'Error generating timetable.'};
+    var success = response.success === true;
+    var summary = response.summary || {};
+    var total = parseInt(summary.total, 10) || 0;
+    var processed = parseInt(summary.processed, 10) || 0;
+    var successful = parseInt(summary.successful, 10) || 0;
+    var unsuccessful = parseInt(summary.unsuccessful, 10) || 0;
+    var reasons = Array.isArray(summary.reasons) ? summary.reasons : [];
+    var alreadyScheduled = summary.already_scheduled === true;
+    var message = response.remark ? response.remark : (success ? 'Timetable generation completed.' : 'Error generating timetable.');
+
+    $('#generateSummaryMessage').removeClass('text-success text-danger').addClass(success ? 'text-success' : 'text-danger').text(message);
+    $('#generateSummaryAlreadyScheduled').toggle(alreadyScheduled);
+    $('#generateSummaryProcessedRow').toggle(!alreadyScheduled);
+    $('#generateSummaryProcessed').text(processed);
+    $('#generateSummaryTotal').text(total);
+    $('#generateSummarySuccessfulLabel').text(alreadyScheduled ? 'Already scheduled slots' : 'Successful slots');
+    $('#generateSummarySuccessful').text(successful);
+    $('#generateSummaryUnsuccessful').text(unsuccessful);
+    $('#generateSummaryDuration').text(formatGenerateDuration(durationSeconds));
+
+    $('#generateSummaryReasons').empty();
+    if (reasons.length > 0) {
+        $.each(reasons, function(index, item){
+            var label = (item && item.reason) ? item.reason : 'Unknown reason';
+            var count = parseInt(item && item.count, 10) || 0;
+            $('#generateSummaryReasons').append($('<li></li>').text(count + ' - ' + label));
+        });
+        $('#generateSummaryReasonsWrap').show();
+    } else {
+        $('#generateSummaryReasonsWrap').hide();
+    }
+
+    var unscheduled = Array.isArray(summary.unscheduled) ? summary.unscheduled : [];
+    $('#generateSummaryUnscheduled').empty();
+    if (unscheduled.length > 0) {
+        $.each(unscheduled, function(index, group){
+            var reason = (group && group.reason) ? group.reason : 'No reason recorded';
+            var names = (group && Array.isArray(group.names)) ? group.names : [];
+            var $group = $('<li></li>').text(reason + ' (' + names.length + ')');
+            var $names = $('<ul style="margin: 4px 0 6px 18px; padding: 0;"></ul>');
+            $.each(names, function(nameIndex, name){
+                $names.append($('<li></li>').text(name));
+            });
+            $group.append($names);
+            $('#generateSummaryUnscheduled').append($group);
+        });
+        $('#generateSummaryUnscheduledWrap').show();
+    } else {
+        $('#generateSummaryUnscheduledWrap').hide();
+    }
+
+    $('#generateSummaryContinueBtn').toggle(success).off('click').on('click', function(){
+        closeGenerateDialog();
+        window.location.href = '{{ route('timetable.view') }}';
+    });
+    $('#generateSummaryCloseBtn').toggle(!success).off('click').on('click', function(){
+        closeGenerateDialog();
+    });
+    $('#generateSummaryRetryBtn').toggle(unscheduled.length > 0).off('click').on('click', function(){
+        if (currentTimetableGenerateId) {
+            startTimetableGenerate(currentTimetableGenerateId, true);
+        }
+    });
+
+    $('#addMdl .hope-modal-loader').hide();
+    $('#generateProgressWrap').hide();
+    $('#generateSummaryWrap').show();
+}
+
+function finishGenerate(response){
+    var elapsed = generateStartedAt ? (Date.now() - generateStartedAt) / 1000 : null;
+    showGenerateSummary(response, elapsed);
+}
+
+var currentTimetableGenerateId = null;
+
+function startTimetableGenerate(id, isRetry){
+            resetGenerateProgress();
+            generateStartedAt = Date.now();
+            $(".dropdown-toggle").attr('disabled', true);
+            $('#addMdl').modal('show');
+            var body = new URLSearchParams();
+            body.append('id', id);
+            body.append('stream', '1');
+            if (isRetry) {
+                body.append('retry', '1');
+            }
+            fetch('{{ route('timetable.generate') }}', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                    'Accept': TIMETABLE_SESSION_TIMEOUT_ACCEPT
+                },
+                body: body.toString()
+            }).then(function(response){
+                if (isSessionTimeoutResponse(response)) {
+                    window.redirectToLogin();
+                    return;
+                }
+                if (!response.ok) {
+                    throw new Error('Request failed with status ' + response.status);
+                }
+                var reader = response.body.getReader();
+                var decoder = new TextDecoder('utf-8');
+                var buffer = '';
+                var finished = false;
+                function handleLine(line){
+                    line = line.trim();
+                    if (!line || finished) {
+                        return;
+                    }
+                    var message;
+                    try {
+                        message = JSON.parse(line);
+                    } catch (e) {
+                        return;
+                    }
+                    if (message.type === 'progress') {
+                        updateGenerateProgress(message.total_process, message.total_data);
+                    } else if (message.type === 'done') {
+                        finished = true;
+                        finishGenerate(message);
+                    }
+                }
+                function readChunk(){
+                    return reader.read().then(function(chunk){
+                        if (chunk.done) {
+                            buffer += decoder.decode();
+                            if (buffer.trim()) {
+                                handleLine(buffer);
+                            }
+                            if (!finished) {
+                                finishGenerate({success: false, remark: 'Generation stream ended unexpectedly.'});
+                            }
+                            return;
+                        }
+                        buffer += decoder.decode(chunk.value, {stream: true});
+                        var lines = buffer.split('\n');
+                        buffer = lines.pop();
+                        lines.forEach(handleLine);
+                        if (!finished) {
+                            return readChunk();
+                        }
+                    });
+                }
+                return readChunk();
+            }).catch(function(error){
+                closeGenerateDialog();
+                toastr.error('Error generating timetable.', 'Error!');
+            });
+}
+
+function generateTimeSlot(id){
+    currentTimetableGenerateId = id;
     swal({
         title: 'Are you sure?',
         text: "You won't be able to revert this!",
@@ -271,76 +513,10 @@ function generateTimeSlot($id){
         confirmButtonText: 'Yes, generate it!'
     }).then((result) => {
         if (result.value == true) {
-            $.ajax({
-                url: '{{ route('timetable.generate') }}',
-                data: {
-                    "id": id,
-                },
-                dataType:'JSON',
-                type:'POST',
-                beforeSend: function(){
-                    //$("#divLoader").show();
-                    $(".dropdown-toggle").attr('disabled',true);
-                    $('#addMdl').modal('show');
-                },
-                success: function(response) {
-                    $(".dropdown-toggle").attr('disabled',false);
-                    //$("#divLoader").hide();
-                    $('#addMdl').modal('hide');
-                    if (response.success){                        
-                        window.location.href = '{{ route('timetable.view') }}';
-                    } else {
-                        toastr.error(response.remark,'Error!');
-                    }
-                    
-                },
-                error: function(jqXhr, json, errorThrown){
-                    $(".dropdown-toggle").attr('disabled',false);
-                    //$("#divLoader").hide();
-                    $('#addMdl').modal('hide');
-                    
-                    //var responseText = jQuery.parseJSON(jqXhr.responseText);
-                    console.log(jqXhr);
-                    console.log(json);
-                    console.log(errorThrown);
-                    toastr.error('Error', 'Error!');
-                },
-                timeout: 21600000
-            });
-
-            // var processStatus = 1;
-            // while(processStatus==1){
-            //     $.ajax({
-            //         url: '{{ route('timetable.getProcessStatus') }}',
-            //         data: {
-            //             "id": id,
-            //         },
-            //         dataType:'JSON',
-            //         type:'POST',
-            //         beforeSend: function(){
-            //             $("#divLoader").show();
-            //             $(".dropdown-toggle").attr('disabled',true);
-            //         },
-            //         success: function(response) {
-            //             var data = response.data;
-            //             processStatus = data[0].status_process;
-                        
-            //             if (processStatus==2){
-            //                 $(".dropdown-toggle").attr('disabled',false);
-            //                 $("#divLoader").hide();
-            //                 $("#divTotalProcess").hide();
-            //             } else {
-            //                 $("#divLoader").show();
-            //                 $("#divTotalProcess").show();
-            //                 $("#divTotalProcess").html("Total Data Process : " + data[0].total_process + " from " + data[0].total_data + " data.");
-            //                 $(".dropdown-toggle").attr('disabled',true);
-            //             }
-            //         }   
-            //     });
-            // }
+            startTimetableGenerate(id, false);
         }
     }).catch(function(error){
-        $('#addMdl').modal('hide');
+        closeGenerateDialog();
         toastr.error('Data not generated.', 'Canceled!');
     })
 }
@@ -400,6 +576,10 @@ $(document).ready(function() {
     if ($("#hidStatus").val()!="-"){
         toastr.success($("#hidStatus").val(), 'Success!');
         $("#hidStatus").val("-");
+    }
+    if ($("#hidErrorStatus").val()!="-"){
+        toastr.error($("#hidErrorStatus").val(), 'Cannot edit timetable');
+        $("#hidErrorStatus").val("-");
     }
 
     $('.goSearch').click(function(){
@@ -480,9 +660,9 @@ $(document).ready(function() {
                 "title":"Publish Status",
                 "render": function ( data, type, row, meta ) {
                     if(data=='Y'){
-                        return "YES";
+                        return '<span class="hope-status-pill is-active"><i class="fa fa-check-circle"></i> YES</span>';
                     }else{
-                        return "NO";
+                        return '<span class="hope-status-pill is-inactive"><i class="fa fa-minus-circle"></i> NO</span>';
                     }
                 },
                 "defaultContent":"N/A"
@@ -496,10 +676,8 @@ $(document).ready(function() {
                     if(row['publish_status']=='Y'){
                         if (data=='N'){
                             status='';
-                            return '<input type="checkbox" id="isdisplay" data-key="' + row["encrypt_id"] + '" name="isdisplay" style="cursor:pointer" ' + status + '> NO';
-                        }else{
-                            return '<input type="checkbox" id="isdisplay" data-key="' + row["encrypt_id"] + '" name="isdisplay" style="cursor:pointer" ' + status + '> YES';
                         }
+                        return '<label class="hope-status-switch"><input type="checkbox" class="active-status" id="isdisplay" data-key="' + row["encrypt_id"] + '" name="isdisplay" ' + status + '><span>' + (data=='N' ? 'NO' : 'YES') + '</span></label>';
                     }
                 }
             },

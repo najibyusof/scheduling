@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Model\ClassActivity;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use App\Http\Controllers\Controller;
 use Auth;
 

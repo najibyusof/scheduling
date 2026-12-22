@@ -10,6 +10,12 @@ Breadcrumbs::for('/', function ($trail) {
     $trail->push('Home', route('/'));
 });
 
+// Home > Configuration
+Breadcrumbs::for('configuration.view', function ($trail) {
+    $trail->parent('home');
+    $trail->push('Configuration', route('configuration.view'));
+});
+
 //--------------------------------------------------------
 // Users
 // Home > Users
@@ -593,6 +599,12 @@ Breadcrumbs::for('room.edit', function ($trail, $id) {
     $trail->push('Edit Room', route('room.edit', $id));
 });
 
+// Home > Room Calendar
+Breadcrumbs::for('room.calendar', function ($trail, $id) {
+    $trail->parent('room.view');
+    $trail->push('Room Calendar', route('room.calendar', $id));
+});
+
 // Home > Combine Room
 Breadcrumbs::for('combineroom.view', function ($trail) {
     $trail->parent('home');
@@ -933,6 +945,24 @@ Breadcrumbs::for('report.view', function ($trail) {
 Breadcrumbs::for('report.viewKS', function ($trail) {
     $trail->parent('home');
     $trail->push('KS Hour Report', route('report.viewKS'));
+});
+
+// Home > Room Utilisation Report
+Breadcrumbs::for('report.viewRoomUtilisation', function ($trail) {
+    $trail->parent('home');
+    $trail->push('Room Utilisation Report', route('report.viewRoomUtilisation'));
+});
+
+// Home > Conflict Report
+Breadcrumbs::for('report.viewConflictReport', function ($trail) {
+    $trail->parent('home');
+    $trail->push('Conflict Report', route('report.viewConflictReport'));
+});
+
+// Home > Lecturer Workload Report
+Breadcrumbs::for('report.viewLecturerWorkload', function ($trail) {
+    $trail->parent('home');
+    $trail->push('Lecturer Workload Report', route('report.viewLecturerWorkload'));
 });
 
 // Home > Timetable Result

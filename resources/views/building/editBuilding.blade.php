@@ -1,17 +1,30 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Building</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-pencil-square-o',
+    'title' => 'Edit Building',
+    'subtitle' => 'Update the campus, department, code, name or description.',
+    'chips' => [
+        'Space Management' => 'fa fa-building',
+        'Edit existing building' => 'fa fa-pencil',
+    ],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
 <div class="row">
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box box-primary hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-building-o"></i> Building details</h3>
+                    <p class="hope-card-subtitle">Update the information shown in the building directory.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-pencil"></i> Edit building</span>
+            </div>
             <form role="form" id="editBuildingForm">
                 @csrf
-                <div class="box-body">
+                <div class="box-body hope-preset-body">
                     <div class="row">
                         <div class="col-sm-6 form-group">
                             <label>Campus Name </label><span class="text-red">*</span>
@@ -46,10 +59,10 @@
                     </div>
                     <div class="row">
                         <div class="col-md-12 form-group">
-                            <div class="pull-right">
-                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save editBuilding"><font style="font-family: arial">&nbsp; <b>Save</b></font></button>
-                                <a href="{{ route('building.edit',encrypt($building->id)) }}" class="btn btn-default btn-lg fa fa-refresh"><font style="font-family: arial">&nbsp; Reset</font></a>
-                                <a href="{{ route('building.view') }}" class="btn btn-default btn-lg fa fa-remove"><font style="font-family: arial">&nbsp; Cancel</font></a>
+                            <div class="hope-preset-form-footer">
+                                <button type="submit" data-action="stay" class="btn btn-primary btn-lg fa fa-save editBuilding"> Save</button>
+                                <a href="{{ route('building.edit',encrypt($building->id)) }}" class="btn btn-default btn-lg fa fa-refresh"> Reset</a>
+                                <a href="{{ route('building.view') }}" class="btn btn-default btn-lg fa fa-remove"> Cancel</a>
                             </div>
                         </div>
                     </div>

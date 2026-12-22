@@ -82,7 +82,7 @@
 				localStorage.clear();
 			}
 
-			$('.deleteConstraint').click(function(event){
+			$('body').on('click', '.deleteConstraint', function(event){
 				event.preventDefault();
 				var id = $(this).data("id");
 				swal({

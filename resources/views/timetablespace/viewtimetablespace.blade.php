@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; </span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-calendar',
+    'title' => 'Timetable Space',
+    'subtitle' => 'Manage timetable spaces and related details.',
+    'chips' => ['Timetable Management' => 'fa fa-calendar-o'],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model->sub_components))
@@ -13,16 +16,16 @@
 	@else
 		<input type="hidden" id="hidStatus" value="-">
 	@endif
-	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
+	<div class="col-md-12 hope-preset-page">
+		<div class="box hope-preset-card">
+			<div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;List of Course
+                    	<i class="fa fa-list"></i> Timetable space directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                	<div id="button" class="pull-right">
+                	<div id="button" class="hope-preset-actions">
                         @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model->sub_components))
 	                    <!-- <a href="{{ route('subject.create') }}" class="btn btn-primary pull-right btn-edt-add">
 	                    	<span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
@@ -68,7 +71,7 @@
            			<div id="searchBox" class="box-body collapse in">
             		@else
             		<div id="searchBox" class="box-body collapse">
-            			<table id="result" class="table table-striped">
+            			<table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact">
             		@endif
                 	</div>
             </div>
@@ -120,7 +123,7 @@
                     {   "data": "subject_code", "title":"Course Code" },
                     {   "data": "subject_name", "title":"Course Name" },
                     {   "data": "subject_description", "title":"Course Description" },
-                    {   "data": "isActive", "title":"Program Status",
+                    {   "data": "isActive", "title":"Status",
                         "render":  function ( data, type, row, meta ) {
                             var status = 'checked';
                             if (data=='N'){
@@ -128,7 +131,7 @@
                             }
                             $row = '';
                             if(row["update_permission"] == true)
-                                $row += '<input type="checkbox" id="active_status" data-key="' + row["encrypt_id"] + '" name="active_status" style="cursor:pointer" ' + status + '> Active';
+                                $row += '<label class="hope-status-switch"><input type="checkbox" class="active-status" id="active_status" data-key="' + row["encrypt_id"] + '" name="active_status" ' + status + '><span>' + (data == 'N' ? 'Inactive' : 'Active') + '</span></label>';
 
                             return $row;
                         }
@@ -157,7 +160,7 @@
                 window.location.href = "/admin/subject/edit/" + id;
             });
 
-        	$('#result').on('click', '.deleteSubject', function(event){
+        	$('body').on('click', '.deleteSubject', function(event){
 
 				event.preventDefault();
 
@@ -241,7 +244,8 @@
 	                contentType : false ,
 	                data : dataFrm,
 	                success : function(data){
-	                    window.location.href = '{{ route('subject.view') }}';
+	                    toastr.success("Successfully update status","Success");
+	                    table.draw();
 	                },
 	                error: function(jqXhr, json, errorThrown)
 	                {

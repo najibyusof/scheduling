@@ -11,8 +11,7 @@ class FacultyController extends Controller
 {
     public function view()
     {
-    	$faculties = Faculty::orderBy('faculty_code', 'ASC')->get();
-    	return view('faculty.viewFaculty',compact('faculties'));
+    	return view('faculty.viewFaculty');
     }
 
     public function create()

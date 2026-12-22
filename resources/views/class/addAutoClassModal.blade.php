@@ -97,7 +97,7 @@
                         $('#submitMdl').attr('disabled',false);
                     } else {
                         $('#submitMdl').attr('disabled',true);
-                        $('.modal-footer').append('<div class="pull-left text"><font color="red">There is no Lecturer(s) assign for this Course.<br>Please assign Lecturer(s) for this Course.</font></div>');
+                        $('.modal-footer').append('<div class="hope-modal-note">There is no Lecturer(s) assign for this Course.<br>Please assign Lecturer(s) for this Course.</div>');
                     }
                 },
                 error : function(){

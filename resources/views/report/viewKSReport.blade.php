@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; KS Hour Report</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-bar-chart',
+    'title' => 'KS Hour Report',
+    'subtitle' => 'View and export lecturer KS hour reports by session, campus and faculty.',
+    'chips' => ['Report Management' => 'fa fa-tasks'],
+])
 @endsection
 @section('customCssImport')
     <link href="https://cdn.jsdelivr.net/npm/select2@4.0.12/dist/css/select2.min.css" rel="stylesheet" />
@@ -16,12 +19,12 @@
 	@else
 		<input type="hidden" id="hidStatus" value="-">
 	@endif
-	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
+	<div class="col-md-12 hope-preset-page">
+		<div class="box hope-preset-card">
+			<div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;KS Hour Report
+                    	<i class="fa fa-filter"></i> KS hour report filters
                     </h3>
                 </div>
             </div>
@@ -88,16 +91,16 @@
             </span> 
         </h4> -->
 
-		<div class="box" id="dvResult">
-			<div class="box-header row">
+		<div class="box hope-preset-card" id="dvResult">
+			<div class="box-header row hope-card-head">
                 <div class="col-md-6">
 					<h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;KS Hour Report
+                    	<i class="fa fa-table"></i> KS hour report result
                     </h3>
 				</div>
                 <div class="col-md-6">
 					<!-- <div id="button" class="pull-right"></div> -->
-					<div id="resultListButton" class="pull-right">
+					<div id="resultListButton" class="hope-preset-actions">
 						<form class="inline" id="excelForm" name="excelForm" method="post" action={{ route('report.exportKSExcel') }}>
 							{{csrf_field()}}
 							<input type="hidden" name="excelacademicsession" id="excelacademicsession" value="">
@@ -126,7 +129,7 @@
                 </div>
             </div>
 
-			<div class="box-body">
+			<div class="box-body hope-preset-body">
 				<div class="row">
 					<div class="col-md-3">
 						<img src="{{ asset('images/scheduling_logo.png') }}" height="80" width="80" style="margin-left: 30px">
@@ -162,7 +165,7 @@
 						</table>
 					</div>
 				</div>
-            	<table id="result" class="table table-striped">
+            	<table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact">
             		<thead>
             			<tr>
 							<th>Lecturer Name</th>
@@ -171,6 +174,10 @@
             				<th>Daily Hour Limit</th>
             				<th>Weekly Hour Limit</th>
             				<th>Actual Teaching Hour</th>
+							<th>Track</th>
+							<th>Session Count</th>
+							<th>Remaining Hours</th>
+							<th>Over-Limit</th>
             			</tr>
             		</thead>
             		<tbody>
@@ -341,6 +348,49 @@
 								return "0";
 							} else {
 								return eval(data) / 60;
+							}
+						}
+					},
+					{
+						"data":"track",
+						"render" : function (data, type, row, meta) {
+							if (data==null || data==""){
+								return "-";
+							} else {
+								return data;
+							}
+						}
+					},
+					{
+						"data":"session_count",
+						"class": "text-center",
+						"render" : function (data, type, row, meta) {
+							if (data==null){
+								return 0;
+							} else {
+								return data;
+							}
+						}
+					},
+					{
+						"data":"remaining_hours",
+						"class": "text-center",
+						"render" : function (data, type, row, meta) {
+							if (data==null){
+								return "0.00";
+							} else {
+								return Number(data).toFixed(2);
+							}
+						}
+					},
+					{
+						"data":"over_limit",
+						"class": "text-center",
+						"render" : function (data, type, row, meta) {
+							if (data === "Y"){
+								return '<span class="hope-status-pill is-inactive"><i class="fa fa-minus-circle"></i> Yes</span>';
+							} else {
+								return '<span class="hope-status-pill is-active"><i class="fa fa-check-circle"></i> No</span>';
 							}
 						}
 					}

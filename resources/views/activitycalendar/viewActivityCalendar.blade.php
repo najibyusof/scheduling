@@ -1,125 +1,154 @@
 @extends('layouts.master')
 @section('contentHeader')
-<h1>
-    <span>
-        <p class="fa fa-chevron-circle-right"></p>&nbsp; Academic Calendar Activity List
-    </span>
-</h1>
+@php
+    $totalActivities = $activitycalendars->count();
+    $activeActivities = $activitycalendars->filter(function ($item) { return strtoupper((string) $item->isActive) === 'Y'; })->count();
+    $visibleActivities = $activitycalendars->filter(function ($item) { return strtoupper((string) $item->student_visible) === 'Y'; })->count();
+@endphp
+<div class="hope-banner-copy">
+    <h1><span><i class="fa fa-calendar-minus-o"></i> Academic Calendar Activity</span></h1>
+    <p class="hope-page-subtitle">Manage activities for {{ optional($academic)->academic_calendar_name ?? 'the selected academic calendar' }}.</p>
+    <div class="hope-banner-chips">
+        <span><i class="fa fa-list"></i>{{ number_format($totalActivities) }} {{ $totalActivities === 1 ? 'activity' : 'activities' }}</span>
+        <span><i class="fa fa-check-circle"></i>{{ number_format($activeActivities) }} active</span>
+        <span><i class="fa fa-eye"></i>{{ number_format($visibleActivities) }} visible to student</span>
+    </div>
+</div>
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model))
-<div class="row">
+<div class="hope-preset-page">
     @if( session('successStatus') )
     <input type="hidden" id="hidStatus" value="{{ session('successStatus') }}">
     {{ session()->forget('successStatus') }}
     @else
     <input type="hidden" id="hidStatus" value="-">
     @endif
-    <div class="col-md-12">
-        <div class="box box-primary">
-            <div class="box-body">
-                <div class="row">
-                    <div class="col-sm-6 form-group">
-                        <label>Academic Calendar Name</label>
-                        <input type="text" class="form-control" value="{{ $academic->academic_calendar_name }}" readonly>
-                    </div>
-                    <div class="col-sm-6 form-group">
-                        <label>Academic Calendar Year</label>
-                        <input type="text" class="form-control" value="{{ optional($academic->year)->year }}" readonly>
-                    </div>
-                    <div class="col-sm-6 form-group">
-                        <label>Academic Calendar Group</label>
-                        <input type="text" class="form-control" value="{{ optional(optional($academic->academicSession)->academicsessiongroup)->academic_session_group_name }}" readonly>
-                    </div>
-                    <div class="col-sm-6 form-group">
-                        <label>Academic Calendar Session</label>
-                        <input type="text" class="form-control" value="{{ optional($academic->academicSession)->academic_session_name }}" readonly>
-                    </div>
-                    <div class="col-sm-6 form-group">
-                        <label>Last Updated</label>
-                        <input type="text" class="form-control" value="{{ optional($academic->updated_at)->format('d-m-Y') }}" readonly>
-                    </div>
+    @if(!$academic)
+    <div class="box hope-preset-card">
+        <div class="box-header hope-card-head">
+            <div>
+                <h3 class="box-title"><i class="fa fa-calendar"></i> Academic calendar not found</h3>
+                <p class="hope-card-subtitle">The selected academic calendar does not exist.</p>
+            </div>
+        </div>
+        <div class="box-body hope-preset-body">
+            <p>This academic calendar may have been deleted. Choose another academic calendar to continue.</p>
+            <a href="{{ route('academiccalendar.list') }}" class="btn btn-primary btn-fill"><i class="fa fa-arrow-left"></i> Back to Academic Calendar</a>
+        </div>
+    </div>
+    @else
+    <div class="box hope-preset-card">
+        <div class="box-header hope-card-head">
+            <div>
+                <h3 class="box-title"><i class="fa fa-calendar"></i> Academic calendar information</h3>
+                <p class="hope-card-subtitle">The parent calendar of these activities.</p>
+            </div>
+            <span class="hope-preset-badge"><i class="fa fa-info-circle"></i> {{ $academic->academic_calendar_name }}</span>
+        </div>
+        <div class="box-body hope-preset-body">
+            <div class="row">
+                <div class="col-sm-6 form-group">
+                    <label>Academic Calendar Name</label>
+                    <input type="text" class="form-control" value="{{ $academic->academic_calendar_name }}" readonly>
+                </div>
+                <div class="col-sm-6 form-group">
+                    <label>Academic Calendar Year</label>
+                    <input type="text" class="form-control" value="{{ optional($academic->year)->year }}" readonly>
+                </div>
+                <div class="col-sm-6 form-group">
+                    <label>Academic Calendar Group</label>
+                    <input type="text" class="form-control" value="{{ optional(optional($academic->academicSession)->academicsessiongroup)->academic_session_group_name }}" readonly>
+                </div>
+                <div class="col-sm-6 form-group">
+                    <label>Academic Calendar Session</label>
+                    <input type="text" class="form-control" value="{{ optional($academic->academicSession)->academic_session_name }}" readonly>
+                </div>
+                <div class="col-sm-6 form-group">
+                    <label>Last Updated</label>
+                    <input type="text" class="form-control" value="{{ optional($academic->updated_at)->format('d-m-Y') }}" readonly>
                 </div>
             </div>
         </div>
     </div>
-    <div class="col-md-12">
-        <div class="box">
-            <div class="box-header row">
-                <div class="col-md-6">
-                    <h3 class="box-title">
-                        <div class="fa fa-reorder"></div>&nbsp;List of Academic Calendar Activities
-                    </h3>
-                </div>
-                <div class="col-md-6">
-                    <div id="button" class="pull-right">
-                        @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
-                        <a href="{{ route('activitycalendar.create',encrypt($academic->academic_calendar_id)) }}"
-                            class="btn btn-primary pull-right btn-edt-add" style="margin-left: 5px;">
-                            <span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
-                        </a>
-                        @endif
-                        <a href="{{ route('activitycalendar.exportacademicactivity',encrypt($academic->academic_calendar_id)) }}"
-                            class="btn btn-primary pull-right btn-edt-add">
-                            <span><i class="fa fa-cloud-upload" style="margin-right: 5px;"></i>Export</span>
-                        </a>
-                        <button id="act" class="btn btn-default pull-right margin-r-5" data-toggle="collapse" data-target="#searchBox" style="height: 32px; padding: 5px 12px; font-size: 14px; border-radius: 1px">
-                            <span><i class="fa fa-search"></i>  Search</span>
-                        </button>
-                    </div>
+
+    <div class="box hope-preset-card">
+        <div class="box-header row hope-card-head">
+            <div class="col-md-6">
+                <h3 class="box-title"><i class="fa fa-list"></i> List of academic calendar activities</h3>
+                <p class="hope-card-subtitle">Search activities, change status and edit or delete a row.</p>
+            </div>
+            <div class="col-md-6">
+                <div class="hope-head-actions hope-preset-actions">
+                    @if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
+                    <a href="{{ route('activitycalendar.create',encrypt($academic->academic_calendar_id)) }}"
+                        class="btn btn-primary btn-edt-add">
+                        <i class="fa fa-plus"></i> Add
+                    </a>
+                    @endif
+                    <a href="{{ route('activitycalendar.exportacademicactivity',encrypt($academic->academic_calendar_id)) }}"
+                        class="btn btn-primary btn-edt-add">
+                        <i class="fa fa-cloud-upload"></i> Export
+                    </a>
+                    <button id="act" class="btn btn-default" data-toggle="collapse" data-target="#searchBox" type="button">
+                        <i class="fa fa-search"></i> Search
+                    </button>
+                    <div id="button" class="hope-export-actions"></div>
                 </div>
             </div>
-            @if(isset($formData))
-            <div id="searchBox" class="box-body collapse in">
-            @else
-            <div id="searchBox" class="box-body collapse">
-			@endif
-				<form id="search-form" name="search-form" method="post" action="{{ route('activitycalendar.list',encrypt($academic->academic_calendar_id)) }}">
-					{{csrf_field()}}
-					<div class="box-body">
-						<div class="row">
-							<div class="col-md-3">
-                                <label>Academic Activity Name</label>
-								<input type="text" class="form-control" name="name" value="{{ isset($formData)?$formData['name']:null }}" placeholder="Enter Academic Activity Name">
+        </div>
+        @if(isset($formData))
+        <div id="searchBox" class="box-body collapse in">
+        @else
+        <div id="searchBox" class="box-body collapse">
+        @endif
+            <form id="search-form" name="search-form" method="post" action="{{ route('activitycalendar.list',encrypt($academic->academic_calendar_id)) }}">
+                {{csrf_field()}}
+                <div class="box-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label>Academic Activity Name</label>
+                            <input type="text" class="form-control" name="name" value="{{ isset($formData)?$formData['name']:null }}" placeholder="Enter Academic Activity Name">
+                        </div>
+                        <div class="col-md-3">
+                            <label>Academic Activity Type</label>
+                            <select class="form-control" name="acttype">
+                                <option value="" selected>Select Activity Type</option>
+                                @if(isset($formData))
+                                    @foreach ($activitytypes as $activitytype)
+                                        <option value="{{ $activitytype->id }}" {{ $formData['acttype']==$activitytype->id?'selected':'' }}>{{ $activitytype->activity_type_name }}</option>
+                                    @endforeach
+                                @else
+                                    @foreach ($activitytypes as $activitytype)
+                                        <option value="{{ $activitytype->id }}">{{ $activitytype->activity_type_name}}</option>
+                                    @endforeach
+                                @endif
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label>Start Date</label>
+                            <input type="text" class="form-control datepicker" name="start_date" value="{{ isset($formData)?$formData['start_date']:null }}" placeholder="Enter Start Date">
+                        </div>
+                        <div class="col-md-3">
+                            <label>End Date</label>
+                            <input type="text" class="form-control datepicker" name="end_date" value="{{ isset($formData)?$formData['end_date']:null }}" placeholder="Enter End Date">
+                        </div>
+                    </div>
+                    <br>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="pull-right">
+                                <button class="btn btn-primary" type="submit"><i class="fa fa-search"></i> Search</button>
+                                <a href="{{ route('activitycalendar.list',encrypt($academic->academic_calendar_id)) }}" role="button" class="btn btn-default"><i class="fa fa-repeat"></i> Reset</a>
                             </div>
-                            <div class="col-md-3">
-                                <label>Academic Activity Type</label>
-								<select class="form-control" name="acttype" required="required">
-                                    <option selected>Select Activity Type</option>
-                                    @if(isset($formData))
-                                        @foreach ($activitytypes as $activitytype)
-                                            <option value="{{ $activitytype->id }}" {{ $formData['acttype']==$activitytype->id?'selected':'' }}>{{ $activitytype->activity_type_name }}</option>
-                                        @endforeach
-                                    @else
-                                        @foreach ($activitytypes as $activitytype)
-                                            <option value="{{ $activitytype->id }}">{{ $activitytype->activity_type_name}}</option>
-                                        @endforeach
-                                    @endif
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <label>Start Date</label>
-                                <input type="text" class="form-control datepicker" name="start_date" value="{{ isset($formData)?$formData['start_date']:null }}" placeholder="Enter Start Date">
-                            </div>
-                            <div class="col-md-3">
-                                <label>End Date</label>
-                                <input type="text" class="form-control datepicker" name="end_date" value="{{ isset($formData)?$formData['end_date']:null }}" placeholder="Enter End Date">
-                            </div>
-						</div>
-						<br>
-						<div class="row">
-							<div class="col-md-12">
-								<div class="pull-right">
-									<button class="btn btn-primary" type="submit"><span><i class="fa fa-search"></i>&nbsp;&nbsp;Search</span></button>
-									<a href="{{ route('activitycalendar.list',encrypt($academic->academic_calendar_id)) }}" type="button" role="button" class="btn btn-default"><span><i class="fa fa-repeat"></i>&nbsp;&nbsp;Reset</span></a>
-								</div>
-							</div>
-						</div>
-					</div>
-				</form>
-			</div>
-            <div class="box-body">
-                <table id="result" class="table table-striped">
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="box-body hope-preset-body">
+            <div class="hope-preset-table-wrap">
+                <table id="result" class="table table-striped table-hover hope-preset-table">
                     <thead>
                         <tr>
                             <th>Academic Activity Name</th>
@@ -133,76 +162,29 @@
                             <th>Action</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach($activitycalendars as $activitycalendar)
-                        <tr>
-                            <td>{{ $activitycalendar->academic_calendar_activity_name }}</td>
-                            <td>{{ optional($activitycalendar->activityType)->activity_type_name }}</td>
-                            <td>{{ $activitycalendar->start_date->format('d-m-Y') }}</td>
-                            <td>{{ $activitycalendar->end_date->format('d-m-Y') }}</td>
-                            <td>{{ optional($activitycalendar->eventOwner)->event_owner_name }}</td>
-                            <td><div style="border-style: solid; border-width: 10px; border-color: {{ $activitycalendar->text_color }}"></div></td>
-                            <td>
-                                @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
-                                <input type="checkbox" id="student_visible"
-                                    data-key="{{ encrypt($activitycalendar->academic_calendar_activity_id) }}"
-                                    name="active_status" {{ $activitycalendar->student_visible=="Y"? 'checked':'' }}
-                                    style="cursor:pointer"> Active
-                                @endif
-                            </td>
-                            <td>
-                                @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
-                                <input type="checkbox" id="active_status"
-                                    data-key="{{ encrypt($activitycalendar->academic_calendar_activity_id) }}"
-                                    name="active_status" {{ $activitycalendar->isActive=="Y"? 'checked':'' }}
-                                    style="cursor:pointer"> Active
-                                @endif
-                            </td>
-                            <td>
-                                @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
-                                <a href="{{ route('activitycalendar.edit',encrypt($activitycalendar->academic_calendar_activity_id)) }}"
-                                    class="btn btn-default btn-fill">
-                                    <span class="btn-label">
-                                        <i class="ti-pencil"></i>
-                                        Edit
-                                    </span>
-                                </a>
-                                @endif
-                                @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model))
-                                <button class="btn btn-danger btn-fill deleteActivityCalendar"
-                                    data-id="{{ encrypt($activitycalendar->academic_calendar_activity_id) }}"
-                                    type="button">
-                                    <span class="btn-label">
-                                        <i class="ti-trash"></i>
-                                        Delete
-                                    </span>
-                                </button>
-                                @endif
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
+                    
                 </table>
             </div>
-            <div class="box-footer">
-                    <a href="{{ route('academiccalendar.list') }}" class="btn btn-primary btn-fill pull-right">
-                        <span class="btn-label">
-                            <i class="fa fa-arrow-left"></i>
-                            Back
-                        </span>
-                    </a>
-            </div>
+        </div>
+        <div class="box-footer hope-preset-list-footer">
+            <a href="{{ route('academiccalendar.list') }}" class="btn btn-primary btn-fill pull-right">
+                <i class="fa fa-arrow-left"></i>
+                Back
+            </a>
         </div>
     </div>
+    @endif
 </div>
 @endif
 @endsection
 @section('scripts')
+@include('partials.dateRangeValidation')
 <!-- SlimScroll -->
 <script src="{{ asset('adminLTE/plugins/slimScroll/jquery.slimscroll.min.js') }}"></script>
 <!-- FastClick -->
 <script src="{{ asset('adminLTE/plugins/fastclick/fastclick.js') }}"></script>
 
+@if($academic)
 <script type="text/javascript">
     $(document).ready(function() {
         if ($("#hidStatus").val()!="-"){
@@ -214,28 +196,50 @@
             format: 'dd/mm/yyyy'
         });
 
-        var table = $('#result').DataTable( {
-            "aaSorting": [0, 'desc'],
-            "paging":   true,
-            "ordering": true,
-            "info":     true,
-            "searching" : false,
-            "columnDefs": [
-                { "orderable": false, "targets": [4] }
-            ],
-            "pagingType": "simple_numbers",
-            "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-            "lengthChange": true ,
-            "pageLength" : 10 ,
-            "language": {
-                "paginate": {
-                    "next": ">",
-                    "previous" : "<"
-                }
+        var $dateStart = $('input[name="start_date"]').first();
+        var $dateEnd = $('input[name="end_date"]').first();
+        $dateStart.add($dateEnd).on('changeDate change', function(){
+            if (hopeIsEndBeforeStart($dateStart.val(), $dateEnd.val())) {
+                hopeWarnEndBeforeStart($dateEnd, true);
             }
         });
 
-        $('.deleteActivityCalendar').click(function(event){
+        $('#search-form').on('submit', function (event) {
+            if (hopeIsEndBeforeStart($dateStart.val(), $dateEnd.val())) {
+                event.preventDefault();
+                toastr.error('End date cannot be less than start date.', 'Failure!');
+                return false;
+            }
+        });
+
+        var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'activitycalendar']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                        d.calendar_id = '{{ encrypt($academic->academic_calendar_id) }}';
+                    },
+                    "dataSrc": "data"
+                }
+            });
+
+        $('body').on('click', '.deleteActivityCalendar', function(event){
             event.preventDefault();
             var id = $(this).data("id");
 
@@ -388,6 +392,7 @@
 });
 
 </script>
+@endif
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.3/jszip.min.js"></script>
 <script src="https://cdn.datatables.net/buttons/1.2.4/js/buttons.html5.min.js"></script>

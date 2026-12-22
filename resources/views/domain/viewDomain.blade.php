@@ -39,30 +39,7 @@
 				        <th>Action</th>
 				      </tr>
 				    </thead>
-				    <tbody>
-				    	@foreach($domains as $domain)
-				    	<tr>
-						    <td>{{ $domain->domain_name }}</td>
-						    <td>{{ $domain->domain_description }}</td>
-						    <td>{{ getDomainName($domain->parent_domain_id) }}</td>
-						    <td>
-						    	<input type="checkbox" id="active_status" data-key="{{ encrypt($domain->id) }}" name="active_status" {{ $domain->isActive=="Y"? 'checked':'' }} style="cursor:pointer"> Active
-							</td>
-						    <td>
-						    	<a href="{{ route('editdomain',encrypt($domain->id)) }}" class="btn btn-default">
-						    		<span class="btn-label">
-										<i class="ti-pencil"></i>
-									</span>Edit
-						    	</a>
-						        <button class="btn btn-danger deleteDomain" data-id="{{ encrypt($domain->id) }}" type="button">
-						        	<span class="btn-label">
-										<i class="ti-trash"></i>
-									</span>Delete
-						        </button>
-						    </td>
-					    </tr>
-				    	@endforeach
-				    </tbody>
+				    
 				</table>
 	        </div>
         </div>
@@ -83,28 +60,33 @@
 				$("#hidStatus").val("-");
 			}
 
-            var table = $('#result').DataTable( {
-	            "aaSorting": [0, 'desc'],
-	            "paging":   true,
-	            "ordering": true,
-	            "info":     true,
-	            "searching" : true,
-	            "columnDefs": [
-	                { "orderable": false, "targets": [4] }
-	            ],
-	            "pagingType": "simple_numbers",
-	            "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-	            "lengthChange": true ,
-	            "pageLength" : 10 ,
-	            "language": {
-	                "paginate": {
-	                    "next": ">",
-	                    "previous" : "<"
-	                }
-            	}
-        	});
+            var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'domain']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
+                }
+            });
 
-			$('.deleteDomain').click(function(event){
+			$('body').on('click', '.deleteDomain', function(event){
 
 				event.preventDefault();
 

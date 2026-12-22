@@ -14,6 +14,7 @@ use App\Models;
 use Carbon\Carbon;
 use Auth;
 use App\Model\UserRole;
+use Illuminate\Database\QueryException;
 
 class LecturerTrackController extends Controller
 {
@@ -73,7 +74,7 @@ class LecturerTrackController extends Controller
 
 
         $total = $db->count();
-        $data = $db->offset($request->start)->limit($request->length)->get();
+        $data = $db->offset($this->datatableStart($request))->limit($this->datatableLength($request))->get();
 
         return response()->json([
             'data' => $data ,
@@ -257,75 +258,61 @@ class LecturerTrackController extends Controller
         $track->save();
 
 
-        if ($request->mondayStart || $request->mondayEnd || $request->chkMonday){
-            $blockslot = LecturerTrackBlockSlot::where('lecturer_track_id',$track->id)->where('day_id',1)->first();
-            $blockslot->day_id = 1;
-            $blockslot->start_time = $request->mondayStart!='-'? $request->mondayStart: null;
-            $blockslot->end_time = $request->mondayEnd!='-'? $request->mondayEnd: null;
-            $blockslot->allday = $request->chkMonday? 'Y':'N';
-            $blockslot->save();
-        }
+        $days = [
+            1 => 'monday',
+            2 => 'tuesday',
+            3 => 'wednesday',
+            4 => 'thursday',
+            5 => 'friday',
+            6 => 'saturday',
+            7 => 'sunday',
+        ];
 
-        if ($request->tuesdayStart || $request->tuesdayEnd || $request->chkTuesday){
-            $blockslot = LecturerTrackBlockSlot::where('lecturer_track_id',$track->id)->where('day_id',2)->first();
-            $blockslot->day_id = 2;
-            $blockslot->start_time = $request->tuesdayStart!='-'? $request->tuesdayStart: null;
-            $blockslot->end_time = $request->tuesdayEnd!='-'? $request->tuesdayEnd: null;
-            $blockslot->allday = $request->chkTuesday? 'Y':'N';
-            $blockslot->save();
-        }
+        foreach ($days as $dayId => $day) {
+            $start = $request->{$day.'Start'};
+            $end = $request->{$day.'End'};
+            $allDay = $request->{'chk'.ucfirst($day)};
+            if (!$start && !$end && !$allDay) {
+                continue;
+            }
 
-        if ($request->wednesdayStart || $request->wednesdayEnd || $request->chkWednesday){
-            $blockslot = LecturerTrackBlockSlot::where('lecturer_track_id',$track->id)->where('day_id',3)->first();
-            $blockslot->day_id = 3;
-            $blockslot->start_time = $request->wednesdayStart!='-'? $request->wednesdayStart: null;
-            $blockslot->end_time = $request->wednesdayEnd!='-'? $request->wednesdayEnd: null;
-            $blockslot->allday = $request->chkWednesday? 'Y':'N';
-            $blockslot->save();
-        }
-
-        if ($request->thursdayStart || $request->thursdayEnd || $request->chkThursday){
-            $blockslot = LecturerTrackBlockSlot::where('lecturer_track_id',$track->id)->where('day_id',4)->first();
-            $blockslot->day_id = 4;
-            $blockslot->start_time = $request->thursdayStart!='-'? $request->thursdayStart: null;
-            $blockslot->end_time = $request->thursdayEnd!='-'? $request->thursdayEnd: null;
-            $blockslot->allday = $request->chkThursday? 'Y':'N';
-            $blockslot->save();
-        }
-
-        if ($request->fridayStart || $request->fridayEnd || $request->chkFriday){
-            $blockslot = new LecturerTrackBlockSlot;
-            $blockslot->lecturer_track_id = $track->id;
-            $blockslot->day_id = 5;
-            $blockslot->start_time = $request->fridayStart!='-'? $request->fridayStart: null;
-            $blockslot->end_time = $request->fridayEnd!='-'? $request->fridayEnd: null;
-            $blockslot->allday = $request->chkFriday? 'Y':'N';
-            $blockslot->save();
-        }
-
-        if ($request->saturdayStart || $request->saturdayEnd || $request->chkSaturday){
-            $blockslot = new LecturerTrackBlockSlot;
-            $blockslot->lecturer_track_id = $track->id;
-            $blockslot->day_id = 6;
-            $blockslot->start_time = $request->saturdayStart!='-'? $request->saturdayStart: null;
-            $blockslot->end_time = $request->saturdayEnd!='-'? $request->saturdayEnd: null;
-            $blockslot->allday = $request->chkSaturday? 'Y':'N';
-            $blockslot->save();
-        }
-
-        if ($request->sundayStart || $request->sundayEnd || $request->chkSunday){
-            $blockslot = new LecturerTrackBlockSlot;
-            $blockslot->lecturer_track_id = $track->id;
-            $blockslot->day_id = 7;
-            $blockslot->start_time = $request->sundayStart!='-'? $request->sundayStart: null;
-            $blockslot->end_time = $request->sundayEnd!='-'? $request->sundayEnd: null;
-            $blockslot->allday = $request->chkSunday? 'Y':'N';
+            $blockslot = LecturerTrackBlockSlot::where('lecturer_track_id',$track->id)->where('day_id',$dayId)->first();
+            if(!$blockslot){
+                $blockslot = new LecturerTrackBlockSlot;
+                $blockslot->lecturer_track_id = $track->id;
+            }
+            $blockslot->day_id = $dayId;
+            $blockslot->start_time = $start!='-'? $start: null;
+            $blockslot->end_time = $end!='-'? $end: null;
+            $blockslot->allday = $allDay? 'Y':'N';
             $blockslot->save();
         }
 
         auditTrail('Edit','Pre-settings','Lecturer Track',$track->id,$track->lecturer_track_name.' ('.$track->lecturer_track_code.')',Auth::user()->users_id);
         session(['successStatus' => 'Successfully update lecturer track']);
         return response()->json(array('success' => true));
+    }
+
+    public function updateStatus(Request $request)
+    {
+        $track = LecturerTrack::find(decrypt($request->id));
+
+        $track->isActive = $request->status;
+
+        try {
+            $track->save();
+
+            auditTrail('Edit status','Pre-settings','Lecturer Track',$track->id,$track->lecturer_track_name.' ('.$track->lecturer_track_code.')',Auth::user()->users_id);
+            session(['successStatus' => 'Successfully update status lecturer track']);
+            return response()->json(array('success' => true));
+        } catch (QueryException $e) {
+
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Error',
+                'errors' => ['Unable to update status.'],
+            ), 422);
+        }
     }
 
     public function destroy(Request $request)

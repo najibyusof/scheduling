@@ -10,8 +10,9 @@ use App\Model\Subject;
 use App\Model\Timetable;
 use App\Model\TimetableCourse;
 use App\Model\TimetableDetail;
+use App\Support\StudentTimetablePdf;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
-use PDF;
 
 class StudentViewController extends Controller
 {
@@ -30,10 +31,74 @@ class StudentViewController extends Controller
 		return view('studentview.viewStudentTimetable', compact('faculties', 'campuses', 'subjects', 'academicsessions'));
 	}
 
+	private function studentTimetableQuery(): Builder
+	{
+		$slotRanges = DB::table('timetable_details')
+			->selectRaw('day_id, room_id, subject_id, group_id, MIN(slot_id) as min_slot, MAX(slot_id) as max_slot')
+			->groupBy('day_id', 'room_id', 'subject_id', 'group_id');
+
+		return DB::table('timetable_details as a')
+		->join('calendar_day','calendar_day.id','a.day_id')
+		->join('room','room.id','a.room_id')
+		->join('subject','subject.id','a.subject_id')
+		->join('classes','classes.id','a.group_id')
+		->join('timetables','timetables.timetables_id','a.timetables_id')
+		->join('academic_session','academic_session.id','timetables.academicsession_id')
+		->join('users','users.users_id','a.lecturer_id')
+		->leftJoinSub($slotRanges, 'slot_range', function ($join) {
+			$join->on('slot_range.day_id','=','a.day_id')
+				->on('slot_range.room_id','=','a.room_id')
+				->on('slot_range.subject_id','=','a.subject_id')
+				->on('slot_range.group_id','=','a.group_id');
+		})
+		->leftJoin('slots as start_slot','start_slot.id','=','slot_range.min_slot')
+		->leftJoin('slots as end_slot','end_slot.id','=','slot_range.max_slot')
+		->select('a.subject_id','a.day_id','academic_session.academic_session_name','calendar_day.name as day','room.name','subject.subject_name','subject.subject_code','classes.classes_name', 'users.name as lecturer',
+		'start_slot.start_time as start_time',
+		'end_slot.end_time as end_time',
+		DB::raw("(SELECT group_concat(distinct group_name) FROM `group` t WHERE t.id IN (SELECT group_id FROM class_student_groups WHERE class_id=classes.id)) AS groups_name"))
+		->where('academic_session.isActive','Y')
+		->where('timetables.publish_status','Y')
+		->where('timetables.isdisplay','Y');
+	}
+
+	private function studentTimetableListing(Request $request, string $prefix = ''): Builder
+	{
+		$campus = $request->input($prefix.'campus');
+		$faculty = $request->input($prefix.'faculty');
+		$academicsession = $request->input($prefix.'academicsession');
+		$course = $request->input($prefix.'course');
+
+		$query = $this->studentTimetableQuery()
+		->when($campus, function (Builder $query) use ($campus) {
+			return $query->where('timetables.campus_id', $campus);
+		})
+		->when($faculty, function (Builder $query) use ($faculty) {
+			return $query->where('timetables.faculty_id', $faculty);
+		})
+		->when($academicsession, function (Builder $query) use ($academicsession) {
+			return $query->where('timetables.academicsession_id', $academicsession);
+		})
+		->when($course, function (Builder $query) use ($course) {
+			$like = '%'.$course.'%';
+
+			return $query->where(function (Builder $query) use ($like) {
+				$query->where('subject.subject_name', 'LIKE', $like)
+					->orWhere('subject.subject_code', 'LIKE', $like);
+			});
+		})
+		->distinct();
+
+		if (empty($campus) && empty($faculty) && empty($course)) {
+			$query->where('a.timetables_id', '');
+		}
+
+		return $query;
+	}
+
 	public function listTimetable(Request $request){
 		ini_set('memory_limit', '2048M');
 		ini_set('max_execution_time', 1800);
-		DB::enableQueryLog();
 		$campus_name = '-';
 		$campus_code = '-';
 		$faculty_name = '-';
@@ -50,42 +115,10 @@ class StudentViewController extends Controller
 			$faculty_code = $faculty->code;
 		}
 
-		$tds = DB::table('timetable_details as a')
-		->join('calendar_day','calendar_day.id','a.day_id')
-		->join('room','room.id','a.room_id')
-		->join('subject','subject.id','a.subject_id')
-		->join('classes','classes.id','a.group_id')
-		->join('timetables','timetables.timetables_id','a.timetables_id')
-		->join('academic_session','academic_session.id','timetables.academicsession_id')
-		->join('users','users.users_id','a.lecturer_id')
-		->select('a.subject_id','a.day_id','academic_session.academic_session_name','calendar_day.name as day','room.name','subject.subject_name','subject.subject_code','classes.classes_name', 'users.name as lecturer', 
-		DB::raw("(select d.start_time from slots d where d.id in (select min(b.slot_id) from timetable_details b where b.day_id=a.day_id and b.room_id=a.room_id and b.subject_id=a.subject_id and b.group_id=a.group_id)) as start_time"), 
-		DB::raw("(select e.end_time from slots e where e.id in (select max(c.slot_id) from timetable_details c where c.day_id=a.day_id and c.room_id=a.room_id and c.subject_id=a.subject_id and c.group_id=a.group_id)) as end_time"),
-		DB::raw("(SELECT group_concat(distinct group_name) FROM `group` t WHERE t.id IN (SELECT group_id FROM class_student_groups WHERE class_id=classes.id)) AS groups_name"))
-		->when($request->campus, function($query) use ($request){
-			return $query->where('timetables.campus_id',$request->campus);
-		})
-		->when($request->faculty, function($query) use ($request){
-			return $query->where('timetables.faculty_id',$request->faculty);
-		})
-		->when($request->academicsession, function($query) use ($request){
-			return $query->where('timetables.academicsession_id',$request->academicsession);
-		})
-		->when($request->course, function ($query) use ($request) {
-			return $query->where('subject.subject_name', 'LIKE', '%'.$request->course.'%')->orwhere('subject.subject_code', 'LIKE', '%'.$request->course.'%');
-		})
-		->where('academic_session.isActive','Y')
-		->where('timetables.publish_status','Y')
-		->where('timetables.isdisplay','Y')
-		->where('academic_session.isActive','Y')
-		->distinct();
+		$tds = $this->studentTimetableListing($request);
 
-		if (empty($request->campus) && empty($request->faculty) && empty($request->course)){
-			$tds = $tds->where('a.timetables_id',"");
-		}
-
-		$total = sizeof($tds->get());
-		$data = $tds->offset($request->start)->limit($request->length)->orderby('academic_session.academic_session_name','ASC')->orderby('a.subject_id','ASC')->orderby('a.day_id','ASC')->get();
+		$total = DB::selectOne('select count(*) as aggregate from ('.$tds->toSql().') as count_query', $tds->getBindings())->aggregate;
+		$data = $tds->offset($this->datatableStart($request))->limit($this->datatableLength($request))->orderby('academic_session.academic_session_name','ASC')->orderby('a.subject_id','ASC')->orderby('a.day_id','ASC')->get();
 		
 		return response()->json([
 			'data' => $data ,
@@ -95,15 +128,13 @@ class StudentViewController extends Controller
 			'faculty_code' => $faculty_code,
 			'recordsTotal' =>  $total,
 			'recordsFiltered' => $total ,
-			'draw' => $request->draw,
-			'query' => DB::getQueryLog()
+			'draw' => $request->draw
 		]);
 	}
 
 	public function viewlistExcel(Request $request){
 		ini_set('memory_limit', '2048M');
 		ini_set('max_execution_time', 1800);
-		DB::enableQueryLog();
 		$campus_name = '';
 		$campus_code = '';
 		$faculty_name = '';
@@ -120,50 +151,14 @@ class StudentViewController extends Controller
 			$faculty_code = $faculty->code;
 		}
 
-		$tds = DB::table('timetable_details as a')
-		->join('calendar_day','calendar_day.id','a.day_id')
-		->join('room','room.id','a.room_id')
-		->join('subject','subject.id','a.subject_id')
-		->join('classes','classes.id','a.group_id')
-		->join('timetables','timetables.timetables_id','a.timetables_id')
-		->join('academic_session','academic_session.id','timetables.academicsession_id')
-		->join('users','users.users_id','a.lecturer_id')
-		->select('a.subject_id','a.day_id','academic_session.academic_session_name','calendar_day.name as day','room.name','subject.subject_name','subject.subject_code','classes.classes_name', 'users.name as lecturer', 
-		DB::raw("(select d.start_time from slots d where d.id in (select min(b.slot_id) from timetable_details b where b.day_id=a.day_id and b.room_id=a.room_id and b.subject_id=a.subject_id and b.group_id=a.group_id)) as start_time"), 
-		DB::raw("(select e.end_time from slots e where e.id in (select max(c.slot_id) from timetable_details c where c.day_id=a.day_id and c.room_id=a.room_id and c.subject_id=a.subject_id and c.group_id=a.group_id)) as end_time"),
-		DB::raw("(SELECT group_concat(distinct group_name) FROM `group` t WHERE t.id IN (SELECT group_id FROM class_student_groups WHERE class_id=classes.id)) AS groups_name"))
-		->when($request->excelcampus, function($query) use ($request){
-			return $query->where('timetables.campus_id',$request->excelcampus);
-		})
-		->when($request->excelfaculty, function($query) use ($request){
-			return $query->where('timetables.faculty_id',$request->excelfaculty);
-		})
-		->when($request->excelacademicsession, function($query) use ($request){
-			return $query->where('timetables.academicsession_id',$request->excelacademicsession);
-		})
-		->when($request->excelcourse, function ($query) use ($request) {
-			return $query->where('subject.subject_name', 'LIKE', '%'.$request->excelcourse.'%')->orwhere('subject.subject_code', 'LIKE', '%'.$request->excelcourse.'%');
-		})
-		->where('academic_session.isActive','Y')
-		->where('timetables.publish_status','Y')
-		->where('timetables.isdisplay','Y')
-		->where('academic_session.isActive','Y')
-		->distinct();
+		$tds = $this->studentTimetableListing($request, 'excel');
 
-		if (empty($request->excelcampus) && empty($request->excelfaculty) && empty($request->excelcourse)){
-			$tds = $tds->where('a.timetables_id',"");
-		}
-
-		$total = sizeof($tds->get());
 		$datas = $tds->orderby('academic_session.academic_session_name','ASC')->orderby('a.subject_id','ASC')->orderby('a.day_id','ASC')->get();
 		return view('studentview.viewListExcel', compact('datas','campus_name','faculty_name','campus_code','faculty_code'));
 		
 	}
 
 	public function viewlistPDF(Request $request){
-		ini_set('memory_limit', '2048M');
-		ini_set('max_execution_time', 1800);
-		DB::enableQueryLog();
 		$campus_name = '';
 		$campus_code = '';
 		$faculty_name = '';
@@ -180,46 +175,16 @@ class StudentViewController extends Controller
 			$faculty_code = $faculty->code;
 		}
 
-		$tds = DB::table('timetable_details as a')
-		->join('calendar_day','calendar_day.id','a.day_id')
-		->join('room','room.id','a.room_id')
-		->join('subject','subject.id','a.subject_id')
-		->join('classes','classes.id','a.group_id')
-		->join('timetables','timetables.timetables_id','a.timetables_id')
-		->join('academic_session','academic_session.id','timetables.academicsession_id')
-		->join('users','users.users_id','a.lecturer_id')
-		->select('a.subject_id','a.day_id','academic_session.academic_session_name','calendar_day.name as day','room.name','subject.subject_name','subject.subject_code','classes.classes_name', 'users.name as lecturer', 
-		DB::raw("(select d.start_time from slots d where d.id in (select min(b.slot_id) from timetable_details b where b.day_id=a.day_id and b.room_id=a.room_id and b.subject_id=a.subject_id and b.group_id=a.group_id)) as start_time"), 
-		DB::raw("(select e.end_time from slots e where e.id in (select max(c.slot_id) from timetable_details c where c.day_id=a.day_id and c.room_id=a.room_id and c.subject_id=a.subject_id and c.group_id=a.group_id)) as end_time"),
-		DB::raw("(SELECT group_concat(distinct group_name) FROM `group` t WHERE t.id IN (SELECT group_id FROM class_student_groups WHERE class_id=classes.id)) AS groups_name"))
-		->when($request->pdfcampus, function($query) use ($request){
-			return $query->where('timetables.campus_id',$request->pdfcampus);
-		})
-		->when($request->pdffaculty, function($query) use ($request){
-			return $query->where('timetables.faculty_id',$request->pdffaculty);
-		})
-		->when($request->pdfacademicsession, function($query) use ($request){
-			return $query->where('timetables.academicsession_id',$request->pdfacademicsession);
-		})
-		->when($request->pdfcourse, function ($query) use ($request) {
-			return $query->where('subject.subject_name', 'LIKE', '%'.$request->pdfcourse.'%')->orwhere('subject.subject_code', 'LIKE', '%'.$request->pdfcourse.'%');
-		})
-		->where('academic_session.isActive','Y')
-		->where('timetables.publish_status','Y')
-		->where('timetables.isdisplay','Y')
-		->where('academic_session.isActive','Y')
-		->distinct();
+		$tds = $this->studentTimetableListing($request, 'pdf');
 
-		if (empty($request->pdfcampus) && empty($request->pdffaculty) && empty($request->pdfcourse)){
-			$tds = $tds->where('a.timetables_id',"");
-		}
-
-		$total = sizeof($tds->get());
 		$datas = $tds->orderby('academic_session.academic_session_name','ASC')->orderby('a.subject_id','ASC')->orderby('a.day_id','ASC')->get();
-		
-		$pdf =  PDF::loadView('studentview.viewListPDF', compact('datas','campus_name','faculty_name','campus_code','faculty_code'));
-		$pdf->setPaper('A4', 'landscape');
-        return $pdf->download('Timetable'.'.pdf');
+
+		$pdf = (new StudentTimetablePdf())->generate($datas, $campus_name, $campus_code, $faculty_name, $faculty_code);
+
+		return response($pdf, 200, [
+			'Content-Type' => 'application/pdf',
+			'Content-Disposition' => 'attachment; filename="Timetable.pdf"',
+		]);
 	}
 
 	public function info()

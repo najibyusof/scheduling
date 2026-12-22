@@ -10,8 +10,7 @@ class EducatorController extends Controller
 {
     public function view()
     {
-    	$educators = Educator::all();
-    	return view('educator.viewEducator',compact('educators'));
+    	return view('educator.viewEducator');
     }
 
     public function create()

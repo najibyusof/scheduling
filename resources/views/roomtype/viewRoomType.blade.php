@@ -1,8 +1,11 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Room Type</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-th-large',
+    'title' => 'Room Type',
+    'subtitle' => 'Manage room types used to classify spaces.',
+    'chips' => ['Space Management' => 'fa fa-building'],
+])
 @endsection
 @section('content')
 @if(auth()->user()->rolesession->hasPermissionTo('view-'.$model))
@@ -13,16 +16,16 @@
 	@else
 		<input type="hidden" id="hidStatus" value="-">
 	@endif
-	<div class="col-md-12">
-		<div class="box">
-			<div class="box-header row">
+	<div class="col-md-12 hope-preset-page">
+		<div class="box hope-preset-card">
+			<div class="box-header row hope-card-head">
                 <div class="col-md-6">
                     <h3 class="box-title">
-                    	<div class="fa fa-reorder"></div>&nbsp;List of Room Type
+                    	<i class="fa fa-list"></i> Room type directory
                     </h3>
                 </div>
                 <div class="col-md-6">
-                	<div id="button" class="pull-right">
+                	<div id="button" class="hope-preset-actions">
                 		@if(auth()->user()->rolesession->hasPermissionTo('create-'.$model))
 	                    	<a href="{{ route('roomtype.create') }}" class="btn btn-primary pull-right btn-edt-add">
 	                    		<span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
@@ -31,48 +34,45 @@
                 	</div>
                 </div>
             </div>
-            <div class="box-body">
-            	<table id="result" class="table table-striped">
+            <form id="search-form" name="search-form" method="get" action="{{ route('roomtype.view') }}">
+                <div class="box-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label>Room Type</label>
+                            <select class="form-control" id="room_type" name="room_type">
+                                <option value="">Select Room Type</option>
+                                @foreach($room_types as $room_type)
+                                    <option value="{{ $room_type->id }}">{{ $room_type->room_type_name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <br>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="pull-right">
+                                <button class="btn btn-primary goSearch" type="button"><span><i class="fa fa-search"></i>&nbsp;&nbsp;Search</span></button>
+                                <a href="{{ route('roomtype.view') }}" role="button" class="btn btn-default"><span><i class="fa fa-repeat"></i>&nbsp;&nbsp;Reset</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+            <div class="box-body hope-preset-body">
+              <div class="hope-preset-table-wrap">
+            	<table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact">
                     <thead>
                         <tr>
                             <th>Room Type Name</th>
                             @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
-                            	<th>Room Type Status</th>
+                            	<th>Status</th>
                             @endif
                             <th>Action</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach($room_types as $room_type)
-                            <tr>
-                                <td>{{ $room_type->room_type_name }}</td>
-                                @if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
-                                	<td>
-                                    	<input type="checkbox" id="active_status" data-key="{{ encrypt($room_type->id) }}" name="active_status" {{ $room_type->isActive=="Y"? 'checked':'' }} style="cursor:pointer"> Active
-                                	</td>
-                                @endif
-                                <td>
-                                	@if(auth()->user()->rolesession->hasPermissionTo('update-'.$model))
-                                    	<a href="{{ route('roomtype.edit',encrypt($room_type->id)) }}" class="btn btn-default btn-fill">
-                                        	<span class="btn-label">
-                                            	<i class="ti-pencil"></i>
-                                            	Edit
-                                        	</span>
-                                    	</a>
-                                    @endif
-                                    @if(auth()->user()->rolesession->hasPermissionTo('delete-'.$model))
-                                    	<button class="btn btn-danger btn-fill deleteRoomType" data-id="{{ encrypt($room_type->id) }}" type="button">
-                                        	<span class="btn-label">
-                                            	<i class="ti-trash"></i>
-                                            	Delete
-                                        	</span>
-                                    	</button>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
+                    
         		</table>
+              </div>
             </div>
 		</div>
 	</div>
@@ -94,27 +94,40 @@
 				$("#hidStatus").val("-");
 			}
 
-			var table = $('#result').DataTable( {
-	            "aaSorting": [0, 'desc'],
-	            "paging":   true,
-	            "ordering": true,
-	            "info":     true,
-	            "searching" : true,
-	            "bFilter" : true,
-	            "columnDefs": [
-	                { "orderable": false, "targets": [] }
-	            ],
-	            "pagingType": "simple_numbers",
-	            "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-	            "lengthChange": true ,
-	            "pageLength" : 10 ,
-	            "language": {
-	                "paginate": {
-	                    "next": ">",
-	                    "previous" : "<"
-	                }
-            	}
-        	});
+			var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'roomtype']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    					"dataSrc": "data"
+                }
+            });
+
+            $('.goSearch').click(function () {
+                table.draw();
+            });
+
+            $('#search-form').on('submit', function (event) {
+                event.preventDefault();
+                table.draw();
+            });
 
 			$('body').on('click','.deleteRoomType',function(event){
 

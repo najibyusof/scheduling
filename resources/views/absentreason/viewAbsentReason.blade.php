@@ -38,32 +38,7 @@
         				<th>&nbsp;</th>
         			  </tr>
         			</thead>
-        			<tbody>
-        			@foreach($absentreasons as $absentreason)
-        				<tr>
-        					<td>{{ $absentreason->absent_reason_name }}</td>
-					    	<td>{{ $absentreason->absent_reason_description }}</td>
-        					<td>
-        						<input type="checkbox" id="active_status" data-key="{{ encrypt($absentreason->id) }}" name="active_status" {{ $absentreason->isActive=="Y"? 'checked':'' }} style="cursor:pointer"> Active
-        					</td>
-        					<td align="right">
-        						<a href="{{ route('absentreason.edit',encrypt($absentreason->id)) }}" class="btn btn-default btn-fill">
-        							<span class="btn-label">
-        								<i class="ti-pencil"></i>
-        								Edit                            
-        							</span>
-        						</a>
-        						<button class="btn btn-danger btn-fill deleteAbsentReason" data-id="{{ encrypt($absentreason->id) }}" type="button">
-        							<span class="btn-label">
-        								<i class="ti-trash"></i>
-        								Delete
-        							</span>
-        						</button>
-        					</td>
-
-        				</tr>
-        			@endforeach
-        			</tbody>
+        			
         		</table>
             </div>
 		</div>
@@ -84,28 +59,33 @@
 				$("#hidStatus").val("-");
 			}
 
-			var table = $('#result').DataTable( {
-	            "aaSorting": [0, 'desc'],
-	            "paging":   true,
-	            "ordering": true,
-	            "info":     true,
-	            "searching" : true,
-	            "columnDefs": [
-	                { "orderable": false, "targets": [3] }
-	            ],
-	            "pagingType": "simple_numbers",
-	            "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-	            "lengthChange": true ,
-	            "pageLength" : 10 ,
-	            "language": {
-	                "paginate": {
-	                    "next": ">",
-	                    "previous" : "<"
-	                }
-            	}
-        	});
+			var table = $('#result').DataTable({
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'absentreason']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
+                }
+            });
 
-			$('.deleteAbsentReason').click(function(event){
+			$('body').on('click', '.deleteAbsentReason', function(event){
 
 				event.preventDefault();
 

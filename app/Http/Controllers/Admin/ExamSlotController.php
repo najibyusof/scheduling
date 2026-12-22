@@ -18,8 +18,7 @@ class ExamSlotController extends Controller
      */
     public function index()
     {
-        $timeslots = ExamTimeSlot::all();
-        return view('examslot.viewexamslot',compact('timeslots'));
+        return view('examslot.viewexamslot');
     }
 
     /**

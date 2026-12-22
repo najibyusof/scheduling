@@ -72,7 +72,7 @@
                                         @endphp
                                         <li class="{{ $modelActive ? 'active' : '' }}">
                                             <a href="{{ route($model->route) }}">
-                                                <i class="fa {{ $model->icon }}"></i>{{ $model->sub_components_name }}
+                                                <i class="fa {{ $model->icon }}"></i><span>{{ $model->sub_components_name }}</span>
                                             </a>
                                         </li>
                                     @endif
@@ -82,6 +82,14 @@
                     </li>
                 @endif
             @endforeach
+            @if(Auth::user()->rolesession && (int) Auth::user()->rolesession->id === 1)
+                <li class="header">Administration</li>
+                <li class="{{ Request::routeIs('configuration.*') ? 'active' : '' }}">
+                    <a href="{{ route('configuration.view') }}" title="Configuration">
+                        <i class="fa fa-cog"></i> <span>Configuration</span>
+                    </a>
+                </li>
+            @endif
         </ul>
 
         <div class="sidebar-workspace-card">

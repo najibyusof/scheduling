@@ -1,0 +1,2 @@
+backup_file=storage/backups/timetable_details_slot21_backup_20261221_175743.json
+backup_rows=260

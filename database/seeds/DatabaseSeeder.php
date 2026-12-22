@@ -5,7 +5,7 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Run the database seeds.
      *
      * @return void
      */
@@ -18,6 +18,8 @@ class DatabaseSeeder extends Seeder
         $this->call(UsersTableSeeder::class);
         $this->call(CalendarDayTableSeeder::class);
         $this->call(StudyModeTableSeeder::class);
+        $this->call(EventOwnerTableSeeder::class);
+        $this->call(ActivityTypeTableSeeder::class);
         $this->call(ValidationTypeTableSeeder::class);
         $this->call(SemesterTableSeeder::class);
         $this->call(PaternTableSeeder::class);
@@ -26,32 +28,51 @@ class DatabaseSeeder extends Seeder
         $this->call(SuitabilityTableSeeder::class);
         $this->call(StatusTableSeeder::class);
         $this->call(FacultyTableSeeder::class);
+        $this->call(ZoneTableSeeder::class);
         $this->call(BuildingTableSeeder::class);
+        $this->call(ZoneBuildingTableSeeder::class);
         $this->call(LevelTableSeeder::class);
         $this->call(AcademicSessionGroupTableSeeder::class);
         $this->call(ProgramTableSeeder::class);
         $this->call(YearTableSeeder::class);
         $this->call(StudentGroupStatusTableSeeder::class);
         $this->call(EducatorTableSeeder::class);
-        $this->call(GroupTableSeeder::class);
         $this->call(LecturerTrackPresettingTableSeeder::class);
+        $this->call(LecturerTrackTableSeeder::class);
 
-        // Optional
-        // $this->call(RoomTableSeeder::class);
-        // $this->call(RoomSuitabilityTableSeeder::class);
-        // $this->call(SubjectTableSeeder::class);
-        // $this->call(SubjectLecturerSeeder::class);
-        // $this->call(StudyPlansTableSeeder::class);
-        // $this->call(TeachingLearningTableSeeder::class);
+        $this->call(RoomTypeTableSeeder::class);
+        $this->call(RoomTableSeeder::class);
+        $this->call(CombineRoomTableSeeder::class);
+        $this->call(RoomSuitabilityTableSeeder::class);
+        $this->call(TeachingLearningTableSeeder::class);
+        $this->call(SubjectTableSeeder::class);
+        $this->call(StudyPlansTableSeeder::class);
         $this->call(LectureConfigTableSeeder::class);
-        // $this->call(LectureConfigActivityTableSeeder::class);
-        // $this->call(TimeslotTableSeeder::class);
-        // $this->call(TimeslotRecessTableSeeder::class);
-        // $this->call(TimeslotWeekendTableSeeder::class);
-        // $this->call(ExamPaperSeeder::class);
-        // $this->call(AcademicSessionTableSeeder::class);
-        // $this->call(ClassTableSeeder::class);
-        // $this->call(GroupTableSeeder::class);
-
+        $this->call(LectureConfigActivityTableSeeder::class);
+        $this->call(LecturerSubjectTableSeeder::class);
+        $this->call(TimeslotTableSeeder::class);
+        $this->call(TimeslotRecessTableSeeder::class);
+        $this->call(TimeslotWeekendTableSeeder::class);
+        $this->call(SlotsTableSeeder::class);
+        $this->call(ExamPaperSeeder::class);
+        $this->call(AcademicSessionTableSeeder::class);
+        $this->call(AcademicCalendarTableSeeder::class);
+        $this->call(AbsentReasonTableSeeder::class);
+        $this->call(ApprovalRoleTableSeeder::class);
+        $this->call(ConstraintTypeTableSeeder::class);
+        $this->call(ConstraintTableSeeder::class);
+        $this->call(DomainTableSeeder::class);
+        $this->call(EducatorDirectoryTableSeeder::class);
+        $this->call(ExamTimeSlotTableSeeder::class);
+        $this->call(CalendarHolidayTableSeeder::class);
+        $this->call(BatchTableSeeder::class);
+        $this->call(LecturerWeekTableSeeder::class);
+        $this->call(ClassTableSeeder::class);
+        $this->call(GroupTableSeeder::class);
+        $this->call(ClassConstraintTableSeeder::class);
+        $this->call(ClassLecturerSeeder::class);
+        $this->call(ClassStudentGroupSeeder::class);
+        $this->call(ClassRoomSuitabilitySeeder::class);
+        $this->call(LecturerBlockSlotSeeder::class);
     }
 }

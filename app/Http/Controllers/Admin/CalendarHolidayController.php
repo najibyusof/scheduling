@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Auth;
 use Carbon\Carbon;
+use Illuminate\Validation\ValidationException;
 use PDF;
 use App\Model\Year;
 use App\Models;
@@ -69,7 +70,7 @@ class CalendarHolidayController extends Controller
             'holidayid'=> 'required',
             'holidayyear'=>'required',
             'startdate'=>'required|date_format:"d/m/Y"',
-            'enddate'=>'required|date_format:"d/m/Y"|after_or_equal:startdate',
+            'enddate'=>'required|date_format:"d/m/Y"',
             'stateid'=>'required',
         ];
 
@@ -85,6 +86,14 @@ class CalendarHolidayController extends Controller
         ];
 
         $this->validate($request, $validationRule, $validationMessage);
+
+        $startDate = Carbon::createFromFormat('d/m/Y', $request->startdate)->startOfDay();
+        $endDate = Carbon::createFromFormat('d/m/Y', $request->enddate)->startOfDay();
+        if ($endDate->lt($startDate)) {
+            throw ValidationException::withMessages([
+                'enddate' => 'End date cannot be less than start date.',
+            ]);
+        }
 
         $checker = CalendarHoliday::when($request->holidayid, function ($query) use ($request){
             return $query->where('holiday_id',$request->holidayid);
@@ -105,8 +114,8 @@ class CalendarHolidayController extends Controller
             $calholiday = new CalendarHoliday;
             $calholiday->calendar_holiday_id = generateId('CH','calendar_holiday','calendar_holiday_id');
             $calholiday->holiday_year_id = $request->holidayyear;
-            $calholiday->holiday_start_date = Carbon::createFromFormat('d/m/Y', $request->startdate);
-            $calholiday->holiday_end_date = Carbon::createFromFormat('d/m/Y', $request->enddate);
+            $calholiday->holiday_start_date = $startDate;
+            $calholiday->holiday_end_date = $endDate;
             $calholiday->holiday_id = $request->holidayid;
             $calstate = $request->stateid;
             $calholiday->save();
@@ -144,7 +153,7 @@ class CalendarHolidayController extends Controller
             'holidayid'=> 'required',
             'holidayyear'=>'required',
             'startdate'=>'required|date_format:"d/m/Y"',
-            'enddate'=>'required|date_format:"d/m/Y"|after_or_equal:startdate',
+            'enddate'=>'required|date_format:"d/m/Y"',
             'stateid'=>'required',
         ];
 
@@ -161,12 +170,20 @@ class CalendarHolidayController extends Controller
 
         $this->validate($request, $validationRule, $validationMessage);
 
+        $startDate = Carbon::createFromFormat('d/m/Y', $request->startdate)->startOfDay();
+        $endDate = Carbon::createFromFormat('d/m/Y', $request->enddate)->startOfDay();
+        if ($endDate->lt($startDate)) {
+            throw ValidationException::withMessages([
+                'enddate' => 'End date cannot be less than start date.',
+            ]);
+        }
+
         $calholiday = CalendarHoliday::find(decrypt($id));
 
         $calholiday->holiday_id = $request->holidayid;
         $calholiday->holiday_year_id = $request->holidayyear;
-        $calholiday->holiday_start_date= Carbon::createFromFormat('d/m/Y', $request->startdate);
-        $calholiday->holiday_end_date = Carbon::createFromFormat('d/m/Y', $request->enddate);
+        $calholiday->holiday_start_date= $startDate;
+        $calholiday->holiday_end_date = $endDate;
         $calstate= $request->stateid;
         $calholiday->save();
         $calholidaystate= CalendarHolidayState::where('calendar_holiday_id','=',decrypt($id));

@@ -1,16 +1,26 @@
 @extends('layouts.master')
 @section('contentHeader')
-    <h1>
-        <span><p class="fa fa-chevron-circle-right"></p>&nbsp; Edit Time Slot</span>
-    </h1>
+@include('partials.hopePageBanner', [
+    'icon' => 'fa fa-clock-o',
+    'title' => 'View Time Slot',
+    'subtitle' => 'View the time slot details, recess hours and generated slots.',
+    'chips' => ['Timetable Management' => 'fa fa-calendar-o'],
+])
 @endsection
 @section('content')
 <div class="row">
-    <div class="col-md-12">
-        <div class="box box-primary">
+    <div class="col-md-12 hope-preset-page">
+        <div class="box box-primary hope-preset-card">
+            <div class="box-header hope-card-head">
+                <div>
+                    <h3 class="box-title"><i class="fa fa-clock-o"></i> Time slot details</h3>
+                    <p class="hope-card-subtitle">View the selected time slot information.</p>
+                </div>
+                <span class="hope-preset-badge"><i class="fa fa-eye"></i> View time slot</span>
+            </div>
         <form role="form" id="editTimeSlotForm">
             @csrf
-            <div class="box-body">
+            <div class="box-body hope-preset-body">
                 <div class="row">
                     <div class="col-sm-6 form-group">
                         <label>Timeslot Name</label><span class="text-red">*</span>
@@ -81,12 +91,12 @@
             </div>
         </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-clock-o" style="margin-right: 10px; margin-left: 10px;"></i>Recess Hour
-        </h4>
+        <div class="hope-preset-section-head">
+            <div><h4><i class="fa fa-clock-o"></i> Recess Hour</h4><p>Recess hours for this time slot.</p></div>
+        </div>
         
-        <div class="box box-success">
-            <div class="box-body">
+        <div class="box box-success hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="col-md-12">
                     <table width="100%" cellpadding="10" cellspacing="50" id="tblRecess">
                         <tr>
@@ -115,12 +125,12 @@
             </div>        
         </div>
 
-        <h4 style="margin-bottom: 15px;">
-            <i class="fa fa-clock-o" style="margin-right: 10px; margin-left: 10px;"></i>Slot Generated
-        </h4>
+        <div class="hope-preset-section-head">
+            <div><h4><i class="fa fa-clock-o"></i> Slot Generated</h4><p>Generated start and end times for this time slot.</p></div>
+        </div>
 
-        <div class="box box-success">
-            <div class="box-body">
+        <div class="box box-success hope-preset-card">
+            <div class="box-body hope-preset-body">
                 <div class="col-md-12">
                     <table class="table table-striped">
                         <thead>
@@ -144,8 +154,8 @@
 
         <div class="row">
             <div class="col-md-12 form-group">
-                <div class="pull-right">
-                    <a href="{{ route('timeslot.view') }}" class="btn btn-default btn-lg fa fa-sign-out"><font style="font-family: arial">&nbsp; Back</font></a>
+                <div class="hope-preset-form-footer">
+                    <a href="{{ route('timeslot.view') }}" class="btn btn-default btn-lg fa fa-sign-out"> Back</a>
                 </div>
             </div>
         </div>

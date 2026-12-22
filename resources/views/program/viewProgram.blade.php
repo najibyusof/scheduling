@@ -34,9 +34,11 @@
                         <!-- <a href="{{ route('program.create') }}" class="btn btn-primary pull-right btn-edt-add">
 	                    	<span><i class="fa fa-plus" style="margin-right: 5px;"></i>Add</span>
                         </a> -->
+                        @if(integrationEnabled('integration_data_sync_enabled'))
                         <a href="#" onclick="syncData()" class="btn btn-primary pull-right btn-sync" style="margin-right:3px">
 	                    	<span><i class="fa fa-download" style="margin-right: 5px;"></i>Synchronize Data</span>
                         </a>
+                        @endif
                         @endif
                         <button type="button" class="btn btn-default" data-toggle="collapse" data-target="#presetFilters" aria-controls="presetFilters" aria-expanded="false"><i class="fa fa-sliders"></i> Filters</button>
                 	</div>
@@ -93,7 +95,7 @@
                 </div>
                 <div id="searchBox" class="box-body hope-preset-body">
                         <div class="hope-preset-table-wrap">
-                            <table id="result" class="table table-striped table-hover hope-preset-table"></table>
+                            <table id="result" class="table table-striped table-hover hope-preset-table hope-preset-table-compact"></table>
                         </div>
                     </div>
 		</div>
@@ -189,7 +191,7 @@
                     {   "data": "program_code", "title":"Program Code" },
                     {   "data": "program_name", "title":"Program Name" },
                     {   "data": "program_description", "title":"Program Description" },
-                    {   "data": "isActive", "title":"Program Status",
+                    {   "data": "isActive", "title":"Status",
                         "render":  function ( data, type, row, meta ) {
                             var status = 'checked';
                             if (data=='N'){
@@ -206,10 +208,14 @@
                         "data": "id", "title": "Action", "orderable": false,
                         "render": function ( data, type, row, meta ) {
                             $row = '';
+                            if(row["update_permission"] == true || row["delete_permission"] == true)
+                                $row += '<div class="hope-row-actions">';
                             if(row["update_permission"] == true)
-                                $row += '<div class="hope-row-actions"><button type="button" class="btn btn-default btn-sm editProgram" data-id="' + row["encrypt_id"] + '"><i class="fa fa-pencil"></i> Edit</button></div>';
-                            // if(row["delete_permission"] == true)
-                            //     $row += '<button type="button" class="btn btn-danger btn-sm deleteProgram"  data-id="'+ row["encrypt_id"] + '">&nbsp; Delete</button>' + "&nbsp";
+                                $row += '<button type="button" class="btn btn-default btn-sm editProgram" data-id="' + row["encrypt_id"] + '"><i class="fa fa-pencil"></i> Edit</button>';
+                            if(row["delete_permission"] == true)
+                                $row += '<button type="button" class="btn btn-danger btn-sm deleteProgram"  data-id="'+ row["encrypt_id"] + '"><i class="fa fa-trash"></i> Delete</button>';
+                            if(row["update_permission"] == true || row["delete_permission"] == true)
+                                $row += '</div>';
                             return $row;
                         }, "width": "100px",
                     }
@@ -252,13 +258,14 @@
 							success: function(response) {
 								window.location.href = '{{ route('program.view') }}';
 							},
-							error: function(response) {
-								toastr.error(errors.message, 'Failure!');
+							error: function(jqXhr, json, errorThrown) {
+								var errors = jqXhr.responseJSON;
+								toastr.error((errors && errors.message) ? errors.message : 'Data not deleted.', 'Failure!');
 							}
 						});
 				    }
 				}).catch(function(){
-			        toastr.error('Data not deleted', 'Canceled!');
+			        toastr.error('Data not deleted.', 'Canceled!');
 			    })
 	 		});
 

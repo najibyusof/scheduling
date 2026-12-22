@@ -32,12 +32,9 @@ class RoleController extends Controller
             $formData['rolename'] = $request->rolename;
             $formData['roledescription'] = $request->roledescription;
             $formData['status'] = $request->status;
-            $userCounts = RbacAccess::userCounts($roles->pluck('id')->all());
-
-            return view('role.systemrole',compact('roles','model','formData','userCounts'));
+            return view('role.systemrole',compact('roles','model','formData'));
         }
-        $userCounts = RbacAccess::userCounts($roles->pluck('id')->all());
-		return view('role.systemrole',compact('roles','model','userCounts'));
+		return view('role.systemrole',compact('roles','model'));
     }
 
     public function compare(Request $request)

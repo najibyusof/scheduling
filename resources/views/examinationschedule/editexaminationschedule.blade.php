@@ -5,6 +5,22 @@
     </h1>
 @endsection
 @section('content')
+@php
+    $formatPreferRoom = function ($value) use ($roomNames) {
+        if ($value === null || trim((string) $value) === '') {
+            return '';
+        }
+        $names = array();
+        foreach (explode(',', (string) $value) as $roomId) {
+            $roomId = trim($roomId);
+            if ($roomId === '') {
+                continue;
+            }
+            $names[] = $roomNames[$roomId] ?? $roomId;
+        }
+        return implode(', ', $names);
+    };
+@endphp
 <div class="row">
     <div class="col-md-12">
         <div class="box box-primary">            
@@ -47,11 +63,11 @@
                     </div>
                     <div class="col-sm-6 form-group">
                         <label>Start Date</label><span class="text-red">*</span>
-                        <input class="form-control datepicker" type="text" name="start_date" value="{{$exam->start_date->format('d/m/Y')}}" required readonly />
+                        <input class="form-control datepicker" type="text" id="start_date" name="start_date" value="{{$exam->start_date->format('d/m/Y')}}" placeholder="dd/mm/yyyy" autocomplete="off" required />
                     </div>
                     <div class="col-sm-6 form-group">
                         <label>End Date</label><span class="text-red">*</span>
-                        <input class="form-control datepicker" type="text" name="end_date" value="{{$exam->end_date->format('d/m/Y')}}" required readonly />
+                        <input class="form-control datepicker" type="text" id="end_date" name="end_date" value="{{$exam->end_date->format('d/m/Y')}}" placeholder="dd/mm/yyyy" autocomplete="off" required />
                     </div>
                     <div class="col-sm-6 form-group">
                         <label>Campus</label><span class="text-red">*</span>
@@ -129,7 +145,7 @@
                                         </select>
                                     </td>
                                     <td class="text-center">
-                                        <input class="form-control datepickerConstraint" type="text" data-id="{{ $examcourse->examination_course_id }}" value="{{$examcourse->prefer_date==null? '':$examcourse->prefer_date->format('d/m/Y')}}"  {{$examcourse->status==0? '':'disabled'}} />
+                                        <input class="form-control datepickerConstraint" type="text" data-id="{{ $examcourse->examination_course_id }}" value="{{$examcourse->prefer_date==null? '':\Carbon\Carbon::parse($examcourse->prefer_date)->format('d/m/Y')}}"  {{$examcourse->status==0? '':'disabled'}} />
                                     </td>
                                     <td class="text-center">
                                         <select id="priority" name="priority" class="form-control input-sm sPriority" data-id="{{ $examcourse->examination_course_id }}" {{$examcourse->status==1? 'disabled':''}}>
@@ -143,7 +159,7 @@
                                         @if ($examcourse->status==0)
                                             -
                                         @else
-                                            {{$examcourse->prefer_room}}
+                                            {{ $formatPreferRoom($examcourse->prefer_room) }}
                                         @endif
                                     </td>
                                     <td class="text-center">
@@ -230,11 +246,143 @@
     <script type="text/javascript">
         var slots = {!! json_encode($slots->toArray(), JSON_HEX_TAG) !!};
         var arrCourse = {!! json_encode($examcourses->toArray(), JSON_HEX_TAG) !!};
+        var roomNames = {!! json_encode($roomNames, JSON_HEX_TAG) !!};
 
-        //$('.datepicker').datepicker({
-        //  autoclose: true,
-        //  format: 'dd/mm/yyyy'
-        //});
+        function formatPreferRoom(value) {
+            if (value === null || value === undefined) {
+                return '';
+            }
+            return String(value).split(',').map(function (roomId) {
+                return roomId.trim();
+            }).filter(function (roomId) {
+                return roomId !== '';
+            }).map(function (roomId) {
+                return roomNames[roomId] !== undefined ? roomNames[roomId] : roomId;
+            }).join(', ');
+        }
+
+        var academicRange = { start: null, end: null };
+        var dateWarningOpen = false;
+
+        function parseDateValue(pDate){
+            if (pDate === null || pDate === undefined || pDate === '') {
+                return null;
+            }
+            var value = String(pDate);
+            var dmy = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            if (dmy) {
+                return new Date(parseInt(dmy[3], 10), parseInt(dmy[2], 10) - 1, parseInt(dmy[1], 10));
+            }
+            var ymd = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (ymd) {
+                return new Date(parseInt(ymd[1], 10), parseInt(ymd[2], 10) - 1, parseInt(ymd[3], 10));
+            }
+            var parsed = new Date(value);
+            return isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+        }
+
+        function formatDisplayDate(pDate){
+            if (!pDate) {
+                return '';
+            }
+            var day = ('0' + pDate.getDate()).slice(-2);
+            var month = ('0' + (pDate.getMonth() + 1)).slice(-2);
+            return day + '/' + month + '/' + pDate.getFullYear();
+        }
+
+        function setAcademicRange(pStart, pEnd){
+            academicRange.start = parseDateValue(pStart);
+            academicRange.end = parseDateValue(pEnd);
+        }
+
+        function isWithinAcademicSession(pDate){
+            var selected = parseDateValue(pDate);
+            if (!selected || !academicRange.start || !academicRange.end) {
+                return false;
+            }
+            return selected.getTime() >= academicRange.start.getTime() && selected.getTime() <= academicRange.end.getTime();
+        }
+
+        var dateOrderOpen = false;
+
+        function isEndBeforeStart(){
+            var start = parseDateValue($('#start_date').val());
+            var end = parseDateValue($('#end_date').val());
+            return !!(start && end && end.getTime() < start.getTime());
+        }
+
+        function validateDateOrder(input){
+            if (dateOrderOpen || !isEndBeforeStart()) {
+                return false;
+            }
+            dateOrderOpen = true;
+            $('#end_date').val('');
+            swal({
+                title: 'Invalid date range',
+                text: 'End date cannot be less than start date. Please choose a new end date.',
+                type: 'error',
+                confirmButtonText: 'OK'
+            }).then(function(){
+                dateOrderOpen = false;
+                $('#end_date').datepicker('show');
+            }).catch(function(){
+                dateOrderOpen = false;
+                $('#end_date').datepicker('show');
+            });
+            return true;
+        }
+
+        function warnIfWithinAcademicSession(input){
+            var $input = $(input);
+            if (dateWarningOpen || !isWithinAcademicSession($input.val())) {
+                return;
+            }
+            dateWarningOpen = true;
+            var rangeText = formatDisplayDate(academicRange.start) + ' - ' + formatDisplayDate(academicRange.end);
+            swal({
+                title: 'Date within academic session',
+                text: 'The date selected is within the academic session (' + rangeText + '). Do you want to proceed with the selected date?',
+                type: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Proceed with selected date',
+                cancelButtonText: 'Cancel and choose new date'
+            }).then(function(result){
+                dateWarningOpen = false;
+                if (result.value == true) {
+                    return;
+                }
+                $input.val('');
+                $input.datepicker('show');
+                toastr.info('Choose a new date.', 'Canceled!');
+            }).catch(function(){
+                dateWarningOpen = false;
+                $input.val('');
+                $input.datepicker('show');
+                toastr.info('Choose a new date.', 'Canceled!');
+            });
+        }
+
+        $('#start_date, #end_date').datepicker({
+            autoclose: true,
+            format: 'dd/mm/yyyy',
+            todayHighlight: true
+        });
+
+        $('#start_date, #end_date').on('changeDate', function(){
+            if (validateDateOrder(this)) {
+                return;
+            }
+            warnIfWithinAcademicSession(this);
+        });
+
+        $(document).on('change', '#start_date, #end_date', function(){
+            if (validateDateOrder(this)) {
+                return;
+            }
+            warnIfWithinAcademicSession(this);
+        });
 
         $('.datepickerConstraint').datepicker({
           autoclose: true,
@@ -278,6 +426,10 @@
 
         $('.editExamTimetable').click(function(event){
             event.preventDefault();
+            if (isEndBeforeStart()) {
+                toastr.error('End date cannot be less than start date.', 'Failure!');
+                return;
+            }
             var fd = new FormData($("#editExamTimetableForm")[0]);
             $("input:checkbox[name=lstSubject]").each(function(){
                 if($(this).prop('checked')){
@@ -452,9 +604,13 @@
 
         $('body').on('click','#submitMdl',function () {
             var rooms = '';
-            $("input:checkbox[name=lstRoom]").each(function(){
+            $("#addMdl input:checkbox[name=lstRoom]").each(function(){
                 if($(this).prop('checked')){
-                    rooms = $(this).val();
+                    if (rooms == '') {
+                        rooms = $(this).val();
+                    } else {
+                        rooms += ',' + $(this).val();
+                    }
                 }
             });
             
@@ -687,10 +843,11 @@
                 if (data[i].status==0) {
                     op += '<td class="text-center">-</td>';
                 } else {
-                    if (data[i].prefer_room==null){
+                    var venue = formatPreferRoom(data[i].prefer_room);
+                    if (venue === ''){
                         op += '<td class="text-center">&nbsp;</td>';
                     } else {
-                        op += '<td class="text-center">' + data[i].prefer_room + '</td>';
+                        op += '<td class="text-center">' + $('<div>').text(venue).html() + '</td>';
                     }
                 }
                 if (data[i].status==0) {
@@ -761,22 +918,34 @@
         }
 
         function properDateDisplay(pDate){
-            if (pDate==null) {
+            if (pDate==null || pDate==='') {
                 return "";
             }
-            var arr = pDate.split('-');
-            return arr[2] + '/' + arr[1] + '/' + arr[0];
+
+            var value = String(pDate);
+            var plain = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (plain) {
+                return plain[3] + '/' + plain[2] + '/' + plain[1];
+            }
+
+            var parsed = new Date(value);
+            if (!isNaN(parsed.getTime())) {
+                var day = ('0' + parsed.getDate()).slice(-2);
+                var month = ('0' + (parsed.getMonth() + 1)).slice(-2);
+                return day + '/' + month + '/' + parsed.getFullYear();
+            }
+
+            var leading = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (leading) {
+                return leading[3] + '/' + leading[2] + '/' + leading[1];
+            }
+
+            return value;
         }
 
         function properDateDisplay2(pDate){
-                if (pDate==null) {
-                    return "";
-                }
-
-                var arr = pDate.split(' ');
-                var arr1 = arr[0].split('-');
-                return arr1[2] + '/' + arr1[1] + '/' + arr1[0];
-            }
+            return properDateDisplay(pDate);
+        }
 
         $(document).on('change','#program', function(){
             changeProgram($(this).val());
@@ -796,11 +965,16 @@
                         var sel = '';
                         for (var i=0; i<data.length; i++){
                             if (data[i].academic_calendar_activity_id==activityID) {sel='selected';} else {sel='';}
-                            op += '<option value="' + data[i].academic_calendar_activity_id + '" ' + sel +'>' + data[i].academic_calendar_activity_name + ' [' + properDateDisplay2(data[i].start_date) + ' - ' + properDateDisplay2(data[i].end_date) + ']</option>';
+                            op += '<option value="' + data[i].academic_calendar_activity_id + '" ' + sel + ' data-start="' + data[i].start_date + '" data-end="' + data[i].end_date + '">' + data[i].academic_calendar_activity_name + ' [' + properDateDisplay2(data[i].start_date) + ' - ' + properDateDisplay2(data[i].end_date) + ']</option>';
                         }
 
                         $('#academic').html('');
                         $('#academic').append(op);
+
+                        if (activityID) {
+                            var $selected = $('#academic option:selected');
+                            setAcademicRange($selected.attr('data-start'), $selected.attr('data-end'));
+                        }
                     },
                     error : function(jqXhr, json, errorThrown){
                         var errors = jqXhr.responseJSON;
@@ -835,6 +1009,7 @@
                 data : {'id':id},
                     success : function(data){
                         console.log(data);
+                        setAcademicRange(data.start_date, data.end_date);
                         $('#start_date').val(properDateDisplay2(data.start_date));
                         $('#end_date').val(properDateDisplay2(data.end_date));
                     },

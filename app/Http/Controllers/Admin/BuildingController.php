@@ -20,11 +20,8 @@ class BuildingController extends Controller
      */
     public function index()
     {
-        $buildings = Building::whereHas('campus',function ($query) {
-                $query->where('id',Auth::user()->campussession->id);
-            })->get();
         $model = Models::where('sub_components','building')->first();
-        return view('building.viewBuilding', compact('buildings','model'));
+        return view('building.viewBuilding', compact('model'));
     }
 
     /**

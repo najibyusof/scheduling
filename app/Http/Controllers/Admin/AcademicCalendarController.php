@@ -21,16 +21,14 @@ class AcademicCalendarController extends Controller
     public function view()
     {
         $academicCalendars = AcademicCalendar::all();
-        $years = Year::all();
         $model = Models::where('sub_components','academiccalendar')->first();
-    	return view('academiccalendar.view_academic_calendar',compact('academicCalendars','years','model'));
+    	return view('academiccalendar.view_academic_calendar',compact('academicCalendars','model'));
     }
 
     public function search(Request $request)
     {
         $academicCalendars = AcademicCalendar::all();
-        $years = Year::all();
-        return view('academiccalendar.view_academic_calendar',compact('academicCalendars','years'));
+        return view('academiccalendar.view_academic_calendar',compact('academicCalendars'));
     }
 
     public function create()
@@ -210,6 +208,12 @@ class AcademicCalendarController extends Controller
 
     public function UpdateAcademicCalendarSlim()
     {
+        if (!integrationEnabled('integration_slim_enabled')){
+            return response()->json([
+                'success' => false,
+                'message' => 'SLIM API integration is disabled.'
+            ], 422);
+        }
         $client = new Client(['base_uri' => env('SLIM_API_URL')]);
             $form = [
                 'username' => env('SLIM_API_USER'),
@@ -269,12 +273,7 @@ class AcademicCalendarController extends Controller
             $total = AcademicCalendarBatch::count();
             $filtered = $data->count();
 
-            $data = $data->when($request->input('length'), function ($query) use ($request) {
-                return $query->limit($request->get('length'));
-            })->
-            when($request->input('start'), function ($query) use ($request) {
-                return $query->offset($request->get('start'));
-            })->get();
+            $data = $data->limit($this->datatableLength($request))->offset($this->datatableStart($request))->get();
 
             return response()->json([
                 'data' => $data ,

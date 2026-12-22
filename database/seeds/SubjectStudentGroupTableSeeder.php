@@ -12,7 +12,29 @@ class SubjectStudentGroupTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('subject_student_groups')->insert([
+        $lecturerNames = DB::table('users')
+            ->where('role_id', 5)
+            ->orderBy('users_id')
+            ->limit(30)
+            ->pluck('name')
+            ->values();
+        $now = Carbon::now()->format('Y-m-d H:i:s');
+        $educators = [];
+
+        for ($i = 1; $i <= 30; $i++) {
+            $educators[] = [
+                'id' => $i,
+                'educator_name' => substr($lecturerNames[$i - 1] ?? ('Educator '.$i), 0, 50),
+                'educator_description' => 'Seeded educator for subject student group '.$i,
+                'isActive' => 'Y',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        DB::table('educator')->insertOrIgnore($educators);
+
+        $rows = [
         	[
 	        	'id'=>1,
                 'subject_id'=>1,
@@ -23,8 +45,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>2,
@@ -36,8 +58,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>3,
@@ -49,8 +71,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>4,
@@ -62,8 +84,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>5,
@@ -75,8 +97,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>6,
@@ -88,8 +110,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>7,
@@ -101,8 +123,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>8,
@@ -114,8 +136,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>9,
@@ -127,8 +149,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>10,
@@ -140,8 +162,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>3,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>11,
@@ -153,8 +175,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>3,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>12,
@@ -166,8 +188,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>3,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>13,
@@ -179,8 +201,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>3,
 	        	'frequency'=>1,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>14,
@@ -192,8 +214,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>4,
 	        	'frequency'=>1,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>15,
@@ -205,8 +227,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>3,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>16,
@@ -218,8 +240,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>3,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>17,
@@ -231,8 +253,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>3,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>18,
@@ -244,8 +266,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>2,
 	        	'frequency'=>3,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>19,
@@ -257,8 +279,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>3,
 	        	'frequency'=>3,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>20,
@@ -270,8 +292,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>8,
 	        	'frequency'=>3,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>21,
@@ -283,8 +305,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>8,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>22,
@@ -296,8 +318,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>8,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>23,
@@ -309,8 +331,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>8,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>24,
@@ -322,8 +344,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>8,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>25,
@@ -335,8 +357,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>8,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>26,
@@ -348,8 +370,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>8,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>27,
@@ -361,8 +383,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>8,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>28,
@@ -374,8 +396,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>8,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>29,
@@ -387,8 +409,8 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>8,
 	        	'frequency'=>2,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	],
         	[
 	        	'id'=>30,
@@ -400,9 +422,13 @@ class SubjectStudentGroupTableSeeder extends Seeder
 	        	'teaching_learning_id'=>8,
 	        	'frequency'=>3,
 	        	'isActive'=>'Y',
-	        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+	        	'created_at' => $now,
+                'updated_at' => $now,
         	]
-        ]);
+        ];
+
+        foreach ($rows as $row) {
+            DB::table('subject_student_groups')->updateOrInsert(['id' => $row['id']], $row);
+        }
     }
 }

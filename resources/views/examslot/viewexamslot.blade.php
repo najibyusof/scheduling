@@ -43,27 +43,8 @@
               <th class="text-right">Action</th>
             </tr>
           </thead>
-          <tbody>
-            @foreach ($timeslots as $timeslot)
-            <tr>
-            	<td>{{$timeslot->name}}</td>
-            	<td>{{$timeslot->description}}</td>
-            	<td class="text-center">{{$timeslot->slot_count}}</td>
-            	<td align="right">
-                <a href="{{ route('examslot.edit',encrypt($timeslot->id)) }}" class="btn btn-default">
-                      <span class="btn-label">
-                    <i class="ti-pencil"></i>
-                  </span>Edit
-                </a>
-                <button class="btn btn-danger deleteExamTimeSlot" data-id="{{ encrypt($timeslot->id) }}" type="button">
-                      <span class="btn-label">
-                    <i class="ti-trash"></i>
-                  </span>Delete
-                </button> 
-              </td>
-            </tr>
-            @endforeach
-          </tbody>
+          
+        </table>
   	  </div>
     </div>
   </div>
@@ -81,27 +62,32 @@
 		$(document).ready(function() {
 
 			var table = $('#result').DataTable({
-        "aaSorting": [0, 'desc'],
-        "paging":   true,
-        "ordering": true,
-        "info":     true,
-        "searching" : true,
-        "columnDefs": [
-            { "orderable": false, "targets": [3] }
-        ],
-        "pagingType": "simple_numbers",
-        "lengthMenu": [ 10, 25, 50, 75, 100 ] ,
-        "lengthChange": true ,
-        "pageLength" : 10 ,
-        "language": {
-            "paginate": {
-                "next": ">",
-                "previous" : "<"
-            }
-        }
-    	});
+                "serverSide": true,
+                "processing": true,
+                "serverMethod": "post",
+                "responsive": true,
+                "ordering": true,
+                "paging": true,
+                "info": true,
+                "searching": true,
+                "pageLength": 10,
+                "pagingType": "full_numbers",
+                "lengthMenu": [ 10, 25, 50, 75, 100 ],
+                "columnDefs": [{ "orderable": false, "targets": -1 }],
+                "ajax": {
+                    "url": "{{ route('datatable.data', ['module' => 'examslot']) }}",
+                    "data": function (d) {
+                        var $scope = $('#search-form').length ? $('#search-form') : $('form').first();
+                        $scope.find('input[name],select[name],textarea[name]').each(function () {
+                            var name = $(this).attr('name') || this.id;
+                            if (name && name !== '_token') { d[name] = $(this).val(); }
+                        });
+                    },
+                    "dataSrc": "data"
+                }
+            });
 
-      $('.deleteExamTimeSlot').click(function(event){
+      $('body').on('click', '.deleteExamTimeSlot', function(event){
         event.preventDefault();
         var id = $(this).data("id");
         swal({

@@ -10,6 +10,7 @@ use App\Model\Zone;
 use App\Model\UserRole;
 use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use Carbon\Carbon;
 use Validator;
@@ -79,7 +80,7 @@ class CombineRoomController extends Controller
         });
 
         $total = $db->count();
-        $data = $db->offset($request->start)->limit($request->length)->orderby($columnName,$columnSortOrder)->get();
+        $data = $db->offset($this->datatableStart($request))->limit($this->datatableLength($request))->orderby($columnName,$columnSortOrder)->get();
         return response()->json([
             'data' => $data ,
             'recordsTotal' =>  $total,
@@ -145,6 +146,16 @@ class CombineRoomController extends Controller
 
         $this->validate($request, $validationRule, $validationMessage);
 
+        $startDate = Carbon::createFromFormat('!d/m/Y', $request->start_date)->startOfDay();
+        $endDate = Carbon::createFromFormat('!d/m/Y', $request->end_date)->startOfDay();
+        if ($endDate->lt($startDate)) {
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Error',
+                'errors' => ['End date cannot be less than start date.'],
+            ), 422);
+        }
+
         $duplicateChecker = CombineRoom::where('campus_id',$request->campus)->where('faculty_id', $request->zone)->where('combine_room_code', $request->code)->first();
         if($duplicateChecker){
             return response()->json(array(
@@ -157,8 +168,8 @@ class CombineRoomController extends Controller
         $combine = new CombineRoom;
         $combine->combine_room_code = $request->code;
         $combine->combine_room_name = $request->name;
-        $combine->start_date = Carbon::createFromFormat('!d/m/Y', $request->start_date);
-        $combine->end_date = Carbon::createFromFormat('!d/m/Y', $request->end_date);
+        $combine->start_date = $startDate;
+        $combine->end_date = $endDate;
         $combine->faculty_id = $request->zone;
         $combine->campus_id = $request->campus;
         try {
@@ -169,7 +180,8 @@ class CombineRoomController extends Controller
                 $combineroom->room_id = $room;
                 $combineroom->save();
             }
-            auditTrail('Create','Space Management','Combine Room',$combine->id,$combine->combine_room_name.' ('.$combine->code.')',Auth::user()->users_id);
+            $this->syncCombinedRoom($combine);
+            auditTrail('Create','Space Management','Combine Room',$combine->id,$combine->combine_room_name.' ('.$combine->combine_room_code.')',Auth::user()->users_id);
             session(['successStatus' => 'Successfully create combine room']);
             return response()->json(array('success' => true));
         } catch (QueryException $e) {
@@ -243,6 +255,16 @@ class CombineRoomController extends Controller
 
         $this->validate($request, $validationRule, $validationMessage);
 
+        $startDate = Carbon::createFromFormat('!d/m/Y', $request->start_date)->startOfDay();
+        $endDate = Carbon::createFromFormat('!d/m/Y', $request->end_date)->startOfDay();
+        if ($endDate->lt($startDate)) {
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Error',
+                'errors' => ['End date cannot be less than start date.'],
+            ), 422);
+        }
+
         $duplicateChecker = CombineRoom::where('campus_id',$request->campus)->where('faculty_id', $request->zone)->where('combine_room_code', $request->code)->first();
         if($duplicateChecker){
             if($duplicateChecker->id != decrypt($id)){
@@ -257,20 +279,23 @@ class CombineRoomController extends Controller
         $combine = CombineRoom::find(decrypt($id));
         $combine->combine_room_code = $request->code;
         $combine->combine_room_name = $request->name;
-        $combine->start_date = Carbon::createFromFormat('!d/m/Y', $request->start_date);
-        $combine->end_date = Carbon::createFromFormat('!d/m/Y', $request->end_date);
+        $combine->start_date = $startDate;
+        $combine->end_date = $endDate;
         $combine->faculty_id = $request->zone;
         $combine->campus_id = $request->campus;
         try {
-            $combine->save();
-            CombineRoomList::where('combine_room_id',$id)->delete();
-            foreach($request->room as $room){
-                $combineroom = new CombineRoomList;
-                $combineroom->combine_room_id = $combine->id;
-                $combineroom->room_id = $room;
-                $combineroom->save();
-            }
-            auditTrail('Edit','Space Management','Combine Room',$combine->id,$combine->combine_room_name.' ('.$combine->code.')',Auth::user()->users_id);
+            DB::transaction(function () use ($combine, $request) {
+                $combine->save();
+                CombineRoomList::where('combine_room_id',$combine->id)->delete();
+                foreach($request->room as $room){
+                    $combineroom = new CombineRoomList;
+                    $combineroom->combine_room_id = $combine->id;
+                    $combineroom->room_id = $room;
+                    $combineroom->save();
+                }
+                $this->syncCombinedRoom($combine);
+                auditTrail('Edit','Space Management','Combine Room',$combine->id,$combine->combine_room_name.' ('.$combine->combine_room_code.')',Auth::user()->users_id);
+            });
             session(['successStatus' => 'Successfully edit combine room']);
             return response()->json(array('success' => true));
         } catch (QueryException $e) {
@@ -299,6 +324,15 @@ class CombineRoomController extends Controller
                 'errors' => ['Unable to delete.'],
             ), 422);
         }
+    }
+
+    private function syncCombinedRoom(CombineRoom $combine)
+    {
+        $combine->combined_room = CombineRoomList::where('combine_room_id', $combine->id)
+            ->orderBy('id')
+            ->pluck('room_id')
+            ->implode(',');
+        $combine->save();
     }
 
     public function getStartEndDate(Request $request){

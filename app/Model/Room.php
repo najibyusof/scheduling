@@ -27,6 +27,10 @@ class Room extends Model
     	return $this->belongsTo('App\Model\Suitability','suitability_id','id');
     }
 
+    public function roomType(){
+        return $this->belongsTo('App\Model\RoomType','room_type_id','id');
+    }
+
     public function zone(){
     	return $this->belongsTo('App\Model\Zone','faculty_id','id');
     }
