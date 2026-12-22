@@ -14,7 +14,7 @@ class BatchTableSeeder extends Seeder
     {
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
-        DB::table('batches')->insert([
+        DB::table('batches')->insertOrIgnore([
             [
                 'id' => 1,
                 'name' => 'BATCH 1',
@@ -47,12 +47,16 @@ class BatchTableSeeder extends Seeder
         $calendarId = DB::table('academic_calendar')->orderBy('academic_calendar_id')->value('academic_calendar_id');
         if ($calendarId) {
             foreach ([1, 2, 3] as $batchId) {
-                DB::table('academic_calendar_batches')->insert([
-                    'academic_calendar_id' => $calendarId,
-                    'batch_id' => $batchId,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]);
+                DB::table('academic_calendar_batches')->updateOrInsert(
+                    [
+                        'academic_calendar_id' => $calendarId,
+                        'batch_id' => $batchId,
+                    ],
+                    [
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]
+                );
             }
         }
     }

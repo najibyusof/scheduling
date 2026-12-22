@@ -19,7 +19,7 @@ class AcademicCalendarTableSeeder extends Seeder
 
         $calendarId = 'AC2026122000001';
 
-        DB::table('academic_calendar')->insert([
+        DB::table('academic_calendar')->insertOrIgnore([
             [
                 'academic_calendar_id'=>$calendarId,
                 'academic_calendar_name'=>'Academic Calendar 2026/2027',
@@ -34,7 +34,7 @@ class AcademicCalendarTableSeeder extends Seeder
             ],
         ]);
 
-        DB::table('academic_calendar_activity')->insert([
+        DB::table('academic_calendar_activity')->insertOrIgnore([
             [
                 'academic_calendar_activity_id'=>'AT2026122000001',
                 'academic_calendar_id'=>$calendarId,

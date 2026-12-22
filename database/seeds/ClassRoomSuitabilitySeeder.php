@@ -13,21 +13,17 @@ class ClassRoomSuitabilitySeeder extends Seeder
      */
     public function run()
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
-        ClassRoomSuitabilities::truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
-
         $index = 0;
 
         foreach (Class_::orderBy('id')->get() as $class) {
-            ClassRoomSuitabilities::create([
+            ClassRoomSuitabilities::firstOrCreate([
                 'classes_id' => $class->id,
                 'suitabilities_id' => 1,
             ]);
 
             // Some classes can also use TUTORIAL suitable rooms.
             if ($index % 10 === 0) {
-                ClassRoomSuitabilities::create([
+                ClassRoomSuitabilities::firstOrCreate([
                     'classes_id' => $class->id,
                     'suitabilities_id' => 2,
                 ]);

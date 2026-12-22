@@ -12,7 +12,7 @@ class HolidayTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('holiday')->insert([
+        DB::table('holiday')->insertOrIgnore([
         	[
 	        	'id'=>1,
 	        	'holiday_name'=>'NEW YEAR',

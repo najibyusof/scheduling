@@ -16,48 +16,54 @@
 @else
     <input type="hidden" id="hidStatus" value="-">
 @endif
-<div class="hope-preset-page">
-    <div class="row">
-        <div class="col-md-12">
-            <div class="box hope-preset-card">
-                <div class="box-header row hope-card-head">
-                    <div class="col-md-12">
-                        <h3 class="box-title"><i class="fa fa-plug"></i> Integrations</h3>
+@php
+    $enabledCount = count(array_filter($values));
+    $configIcons = [
+        'integration_api_enabled' => 'fa-plug',
+        'integration_data_sync_enabled' => 'fa-refresh',
+        'integration_slim_enabled' => 'fa-calendar-o',
+    ];
+@endphp
+<div class="hope-config-page">
+    <form method="POST" action="{{ route('configuration.update') }}" class="hope-config-form">
+        @csrf
+        <section class="hope-config-card" aria-labelledby="configuration-integrations-heading">
+            <div class="hope-config-head">
+                <div class="hope-config-head-main">
+                    <span class="hope-config-head-icon"><i class="fa fa-plug"></i></span>
+                    <div>
+                        <h2 id="configuration-integrations-heading">Integrations</h2>
+                        <p>Choose which system integrations are active. Select Save configuration to apply your changes.</p>
                     </div>
                 </div>
-                <div class="box-body">
-                    <form method="POST" action="{{ route('configuration.update') }}">
-                        @csrf
-                        <table class="table table-striped table-hover">
-                            <thead>
-                                <tr>
-                                    <th style="width: 260px;">Integration</th>
-                                    <th>Description</th>
-                                    <th style="width: 150px;">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($integrations as $key => $integration)
-                                <tr>
-                                    <td><strong>{{ $integration['name'] }}</strong></td>
-                                    <td>{{ $integration['description'] }}</td>
-                                    <td>
-                                        <input type="hidden" name="{{ $key }}" value="0">
-                                        <label class="hope-status-switch">
-                                            <input type="checkbox" name="{{ $key }}" value="1" {{ $values[$key] ? 'checked' : '' }}>
-                                            <span>{{ $values[$key] ? 'Enabled' : 'Disabled' }}</span>
-                                        </label>
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Save configuration</button>
-                    </form>
-                </div>
+                <span class="hope-config-count"><strong>{{ $enabledCount }}</strong> of {{ count($values) }} enabled</span>
             </div>
-        </div>
-    </div>
+
+            <div class="hope-config-list">
+                @foreach($integrations as $key => $integration)
+                <div class="hope-config-item {{ $values[$key] ? 'is-on' : '' }}">
+                    <span class="hope-config-item-icon"><i class="fa {{ $configIcons[$key] ?? 'fa-cog' }}"></i></span>
+                    <div class="hope-config-item-copy">
+                        <h3>{{ $integration['name'] }}</h3>
+                        <p>{{ $integration['description'] }}</p>
+                    </div>
+                    <div class="hope-config-item-control">
+                        <input type="hidden" name="{{ $key }}" value="0">
+                        <label class="hope-config-switch">
+                            <input class="active-status" type="checkbox" name="{{ $key }}" value="1" data-config-switch {{ $values[$key] ? 'checked' : '' }}>
+                            <span class="hope-config-switch-text">{{ $values[$key] ? 'Enabled' : 'Disabled' }}</span>
+                        </label>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+
+            <div class="hope-config-foot">
+                <span class="hope-config-foot-note"><i class="fa fa-shield"></i> Admin only. Changes apply to all users.</span>
+                <button type="submit" class="hope-config-save"><i class="fa fa-save"></i> Save configuration</button>
+            </div>
+        </section>
+    </form>
 </div>
 @endsection
 @section('scripts')
@@ -67,6 +73,14 @@
             toastr.success($("#hidStatus").val(), 'Success!');
             $("#hidStatus").val("-");
         }
+
+        $(document).on('change', '[data-config-switch]', function() {
+            var $checkbox = $(this);
+            var $item = $checkbox.closest('.hope-config-item');
+            $item.toggleClass('is-on', $checkbox.is(':checked'));
+            $item.find('.hope-config-switch-text').text($checkbox.is(':checked') ? 'Enabled' : 'Disabled');
+            $('.hope-config-count strong').text($('[data-config-switch]:checked').length);
+        });
     });
 </script>
 @endsection

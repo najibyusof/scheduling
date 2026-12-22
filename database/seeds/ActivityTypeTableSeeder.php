@@ -14,7 +14,7 @@ class ActivityTypeTableSeeder extends Seeder
     {
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
-        DB::table('activity_types')->insert([
+        DB::table('activity_types')->insertOrIgnore([
             [
                 'id'=>1,
                 'activity_type_name'=>'Registration',

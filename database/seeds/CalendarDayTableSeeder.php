@@ -12,7 +12,7 @@ class CalendarDayTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('calendar_day')->insert([
+        DB::table('calendar_day')->insertOrIgnore([
         	[
 	        	'id'=>1,
 	        	'name'=>'MONDAY',

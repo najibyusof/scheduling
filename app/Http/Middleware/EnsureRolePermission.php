@@ -55,6 +55,20 @@ class EnsureRolePermission
         'ZoneController' => 'zone',
     ];
 
+    /**
+     * Datatable module name => permission module suffix.
+     * Modules that keep the same name as their permission are left out.
+     */
+    private const DATATABLE_MODULES = [
+        'department' => 'zone',
+        'calendarholidaty' => 'calendarholiday',
+        'role' => 'systemroles',
+        'status' => 'systemroles',
+        'faculty' => 'systemroles',
+        'studentsubject' => 'systemroles',
+        'studyplan' => 'systemroles',
+    ];
+
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
@@ -130,6 +144,10 @@ class EnsureRolePermission
             } else {
                 $permission = $this->actionPrefix($method, $routeName) . '-systemroles';
             }
+        } elseif ($controller === 'DatatableController') {
+            $module = (string) $request->route('module');
+            $module = self::DATATABLE_MODULES[$module] ?? $module;
+            $permission = 'view-' . $module;
         } elseif ($controller === 'ReportController') {
             if (stripos($method, 'lecturerworkload') !== false || stripos($routeName, 'lecturerworkload') !== false) {
                 $module = 'lecturerworkload';

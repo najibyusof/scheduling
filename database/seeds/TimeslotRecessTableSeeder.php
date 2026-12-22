@@ -12,7 +12,7 @@ class TimeslotRecessTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('timeslot_recess')->insert([
+        DB::table('timeslot_recess')->insertOrIgnore([
         	[
 	        	'id'=>1,
 	        	'timeslot_id'=>1,

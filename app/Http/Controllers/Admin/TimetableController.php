@@ -85,7 +85,7 @@ class TimetableController extends Controller
         }])->with(['faculty'=>function($query){
             $query->select('id','code','name');
         },'academicsession'=>function($query){
-            $query->select('id','academic_session_name');
+            $query->select('id','academic_session_name','isActive');
         }])
         ->when($request->campus, function ($query) use ($request){
             return $query->where('campus_id', $request->campus);
@@ -715,7 +715,7 @@ class TimetableController extends Controller
                     $timeslots = $this->getTimeslotCached($class->timeslot_id);
                     $reason = '';
                     $tl = $class->teachinglearning;
-                    $slotRequire = $tl->slot_require;
+                    $slotRequire = $this->resolveSlotRequire($tl, $timeslots);
                     $activityId = $tl->class_activity_id;
                     $days = $this->getDaysCached($timeslots, $timetable->randomday==1);
 
@@ -1021,6 +1021,40 @@ class TimetableController extends Controller
         foreach (array_chunk($rows, 500) as $chunk){
             DB::table('timetable_details')->insert($chunk);
         }
+    }
+
+    private function resolveSlotRequire($teachingLearning, $timeslots){
+        // Book the number of slots that matches the activity duration.
+        // Fall back to slot_require when the duration is empty or not usable.
+        $fallback = max(1, intval($teachingLearning->slot_require));
+        $duration = intval($teachingLearning->slot_duration);
+        if ($duration <= 0 || !$timeslots) {
+            return $fallback;
+        }
+        $slotMinutes = $this->getSlotMinutes($timeslots);
+        if ($slotMinutes <= 0) {
+            return $fallback;
+        }
+        return max(1, (int) ceil($duration / $slotMinutes));
+    }
+
+    private function getSlotMinutes($timeslots){
+        static $cache = array();
+        $key = $timeslots->id;
+        if (!array_key_exists($key,$cache)) {
+            $minutes = 0;
+            $slot = $this->getSlotsCached($key)->first();
+            if ($slot && $slot->start_time && $slot->end_time) {
+                $start = Carbon::createFromFormat('H:i:s', $slot->start_time);
+                $end = Carbon::createFromFormat('H:i:s', $slot->end_time);
+                $minutes = intval($end->diffInMinutes($start));
+            }
+            if ($minutes <= 0) {
+                $minutes = intval($timeslots->duration);
+            }
+            $cache[$key] = $minutes > 0 ? $minutes : 0;
+        }
+        return $cache[$key];
     }
 
     private function getSlotIdsByTimeslot($timeslotId){

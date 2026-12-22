@@ -13,12 +13,7 @@ class ValidationTypeTableSeeder extends Seeder
      */
     public function run()
     {
-		$dbs = ValidationType::all();
-		foreach($dbs as $db){
-			$db->delete();
-		}		
-
-        DB::table('validation_types')->insert([
+        DB::table('validation_types')->insertOrIgnore([
         	[
 	        	'id'=>1,
 	        	'name'=>'isExceedLectureHour',

@@ -15,11 +15,24 @@ class Group extends Model
         return encrypt($this->id);
     }
     public function getUpdatePermissionAttribute() {
-        return Auth::user()->rolesession->hasPermissionTo('update-group');
-
+        if (!Auth::user() || !Auth::user()->rolesession) {
+            return false;
+        }
+        try {
+            return Auth::user()->rolesession->hasPermissionTo('update-group');
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
     public function getDeletePermissionAttribute() {
-        return Auth::user()->rolesession->hasPermissionTo('delete-group');
+        if (!Auth::user() || !Auth::user()->rolesession) {
+            return false;
+        }
+        try {
+            return Auth::user()->rolesession->hasPermissionTo('delete-group');
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
     public function subject(){
         return $this->belongsTo('App\Model\Subject','subject_id','id');

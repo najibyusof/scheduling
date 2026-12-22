@@ -14,7 +14,7 @@ class LecturerTrackTableSeeder extends Seeder
     {
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
-        DB::table('lecturer_tracks')->insert([
+        DB::table('lecturer_tracks')->insertOrIgnore([
             [
                 'id'=>1,
                 'lecturer_track_code'=>'AT',

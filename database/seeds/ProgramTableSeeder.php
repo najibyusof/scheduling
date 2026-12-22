@@ -18,10 +18,12 @@ class ProgramTableSeeder extends Seeder
         $arr = explode("|",$str);
         for ($a=0;$a<count($arr);$a++){
             $arr1 = explode(",",$arr[$a]);
-            $obj = Program::create(
+            $obj = Program::updateOrCreate(
+                [
+                    'program_code'=>$arr1[0],
+                ],
                 [
                     'faculty_id'=>1,
-                    'program_code'=>$arr1[0],
                     'program_name'=>$arr1[1],
                     'program_description'=>$arr1[2]
                 ]

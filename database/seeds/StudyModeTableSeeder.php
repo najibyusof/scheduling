@@ -12,7 +12,7 @@ class StudyModeTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('study_modes')->insert([
+        DB::table('study_modes')->insertOrIgnore([
         	[
 	        	'id'=>1,
 	        	'study_mode_code'=>'FT',

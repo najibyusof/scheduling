@@ -12,7 +12,7 @@ class StatusTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('status')->insert([
+        DB::table('status')->insertOrIgnore([
         	[
 	        	'id'=>1,
                 'status_code'=>'D',

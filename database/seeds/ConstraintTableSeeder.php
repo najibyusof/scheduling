@@ -14,7 +14,7 @@ class ConstraintTableSeeder extends Seeder
     {
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
-        DB::table('constraint')->insert([
+        $constraints = [
             [
                 'constraint_id' => 'CT0001',
                 'constraint_name' => 'TIME PREFERENCE',
@@ -55,6 +55,13 @@ class ConstraintTableSeeder extends Seeder
                 'updated_at' => $now,
                 'isActive' => 'Y',
             ],
-        ]);
+        ];
+
+        foreach ($constraints as $constraint) {
+            DB::table('constraint')->updateOrInsert(
+                ['constraint_id' => $constraint['constraint_id']],
+                $constraint
+            );
+        }
     }
 }

@@ -12,7 +12,7 @@ class StudyPlansTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('study_plans')->insert([
+        DB::table('study_plans')->insertOrIgnore([
         	[
 	        	'id'=>1,
 	        	'program_id'=>1,

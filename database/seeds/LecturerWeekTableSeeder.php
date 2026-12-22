@@ -14,10 +14,6 @@ class LecturerWeekTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
-        LecturerWeek::truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
-
         foreach (AcademicSession::orderBy('id')->get() as $session) {
             if (!$session->start_date || !$session->end_date) {
                 continue;
@@ -32,12 +28,16 @@ class LecturerWeekTableSeeder extends Seeder
                 $offsetStart = (int) floor(($i - 1) * $totalDays / $weekCount);
                 $offsetEnd = (int) floor($i * $totalDays / $weekCount) - 1;
 
-                $lecturerweek = new LecturerWeek();
-                $lecturerweek->academic_session_id = $session->id;
-                $lecturerweek->lecturer_week_name = 'Week '.$i;
-                $lecturerweek->lecturer_week_start_date = $start->copy()->addDays($offsetStart)->toDateString();
-                $lecturerweek->lecturer_week_end_date = $start->copy()->addDays($offsetEnd)->toDateString();
-                $lecturerweek->save();
+                LecturerWeek::updateOrCreate(
+                    [
+                        'academic_session_id' => $session->id,
+                        'lecturer_week_name' => 'Week '.$i,
+                    ],
+                    [
+                        'lecturer_week_start_date' => $start->copy()->addDays($offsetStart)->toDateString(),
+                        'lecturer_week_end_date' => $start->copy()->addDays($offsetEnd)->toDateString(),
+                    ]
+                );
             }
         }
     }

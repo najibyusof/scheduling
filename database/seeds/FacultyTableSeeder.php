@@ -19,15 +19,17 @@ class FacultyTableSeeder extends Seeder
         $arr = explode("|",$str);
         for ($a=0;$a<count($arr);$a++){
             $arr1 = explode(",",$arr[$a]);
-            $obj = Zone::create(
+            $obj = Zone::updateOrCreate(
                 [
                     'code'=>$arr1[0],
+                ],
+                [
                     'description'=>$arr1[1],
                     'name'=>$arr1[1]
                 ]
             );
 
-            ZoneCampus::create(
+            ZoneCampus::firstOrCreate(
                 [
                     'zone_id'=>$obj->id,
                     'campus_id'=>2

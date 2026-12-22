@@ -14,7 +14,7 @@ class ApprovalRoleTableSeeder extends Seeder
     {
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
-        DB::table('approval_role')->insert([
+        DB::table('approval_role')->insertOrIgnore([
             [
                 'id' => 1,
                 'approval_role_name' => 'PROGRAM COORDINATOR',

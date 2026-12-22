@@ -22,19 +22,23 @@ class ClassTableSeeder extends Seeder
                 ->all();
 
             for ($a = 1; $a < 4; $a++) {
-                Class_::create([
-                    'subject_id' => $subject->id,
-                    'study_mode_id' => 1,
-                    'academicsession_id' => 1,
-                    'faculty_id' => $subject->faculty_id,
-                    'campus_id' => 2,
-                    'classes_name' => 'Class '.$subject->subject_name.'C'.$a,
-                    'classes_code' => 'S'.$subject->subject_code.'C'.$a,
-                    'classes_description' => 'Class S'.$subject->subject_name.'C'.$a,
-                    'capacity' => 30,
-                    'teaching_learning_id' => $activityIds ? $activityIds[($a - 1) % count($activityIds)] : 1,
-                    'frequency' => rand(1, 3),
-                ]);
+                Class_::firstOrCreate(
+                    [
+                        'classes_code' => 'S'.$subject->subject_code.'C'.$a,
+                    ],
+                    [
+                        'subject_id' => $subject->id,
+                        'study_mode_id' => 1,
+                        'academicsession_id' => 1,
+                        'faculty_id' => $subject->faculty_id,
+                        'campus_id' => 2,
+                        'classes_name' => 'Class '.$subject->subject_name.'C'.$a,
+                        'classes_description' => 'Class S'.$subject->subject_name.'C'.$a,
+                        'capacity' => 30,
+                        'teaching_learning_id' => $activityIds ? $activityIds[($a - 1) % count($activityIds)] : 1,
+                        'frequency' => rand(1, 3),
+                    ]
+                );
             }
         }
     }

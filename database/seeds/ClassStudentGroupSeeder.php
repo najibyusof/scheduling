@@ -14,11 +14,11 @@ class ClassStudentGroupSeeder extends Seeder
      */
     public function run()
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
-        ClassStudentGroup::truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
-
         foreach (Class_::orderBy('id')->get() as $class) {
+            if (ClassStudentGroup::where('class_id', $class->id)->exists()) {
+                continue;
+            }
+
             $groupName = 'GRP-'.$class->classes_code;
 
             $group = Group::firstOrCreate(
@@ -28,7 +28,6 @@ class ClassStudentGroupSeeder extends Seeder
                     'subject_id' => $class->subject_id,
                     'study_mode_id' => $class->study_mode_id,
                     'group_status_id' => 3,
-                    'group_name' => $groupName,
                     'group_description' => 'Student group for '.$class->classes_name,
                     'capacity' => $class->capacity,
                     'campus_id' => $class->campus_id,
@@ -38,7 +37,7 @@ class ClassStudentGroupSeeder extends Seeder
                 ]
             );
 
-            ClassStudentGroup::create([
+            ClassStudentGroup::firstOrCreate([
                 'class_id' => $class->id,
                 'group_id' => $group->id,
             ]);

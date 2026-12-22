@@ -16,10 +16,6 @@ class ClassLecturerSeeder extends Seeder
      */
     public function run()
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
-        ClassLecturer::truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
-
         $subjectLecturers = SubjectLecturer::orderBy('id')->pluck('lecturer_id', 'subject_id')->all();
 
         $fallback = User::where('role_id', 5)->where('campus_id', 2)->orderBy('users_id')->value('users_id');
@@ -30,6 +26,10 @@ class ClassLecturerSeeder extends Seeder
         $weeksBySession = LecturerWeek::orderBy('id')->get()->groupBy('academic_session_id');
 
         foreach (Class_::orderBy('id')->get() as $class) {
+            if (ClassLecturer::where('classes_id', $class->id)->exists()) {
+                continue;
+            }
+
             $lecturerId = isset($subjectLecturers[$class->subject_id])
                 ? $subjectLecturers[$class->subject_id]
                 : $fallback;

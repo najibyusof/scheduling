@@ -2,9 +2,6 @@
 
 use App\Models;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
-use App\Model\RoleHasPermission;
 
 class ModelsTableSeeder extends Seeder
 {
@@ -15,19 +12,6 @@ class ModelsTableSeeder extends Seeder
      */
     public function run()
     {
-        if (strcasecmp(env('DB_CONNECTION'), 'mysql') == 0) {
-            DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-        }
-        if(Schema::hasTable('role_has_permissions')) {
-            $role_has_permissions = RoleHasPermission::all();
-        }
-        $roles = Role::all();
-        foreach($roles as $role) {
-            $role->syncPermissions();
-        }
-        Permission::truncate();
-        Models::truncate();
-
         $id = 1;
         $components_no = 1;
         $components = ['User Management','Pre-settings','Academic Calendar','Space Management','Timetable Management','Examination Management','Report Management'];
@@ -77,7 +61,7 @@ class ModelsTableSeeder extends Seeder
         array_push($sub_components,['sub_components_name'=>'Room Suitability','sub_components'=>'suitability','route'=>'suitability.view','icon'=>'fa-cog','components_no'=> 4]);
         array_push($sub_components,['sub_components_name'=>'Room','sub_components'=>'room','route'=>'room.view','icon'=>'fa-cog','components_no'=> 4]);
         array_push($sub_components,['sub_components_name'=>'Combine Room','sub_components'=>'combineroom','route'=>'combineroom.view','icon'=>'fa-cog','components_no'=> 4]);
-        array_push($sub_components,['sub_components_name'=>'Zone','sub_components'=>'buildingzone','route'=>'zone.view','icon'=>'fa-cog','components_no'=> 4]);
+        array_push($sub_components,['sub_components_name'=>'Zone','sub_components'=>'zone','route'=>'zone.view','icon'=>'fa-cog','components_no'=> 4]);
 
         array_push($sub_components,['sub_components_name'=>'Time Slot','sub_components'=>'timeslot','route'=>'timeslot.view','icon'=>'fa-cog','components_no'=> 5]);
         array_push($sub_components,['sub_components_name'=>'Lecturer Configuration','sub_components'=>'lecturerconfig','route'=>'lecturerconfig.view','icon'=>'fa-cog','components_no'=> 5]);
@@ -100,18 +84,22 @@ class ModelsTableSeeder extends Seeder
             $sub_component_no = 1;
             foreach($sub_components as $sub_component) {
                 if($sub_component['components_no'] == $components_no) {
-                    Models::create([
-                        'id'=>$id,
-                        'module'=>'Administrator',
-                        'component_no'=>$components_no,
-                        'components'=>$component,
-                        'sub_components_no'=>$sub_component_no,
-                        'sub_components_name'=>$sub_component['sub_components_name'],
-                        'sub_components'=>$sub_component['sub_components'],
-                        'route'=>$sub_component['route'],
-                        'comp_icon'=>$component_icon[$component],
-                        'icon'=>$sub_component['icon']
-                    ]);
+                    Models::updateOrCreate(
+                        [
+                            'id' => $id,
+                        ],
+                        [
+                            'module'=>'Administrator',
+                            'component_no'=>$components_no,
+                            'components'=>$component,
+                            'sub_components_no'=>$sub_component_no,
+                            'sub_components_name'=>$sub_component['sub_components_name'],
+                            'sub_components'=>$sub_component['sub_components'],
+                            'route'=>$sub_component['route'],
+                            'comp_icon'=>$component_icon[$component],
+                            'icon'=>$sub_component['icon']
+                        ]
+                    );
                     $id++;
                     $sub_component_no++;
                 }
@@ -119,19 +107,6 @@ class ModelsTableSeeder extends Seeder
             $components_no++;
         }
 
-        if (strcasecmp(env('DB_CONNECTION'), 'mysql') == 0) {
-            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
-        }
         $this->call(RolesTableSeeder::class);
-
-        if(Schema::hasTable('role_has_permissions') && count($role_has_permissions)!=0) {
-            $roles = Role::all();
-            foreach($roles as $role) {
-                if($role->id != 1 && $role->id != 2) {
-                    $rolepermissions = $role_has_permissions->where('role_id',$role->id)->pluck('permission_id');
-                    $role->syncPermissions($rolepermissions);
-                }
-            }
-        }
     }
 }

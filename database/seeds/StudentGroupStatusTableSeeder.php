@@ -12,19 +12,19 @@ class StudentGroupStatusTableSeeder extends Seeder
      */
     public function run()
     {
-        $sg = StudentGroupStatus::create([
-        	'group_status_code'=>'FT',
-        	'group_status_name'=>'First Timer'
-        ]);
+        $sg = StudentGroupStatus::updateOrCreate(
+            ['group_status_code'=>'FT'],
+            ['group_status_name'=>'First Timer']
+        );
 
-        $sg = StudentGroupStatus::create([
-        	'group_status_code'=>'RP',
-        	'group_status_name'=>'Repeater'
-        ]);
+        $sg = StudentGroupStatus::updateOrCreate(
+            ['group_status_code'=>'RP'],
+            ['group_status_name'=>'Repeater']
+        );
 
-        $sg = StudentGroupStatus::create([
-        	'group_status_code'=>'BH',
-        	'group_status_name'=>'Both'
-        ]);
+        $sg = StudentGroupStatus::updateOrCreate(
+            ['group_status_code'=>'BH'],
+            ['group_status_name'=>'Both']
+        );
     }
 }

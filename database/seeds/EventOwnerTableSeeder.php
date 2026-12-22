@@ -14,7 +14,7 @@ class EventOwnerTableSeeder extends Seeder
     {
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
-        DB::table('event_owner')->insert([
+        DB::table('event_owner')->insertOrIgnore([
             [
                 'id'=>1,
                 'event_owner_name'=>'Academic Affairs',

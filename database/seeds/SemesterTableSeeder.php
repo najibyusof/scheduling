@@ -12,7 +12,7 @@ class SemesterTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('semester')->insert([
+        DB::table('semester')->insertOrIgnore([
         	[
 	        	'id'=>1,
 	        	'name'=>'SEMESTER 1',

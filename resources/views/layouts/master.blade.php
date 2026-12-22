@@ -294,6 +294,9 @@
                         }
                         var controls = cell.querySelectorAll('button, a');
                         for (var i = 0; i < controls.length; i++) {
+                            if (controls[i].closest('.dropdown-menu')) {
+                                continue;
+                            }
                             var kind = getActionKind(controls[i]);
                             if (kind) {
                                 applyIconAction(controls[i], kind);

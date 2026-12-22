@@ -12,7 +12,7 @@ class AcademicSessionTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('academic_session')->insert([
+        DB::table('academic_session')->insertOrIgnore([
         	[
 	        	'id'=>1,
 	        	'academic_session_name'=>'Academic Session 1',

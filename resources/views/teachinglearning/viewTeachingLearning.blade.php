@@ -131,8 +131,15 @@
 							success: function(response) {
 								window.location.href = '{{ route('teachinglearning.view') }}';
 							},
-							error: function(response) {
-								toastr.error('Data not deleted. Please contact administrator for further assistance.', 'Error!');
+							error: function(jqXhr) {
+								var errors = jqXhr.responseJSON;
+								if (errors && errors.errors && errors.errors.length) {
+									$.each(errors.errors, function (index, value) {
+										toastr.error(value, errors.message || 'Error!');
+									});
+								} else {
+									toastr.error('Data not deleted. Please contact administrator for further assistance.', 'Error!');
+								}
 							}
 						});
 					}
@@ -166,7 +173,8 @@
 
 	        }).container().appendTo($('#button'));
 
-	        $('body').on('click','#active_status',function () {
+	        		        $('body').on('click','#active_status',function () {
+				var checkbox = this;
 				var status = "";
 				if (this.checked) {
 					status = "Y";
@@ -192,21 +200,26 @@
 	                },
 	                error: function(jqXhr, json, errorThrown)
 	                {
+	                    checkbox.checked = !checkbox.checked;
 	                    var errors = jqXhr.responseJSON;
+	                    if (errors && errors.message) {
 	                        toastr.error(errors.message, 'Failure!');
-	                    $.each(errors['errors'], function (index, value)
-	                    {
-	                        setTimeout(function() {
-	                            toastr.options = {
-	                            closeButton: true,
-	                            progressBar: true,
-	                            showMethod: 'slideDown',
-	                            positionClass : 'toast-bottom-right',
-	                            timeOut: 4000
-	                            };
-	                        toastr.error(value);
-	                        }, 100);
-	                    });
+	                    }
+	                    if (errors && errors.errors) {
+	                        $.each(errors['errors'], function (index, value)
+	                        {
+	                            setTimeout(function() {
+	                                toastr.options = {
+	                                closeButton: true,
+	                                progressBar: true,
+	                                showMethod: 'slideDown',
+	                                positionClass : 'toast-bottom-right',
+	                                timeOut: 4000
+	                                };
+	                            toastr.error(value);
+	                            }, 100);
+	                        });
+	                    }
 	                }
 	            });
 			});

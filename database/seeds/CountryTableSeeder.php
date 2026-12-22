@@ -12,7 +12,7 @@ class CountryTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('country')->insert([
+        DB::table('country')->insertOrIgnore([
         	[
 	        	'id'=>1,
 	        	'country_code'=>'MY',

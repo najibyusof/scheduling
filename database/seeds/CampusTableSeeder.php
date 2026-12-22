@@ -18,10 +18,12 @@ class CampusTableSeeder extends Seeder
         $arr = explode("|",$str);
         for ($a=0;$a<count($arr);$a++){
             $arr1 = explode(",",$arr[$a]);
-            $obj = Campus::create(
+            $obj = Campus::updateOrCreate(
+                [
+                    'code'=>$arr1[1],
+                ],
                 [
                     'state_id'=>$arr1[0],
-                    'code'=>$arr1[1],
                     'name'=>$arr1[2],
                     'description'=>$arr1[3]
                 ]

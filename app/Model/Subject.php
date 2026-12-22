@@ -17,18 +17,22 @@ class Subject extends Model
 
     public $modules = 'subject';
     public function getUpdatePermissionAttribute() {
-        if(Auth::user()){
-            return Auth::user()->rolesession->hasPermissionTo('update-'.$this->modules);
+        if (!Auth::user() || !Auth::user()->rolesession) {
+            return false;
         }
-        else{
+        try {
+            return Auth::user()->rolesession->hasPermissionTo('update-'.$this->modules);
+        } catch (\Throwable $e) {
             return false;
         }
     }
     public function getDeletePermissionAttribute() {
-        if(Auth::user()){
-            return Auth::user()->rolesession->hasPermissionTo('delete-'.$this->modules);
+        if (!Auth::user() || !Auth::user()->rolesession) {
+            return false;
         }
-        else{
+        try {
+            return Auth::user()->rolesession->hasPermissionTo('delete-'.$this->modules);
+        } catch (\Throwable $e) {
             return false;
         }
     }

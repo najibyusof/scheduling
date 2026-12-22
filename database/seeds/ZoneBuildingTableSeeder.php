@@ -12,11 +12,6 @@ class ZoneBuildingTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
-        DB::table('zone_buildings')->truncate();
-        DB::table('building_zones')->truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
-
         $now = Carbon::now()->format('Y-m-d H:i:s');
         $buildings = DB::table('building')->orderBy('id')->get();
 
@@ -24,24 +19,32 @@ class ZoneBuildingTableSeeder extends Seeder
             return;
         }
 
-        $zoneId = DB::table('building_zones')->insertGetId([
-            'code' => 'BZ2',
-            'campus_id' => 2,
-            'faculty_id' => 1,
-            'name' => 'Kampus Dengkil Building Zone',
-            'description' => 'Kampus Dengkil Building Zone',
-            'isActive' => 'Y',
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
+        $zoneId = DB::table('building_zones')->where('code', 'BZ2')->value('id');
 
-        foreach ($buildings as $building) {
-            DB::table('zone_buildings')->insert([
-                'buildingzone_id' => $zoneId,
-                'building_id' => $building->id,
+        if (!$zoneId) {
+            $zoneId = DB::table('building_zones')->insertGetId([
+                'code' => 'BZ2',
+                'campus_id' => 2,
+                'faculty_id' => 1,
+                'name' => 'Kampus Dengkil Building Zone',
+                'description' => 'Kampus Dengkil Building Zone',
+                'isActive' => 'Y',
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
+        }
+
+        foreach ($buildings as $building) {
+            DB::table('zone_buildings')->updateOrInsert(
+                [
+                    'buildingzone_id' => $zoneId,
+                    'building_id' => $building->id,
+                ],
+                [
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]
+            );
         }
     }
 }

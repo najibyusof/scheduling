@@ -110,6 +110,10 @@
                     </div>
                 </div>
             </form>
+            <div class="hope-display-note">
+                <i class="fa fa-eye" aria-hidden="true"></i>
+                <span><strong>iClass Display</strong> controls the public student timetable view. When display is off, students cannot see the timetable on the public student timetable page. You can set it only for a published timetable.</span>
+            </div>
             @if(isset($formData))
             <div id="searchBox" class="box-body collapse in">
                 @else
@@ -672,14 +676,46 @@ $(document).ready(function() {
                 "title":"iClass Display",
                 "defaultContent":"N/A",
                 "render":  function ( data, type, row, meta ) {
-                    var status = 'checked';
-                    if(row['publish_status']=='Y'){
-                        if (data=='N'){
-                            status='';
-                        }
-                        return '<label class="hope-status-switch"><input type="checkbox" class="active-status" id="isdisplay" data-key="' + row["encrypt_id"] + '" name="isdisplay" ' + status + '><span>' + (data=='N' ? 'NO' : 'YES') + '</span></label>';
+                    if(row['publish_status']!='Y'){
+                        return '<span class="hope-display-state is-muted"><i class="fa fa-eye-slash"></i> Publish this timetable first</span>';
                     }
+                    var status = 'checked';
+                    if (data=='N'){
+                        status='';
+                    }
+                    var stateClass = (data=='N') ? 'is-hidden' : 'is-shown';
+                    var stateIcon = (data=='N') ? 'fa-eye-slash' : 'fa-eye';
+                    var stateText = (data=='N') ? 'Off - hidden from students' : 'On - shown to students';
+                    return '<div class="hope-display-control">' +
+                        '<label class="hope-status-switch"><input type="checkbox" class="active-status" id="isdisplay" data-key="' + row["encrypt_id"] + '" name="isdisplay" ' + status + '><span>' + (data=='N' ? 'Off' : 'On') + '</span></label>' +
+                        '<span class="hope-display-state ' + stateClass + '"><i class="fa ' + stateIcon + '"></i> ' + stateText + '</span>' +
+                        '</div>';
                 }
+            },
+            {
+                "data": "timetables_id",
+                "title": "Visible to Students",
+                "orderable": false,
+                "render": function ( data, type, row, meta ) {
+                    var published = row['publish_status'] == 'Y';
+                    var displayOn = row['isdisplay'] == 'Y';
+                    var sessionActive = row['academicsession'] && row['academicsession']['isActive'] == 'Y';
+                    var visible = published && displayOn && sessionActive;
+                    var checks = [
+                        { ok: published, label: published ? 'Published' : 'Not published' },
+                        { ok: displayOn, label: displayOn ? 'iClass Display on' : 'iClass Display off' },
+                        { ok: sessionActive, label: sessionActive ? 'Academic session active' : 'Academic session not active' }
+                    ];
+                    var html = '<div class="hope-visibility">' +
+                        '<span class="hope-status-pill ' + (visible ? 'is-active' : 'is-inactive') + '"><i class="fa ' + (visible ? 'fa-eye' : 'fa-eye-slash') + '"></i> ' + (visible ? 'Visible to students' : 'Not visible to students') + '</span>' +
+                        '<ul class="hope-visibility-checks">';
+                    $.each(checks, function (index, check) {
+                        html += '<li class="' + (check.ok ? 'is-ok' : 'is-no') + '"><i class="fa ' + (check.ok ? 'fa-check' : 'fa-times') + '"></i> ' + check.label + '</li>';
+                    });
+                    html += '</ul></div>';
+                    return html;
+                },
+                "defaultContent": "N/A"
             },
             {
                 "data": "timetables_id",

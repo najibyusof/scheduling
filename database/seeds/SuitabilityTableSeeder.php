@@ -12,7 +12,7 @@ class SuitabilityTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('suitability')->insert([
+        DB::table('suitability')->insertOrIgnore([
         	[
 	        	'id'=>1,
 	        	'name'=>'KULIAH',

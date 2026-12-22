@@ -14,7 +14,7 @@ class ConstraintTypeTableSeeder extends Seeder
     {
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
-        DB::table('constraint_type')->insert([
+        DB::table('constraint_type')->insertOrIgnore([
             [
                 'id' => 1,
                 'constraint_type_name' => 'TIME CONSTRAINT',

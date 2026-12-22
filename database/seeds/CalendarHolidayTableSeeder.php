@@ -68,7 +68,7 @@ class CalendarHolidayTableSeeder extends Seeder
 
                 $calendarHolidayId = 'CH' . $yearValue . str_pad($holidaySeq, 6, '0', STR_PAD_LEFT);
 
-                DB::table('calendar_holiday')->insert([
+                DB::table('calendar_holiday')->insertOrIgnore([
                     'calendar_holiday_id' => $calendarHolidayId,
                     'holiday_id' => $holidayId,
                     'holiday_start_date' => $holiday[1],
@@ -80,7 +80,7 @@ class CalendarHolidayTableSeeder extends Seeder
                 ]);
 
                 foreach ($stateCodes as $stateCode) {
-                    DB::table('calendar_holiday_state')->insert([
+                    DB::table('calendar_holiday_state')->insertOrIgnore([
                         'calendar_holiday_state_id' => 'CS' . str_pad($stateSeq, 8, '0', STR_PAD_LEFT),
                         'calendar_holiday_id' => $calendarHolidayId,
                         'state_code' => $stateCode,

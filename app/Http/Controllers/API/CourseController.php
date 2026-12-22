@@ -13,6 +13,8 @@ use App\Model\TeachingLearning;
 use App\Model\Group;
 use App\Model\Educator;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class CourseController extends BaseController
 {
@@ -59,6 +61,16 @@ class CourseController extends BaseController
                     }
                     if($key == "teachinglearning")
                     {
+                        $validator = Validator::make(['teachinglearning' => $data], [
+                            'teachinglearning.*.slot_duration' => ['required', Rule::in(TeachingLearning::ALLOWED_DURATIONS)],
+                        ], [
+                            'teachinglearning.*.slot_duration.required' => 'Slot duration is required for every teaching and learning row.',
+                            'teachinglearning.*.slot_duration.in' => 'Slot duration must be 30 to 600 minutes, in steps of 30.',
+                        ]);
+                        if ($validator->fails()) {
+                            return $this->sendError('Data not saved.', $validator->errors()->all(), 422);
+                        }
+
                         foreach ($data as $teachinglearning) {
 
                             $teaching_learning = TeachingLearning::where('slim_id',$teachinglearning['id'])->first();
@@ -70,6 +82,7 @@ class CourseController extends BaseController
                             $teaching_learning->name = $teachinglearning['name'];                
                             $teaching_learning->description = $teachinglearning['description'];
                             $teaching_learning->class_activity_id = $Activity->id;
+                            $teaching_learning->slot_duration = (int) $teachinglearning['slot_duration'];
                             $teaching_learning->slot_require = $teachinglearning['slot_require'];
                             $teaching_learning->slim_id = $teachinglearning['id'];
                             $teaching_learning->save();

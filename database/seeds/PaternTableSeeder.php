@@ -12,7 +12,7 @@ class PaternTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('paterns')->insert([
+        DB::table('paterns')->insertOrIgnore([
         	[
 	        	'id'=>1,
 	        	'name'=>'Daily',

@@ -17,10 +17,24 @@ class Program extends Model
 
     public $modules = 'program';
     public function getUpdatePermissionAttribute() {
-        return Auth::user()->rolesession->hasPermissionTo('update-'.$this->modules);
+        if (!Auth::user() || !Auth::user()->rolesession) {
+            return false;
+        }
+        try {
+            return Auth::user()->rolesession->hasPermissionTo('update-'.$this->modules);
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
     public function getDeletePermissionAttribute() {
-        return Auth::user()->rolesession->hasPermissionTo('delete-'.$this->modules);
+        if (!Auth::user() || !Auth::user()->rolesession) {
+            return false;
+        }
+        try {
+            return Auth::user()->rolesession->hasPermissionTo('delete-'.$this->modules);
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     public function studyplan()

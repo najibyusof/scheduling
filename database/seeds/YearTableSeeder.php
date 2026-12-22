@@ -13,9 +13,10 @@ class YearTableSeeder extends Seeder
     {
         //
         for($year=2019; $year<=2050; $year++){
-            DB::table('year')->insert([
-                'year'=>$year
-            ]);
+            DB::table('year')->updateOrInsert(
+                ['year'=>$year],
+                ['year'=>$year]
+            );
         }
     }
 }

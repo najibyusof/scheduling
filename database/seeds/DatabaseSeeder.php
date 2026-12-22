@@ -15,6 +15,8 @@ class DatabaseSeeder extends Seeder
         $this->call(CountryTableSeeder::class);
         $this->call(StateTableSeeder::class);
         $this->call(CampusTableSeeder::class);
+        $this->call(ZoneTableSeeder::class);
+        $this->call(FacultyTableSeeder::class);
         $this->call(UsersTableSeeder::class);
         $this->call(CalendarDayTableSeeder::class);
         $this->call(StudyModeTableSeeder::class);
@@ -27,8 +29,6 @@ class DatabaseSeeder extends Seeder
         $this->call(ClassActivityTableSeeder::class);
         $this->call(SuitabilityTableSeeder::class);
         $this->call(StatusTableSeeder::class);
-        $this->call(FacultyTableSeeder::class);
-        $this->call(ZoneTableSeeder::class);
         $this->call(BuildingTableSeeder::class);
         $this->call(ZoneBuildingTableSeeder::class);
         $this->call(LevelTableSeeder::class);

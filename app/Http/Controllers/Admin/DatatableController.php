@@ -103,7 +103,11 @@ class DatatableController extends Controller
         if (!$user || !$user->rolesession) {
             return false;
         }
-        return $user->rolesession->hasPermissionTo($action . '-' . $model);
+        try {
+            return $user->rolesession->hasPermissionTo($action . '-' . $model);
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     private function decodeId($value)

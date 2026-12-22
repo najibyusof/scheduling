@@ -2,6 +2,7 @@
 
 use App\User;
 use App\Model\UserRole;
+use App\Model\Zone;
 use Illuminate\Database\Seeder;
 
 class UsersTableSeeder extends Seeder
@@ -13,6 +14,9 @@ class UsersTableSeeder extends Seeder
      */
     public function run()
     {
+        $facultyAccountancy = Zone::where('code', 'AC')->value('id');
+        $facultyGraduateBusiness = Zone::where('code', 'AA')->value('id');
+
         $users = [
             [
                 'name' => 'Super Administrator',
@@ -68,7 +72,7 @@ class UsersTableSeeder extends Seeder
                 'email' => 'arfaculty1@scheduling.test',
                 'role_id' => 4,
                 'campus_id' => 2,
-                'department_id' => 1,
+                'department_id' => $facultyAccountancy,
             ],
             [
                 'name' => 'AR Faculty 2',
@@ -76,7 +80,7 @@ class UsersTableSeeder extends Seeder
                 'email' => 'arfaculty2@scheduling.test',
                 'role_id' => 4,
                 'campus_id' => 2,
-                'department_id' => 2,
+                'department_id' => $facultyGraduateBusiness,
             ],
             [
                 'name' => 'Timetable Committee 1',
@@ -130,12 +134,22 @@ class UsersTableSeeder extends Seeder
             $user->current_campus = $data['campus_id'];
             $user->save();
 
-            UserRole::firstOrCreate([
-                'users_id' => $user->users_id,
-                'role_id' => $data['role_id'],
-                'campus_id' => $data['campus_id'],
-                'department_id' => $data['department_id'],
-            ]);
+            $userRole = UserRole::where('users_id', $user->users_id)
+                ->where('role_id', $data['role_id'])
+                ->where('campus_id', $data['campus_id'])
+                ->first();
+
+            if ($userRole) {
+                $userRole->department_id = $data['department_id'];
+                $userRole->save();
+            } else {
+                UserRole::create([
+                    'users_id' => $user->users_id,
+                    'role_id' => $data['role_id'],
+                    'campus_id' => $data['campus_id'],
+                    'department_id' => $data['department_id'],
+                ]);
+            }
 
             $user->assignRole($data['role_id']);
         }

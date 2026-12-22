@@ -13,10 +13,6 @@ class LecturerBlockSlotSeeder extends Seeder
      */
     public function run()
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
-        DB::table('lecturer_block_slots')->truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
-
         $now = Carbon::now()->format('Y-m-d H:i:s');
         $lecturerIds = SubjectLecturer::orderBy('id')->pluck('lecturer_id')->unique()->all();
 
@@ -24,6 +20,17 @@ class LecturerBlockSlotSeeder extends Seeder
             $configId = DB::table('lecturer_configs')->where('lecturer_id', $lecturerId)->value('lecturer_configs_id');
 
             if (!$configId) {
+                continue;
+            }
+
+            $exists = DB::table('lecturer_block_slots')
+                ->where('lecturer_configs_id', $configId)
+                ->where('day_id', 1)
+                ->where('start_time', '08:00:00')
+                ->where('end_time', '10:00:00')
+                ->exists();
+
+            if ($exists) {
                 continue;
             }
 

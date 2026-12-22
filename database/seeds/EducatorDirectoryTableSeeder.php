@@ -14,7 +14,7 @@ class EducatorDirectoryTableSeeder extends Seeder
     {
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
-        DB::table('educator')->insert([
+        DB::table('educator')->insertOrIgnore([
             [
                 'id' => 1,
                 'educator_name' => 'LECTURER A',

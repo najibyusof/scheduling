@@ -14,7 +14,7 @@ class CombineRoomTableSeeder extends Seeder
     {
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
-        DB::table('combine_room')->insert([
+        DB::table('combine_room')->insertOrIgnore([
             [
                 'id'=>1,
                 'combine_room_code'=>'CR01',
@@ -41,31 +41,24 @@ class CombineRoomTableSeeder extends Seeder
             ],
         ]);
 
-        DB::table('combine_room_lists')->insert([
-            [
-                'combine_room_id'=>1,
-                'room_id'=>1,
-                'created_at'=>$now,
-                'updated_at'=>$now,
-            ],
-            [
-                'combine_room_id'=>1,
-                'room_id'=>2,
-                'created_at'=>$now,
-                'updated_at'=>$now,
-            ],
-            [
-                'combine_room_id'=>2,
-                'room_id'=>3,
-                'created_at'=>$now,
-                'updated_at'=>$now,
-            ],
-            [
-                'combine_room_id'=>2,
-                'room_id'=>4,
-                'created_at'=>$now,
-                'updated_at'=>$now,
-            ],
-        ]);
+        $lists = [
+            ['combine_room_id'=>1, 'room_id'=>1],
+            ['combine_room_id'=>1, 'room_id'=>2],
+            ['combine_room_id'=>2, 'room_id'=>3],
+            ['combine_room_id'=>2, 'room_id'=>4],
+        ];
+
+        foreach ($lists as $list) {
+            DB::table('combine_room_lists')->updateOrInsert(
+                [
+                    'combine_room_id' => $list['combine_room_id'],
+                    'room_id' => $list['room_id'],
+                ],
+                [
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]
+            );
+        }
     }
 }

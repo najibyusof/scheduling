@@ -14,10 +14,6 @@ class SlotsTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
-        Slot::truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
-
         foreach (TimeSlot::orderBy('id')->get() as $timeslot) {
             $start = Carbon::createFromFormat('H:i:s', $timeslot->start_time);
             $end = Carbon::createFromFormat('H:i:s', $timeslot->end_time);
@@ -36,12 +32,16 @@ class SlotsTableSeeder extends Seeder
                     break;
                 }
 
-                Slot::create([
-                    'time_slot_id' => $timeslot->id,
-                    'start_time' => $cursor->format('H:i:s'),
-                    'end_time' => $slotEnd->format('H:i:s'),
-                    'isActive' => 'Y',
-                ]);
+                Slot::firstOrCreate(
+                    [
+                        'time_slot_id' => $timeslot->id,
+                        'start_time' => $cursor->format('H:i:s'),
+                        'end_time' => $slotEnd->format('H:i:s'),
+                    ],
+                    [
+                        'isActive' => 'Y',
+                    ]
+                );
 
                 $cursor->addMinutes($duration);
             }

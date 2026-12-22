@@ -12,7 +12,7 @@ class TimeslotWeekendTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('timeslot_weekends')->insert([
+        DB::table('timeslot_weekends')->insertOrIgnore([
         	[
 	        	'id'=>1,
 	        	'timeslot_id'=>1,

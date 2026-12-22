@@ -12,7 +12,7 @@ class RoomSuitabilityTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('room_suitabilities')->insert([
+        DB::table('room_suitabilities')->insertOrIgnore([
         	[
         		'id'=>1,
         		'room_id'=>1,

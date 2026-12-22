@@ -14,7 +14,7 @@ class AbsentReasonTableSeeder extends Seeder
     {
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
-        DB::table('absent_reason')->insert([
+        DB::table('absent_reason')->insertOrIgnore([
             [
                 'id' => 1,
                 'absent_reason_name' => 'MEDICAL LEAVE',

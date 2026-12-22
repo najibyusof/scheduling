@@ -12,7 +12,7 @@ class ClassActivityTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('class_activities')->insert([
+        DB::table('class_activities')->insertOrIgnore([
         	[
 	        	'id'=>1,
                 'code'=>'C01',

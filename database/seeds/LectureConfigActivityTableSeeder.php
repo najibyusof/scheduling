@@ -16,12 +16,10 @@ class LectureConfigActivityTableSeeder extends Seeder
     {
     	foreach (LecturerConfig::get() as $activity){
     		for ($a=1;$a<4;$a++){
-	    		$lca = LecturerConfigActivity::create(
+	    		$lca = LecturerConfigActivity::firstOrCreate(
 		        	[
 			        	'lecturer_configs_id'=> $activity->lecturer_configs_id,
 			        	'class_activity_id'=>$a,
-			        	'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-		                'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
 		        	]
 		        );
     		}

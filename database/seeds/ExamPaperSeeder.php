@@ -13,7 +13,7 @@ class ExamPaperSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('subject_exam_papers')->insert([
+        DB::table('subject_exam_papers')->insertOrIgnore([
         	[
         		'id' => 1,
 				'subject_id' => 1,

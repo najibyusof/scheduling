@@ -8,6 +8,9 @@ use App\Model\TeachingLearning;
 use App\Model\ClassActivity;
 use App\Models;
 use Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Database\QueryException;
 
 class TeachingLearningController extends Controller
 {
@@ -48,13 +51,14 @@ class TeachingLearningController extends Controller
             'name' => 'required',
             'description' => 'required',
             'slotrequire' => 'required',
-            'duration' => 'required',
+            'duration' => ['required', Rule::in(TeachingLearning::ALLOWED_DURATIONS)],
         ];
 
         $validationMessage = [
             'classactivity.required' => 'Field class activity is required',
             'slotrequire.required' => 'Field slot require is required',
             'duration.required' => 'Field slot duration is required',
+            'duration.in' => 'Field slot duration must be 30 to 600 minutes, in steps of 30',
             'name.required' => 'Field name is required',
             'description.required' => 'Field description is required',
         ];
@@ -125,13 +129,14 @@ class TeachingLearningController extends Controller
             'name' => 'required',
             'description' => 'required',
             'slotrequire' => 'required',
-            'duration' => 'required',
+            'duration' => ['required', Rule::in(TeachingLearning::ALLOWED_DURATIONS)],
         ];
 
         $validationMessage = [
             'classactivity.required' => 'Field class activity is required',
             'slotrequire.required' => 'Field slot require is required',
             'duration.required' => 'Field slot duration is required',
+            'duration.in' => 'Field slot duration must be 30 to 600 minutes, in steps of 30',
             'name.required' => 'Field name is required',
             'description.required' => 'Field description is required',
         ];
@@ -162,6 +167,23 @@ class TeachingLearningController extends Controller
     public function updateStatus(Request $request)
     {
         $teachinglearning = TeachingLearning::find(decrypt($request->id));
+        if (!$teachinglearning) {
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Error',
+                'errors' => ['Teaching and learning activity not found.'],
+            ), 422);
+        }
+        if ($request->status !== 'Y') {
+            $usage = $this->usageMessage($teachinglearning->id);
+            if ($usage !== null) {
+                return response()->json(array(
+                    'success' => false,
+                    'message' => 'Activity is still in use',
+                    'errors' => [$usage],
+                ), 422);
+            }
+        }
         $teachinglearning->isActive = $request->status;
 
         try {
@@ -188,8 +210,24 @@ class TeachingLearningController extends Controller
      */
     public function destroy(Request $request)
     {
+        $teachinglearning = TeachingLearning::find(decrypt($request->id));
+        if (!$teachinglearning) {
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Error',
+                'errors' => ['Teaching and learning activity not found.'],
+            ), 422);
+        }
+        $usage = $this->usageMessage($teachinglearning->id);
+        if ($usage !== null) {
+            return response()->json(array(
+                'success' => false,
+                'message' => 'Activity is still in use',
+                'errors' => [$usage],
+            ), 422);
+        }
+
         try {
-            $teachinglearning = TeachingLearning::find(decrypt($request->id));
             auditTrail('Delete','Pre-settings','Teaching & Learning',$teachinglearning->id,$teachinglearning->name,Auth::user()->users_id);
 
             $teachinglearning->delete();
@@ -201,8 +239,34 @@ class TeachingLearningController extends Controller
             return response()->json(array(
                 'success' => false,
                 'message' => 'Error',
-                'errors' => ['Unable to delete.'],
+                'errors' => ['Unable to delete. This activity is still linked to other records.'],
             ), 422);
         }
+    }
+
+    /**
+     * Return a message when the activity is still linked to other records.
+     * Return null when nothing uses the activity.
+     */
+    private function usageMessage($id)
+    {
+        $tables = [
+            'classes' => ['class', 'classes'],
+            'timetable_courses' => ['timetable course', 'timetable courses'],
+            'subject_student_groups' => ['subject student group', 'subject student groups'],
+            'subject_teaching_learnings' => ['subject activity link', 'subject activity links'],
+            'academic_session_classes' => ['academic session class', 'academic session classes'],
+        ];
+        $parts = [];
+        foreach ($tables as $table => $labels) {
+            $count = DB::table($table)->where('teaching_learning_id', $id)->count();
+            if ($count > 0) {
+                $parts[] = $count.' '.($count === 1 ? $labels[0] : $labels[1]);
+            }
+        }
+        if (empty($parts)) {
+            return null;
+        }
+        return 'This activity is still in use by '.implode(', ', $parts).'. Remove those links before you delete or deactivate it.';
     }
 }

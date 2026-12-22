@@ -3,7 +3,6 @@
 use Illuminate\Database\Seeder;
 use App\Model\ClassesConstraints;
 use App\Model\Class_;
-use Carbon\Carbon;
 
 class ClassConstraintTableSeeder extends Seeder
 {
@@ -14,10 +13,6 @@ class ClassConstraintTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
-        ClassesConstraints::truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
-
         // Rooms with suitability 1 (KULIAH) on campus 2.
         $rooms = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54];
         $timeRanges = [
@@ -31,6 +26,7 @@ class ClassConstraintTableSeeder extends Seeder
 
         foreach (Class_::orderBy('id')->get() as $class) {
             $frequency = max(1, (int) $class->frequency);
+            $hasConstraints = ClassesConstraints::where('class_id', $class->id)->exists();
 
             for ($a = 0; $a < $frequency; $a++) {
                 $scenario = $counter % 7;
@@ -89,7 +85,10 @@ class ClassConstraintTableSeeder extends Seeder
                         break;
                 }
 
-                ClassesConstraints::create($data);
+                if (!$hasConstraints) {
+                    ClassesConstraints::create($data);
+                }
+
                 $counter++;
             }
         }

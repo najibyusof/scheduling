@@ -14,7 +14,7 @@ class DomainTableSeeder extends Seeder
     {
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
-        DB::table('domain')->insert([
+        DB::table('domain')->insertOrIgnore([
             [
                 'id' => 1,
                 'domain_name' => 'ACADEMIC',

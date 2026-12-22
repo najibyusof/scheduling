@@ -13,7 +13,7 @@ class LecturerTrackPresettingTableSeeder extends Seeder
      */
     public function run()
     {
-        DB::table('lecturer_track_presetting')->insert([
+        DB::table('lecturer_track_presetting')->insertOrIgnore([
             [
                 'id'=>1,
                 'lecturer_track_presetting_code'=>'AT',
